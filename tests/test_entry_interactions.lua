@@ -49,7 +49,7 @@ return function(test)
     handle:close()
     test.eq(string.find(minimapSource, "EntryInteractions.minimapAction", 1, true) ~= nil, true,
         "minimap dispatches through the shared action mapper")
-    test.eq(string.find(minimapSource, 'CreateFrame("Frame", nil, UIParent)', 1, true) ~= nil, true,
+    test.eq(string.find(minimapSource, 'CreateFrame("Frame", "BGNextEntryMenu", UIParent', 1, true) ~= nil, true,
         "minimap right click uses a private entry-menu frame")
     test.eq(string.find(minimapSource, "if entryMenu:IsShown()", 1, true) ~= nil, true,
         "a second right click detects the private entry menu")
