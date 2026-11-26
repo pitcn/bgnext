@@ -22,17 +22,75 @@ local ENTRY_MENU_DISMISS_DELAY = 0.25
 local entryMenuLifecycle = EntryMenuLifecycle.new(ENTRY_MENU_DISMISS_DELAY)
 local entryMenu
 local entryMenuWatcher
-local entryMenuButtons = {}
 local entryMenuButton
 local stopEntryMenuWatch
 
 local MENU_LEVEL = 100
-local ROW_HEIGHT = 18
-local PAD_X = 12
-local PAD_Y = 8
-local HEADER_HEIGHT = 20
+local ROW_HEIGHT = 24
+local TOP_PAD = 6
+local BOTTOM_PAD = 6
+local INSET = 4
+local HEADER_HEIGHT = 22
+local ROW_PAD_X = 10
+local ICON_SIZE = 14
+local ICON_GAP = 8
+local CHECK_GAP = 8
+local SEP_GAP = 4
+local MIN_WIDTH = 150
 local MENU_ICON = "Interface\\AddOns\\BGNext\\Media\\icon\\icon.tga"
+local ROW_IDS = { "main", "role", "settings", "lock" }
+local ROW_ICONS = {
+    main = "Interface\\Icons\\INV_Misc_Coin_01",
+    role = "Interface\\Icons\\INV_Misc_Note_01",
+    settings = "Interface\\Icons\\INV_Misc_Gear_01",
+    lock = "Interface\\Buttons\\LockButton-Locked-Up",
+}
 local entryMenuTitle
+local entryMenuVersion
+local entryMenuGroupDivider
+local entryMenuRows = {}
+
+local function setIconTint(icon, hover)
+    if not icon or not icon.SetVertexColor then return end
+    if hover then
+        icon:SetVertexColor(1, 0.82, 0)
+    else
+        icon:SetVertexColor(0.9, 0.9, 0.9)
+    end
+end
+
+local function addonVersion()
+    local getter = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    if not getter then return nil end
+    local version = getter(AddonName, "X-BGNext-Version")
+    if type(version) == "string" and version ~= "" then return version end
+    return nil
+end
+
+-- LibDBIcon owns the lock state (db.lock, where db is the BiaoGe table passed
+-- to Register). The row exists only when the library exposes Lock and Unlock.
+local function lockIcon()
+    local icon = LibStub("LibDBIcon-1.0", true)
+    if icon and type(icon.Lock) == "function" and type(icon.Unlock) == "function" then
+        return icon
+    end
+    return nil
+end
+
+local function isLocked()
+    return (BiaoGe and BiaoGe.lock) and true or false
+end
+
+local function makeDivider(parent)
+    local d = parent:CreateTexture(nil, "ARTWORK")
+    d:SetHeight(1)
+    d:SetColorTexture(1, 1, 1, 0.15)
+    return d
+end
+
+local function showRegion(region, shown)
+    if shown then region:Show() else region:Hide() end
+end
 
 -- The menu is a plain, non-secure frame styled like the native tooltip. It is
 -- created at PLAYER_LOGIN so fonts and templates exist; the minimap broker
@@ -42,7 +100,7 @@ local function ensureEntryMenu()
     if entryMenu then return end
     local template = BackdropTemplateMixin and "BackdropTemplate" or nil
     entryMenu = CreateFrame("Frame", "BGNextEntryMenu", UIParent, template)
-    entryMenu:SetSize(120, 40)
+    entryMenu:SetSize(MIN_WIDTH, 40)
     entryMenu:SetFrameStrata("FULLSCREEN_DIALOG")
     if entryMenu.SetToplevel then entryMenu:SetToplevel(true) end
     entryMenu:SetClampedToScreen(true)
@@ -54,24 +112,30 @@ local function ensureEntryMenu()
             tile = true, tileSize = 16, edgeSize = 16,
             insets = { left = 4, right = 4, top = 4, bottom = 4 },
         })
-        if entryMenu.SetBackdropColor then entryMenu:SetBackdropColor(0, 0, 0, 0.9) end
-        if entryMenu.SetBackdropBorderColor then
-            local c = TOOLTIP_DEFAULT_COLOR
-            entryMenu:SetBackdropBorderColor(c and c.r or 1, c and c.g or 1, c and c.b or 1, 1)
-        end
+        if entryMenu.SetBackdropColor then entryMenu:SetBackdropColor(0.05, 0.05, 0.07, 0.96) end
+        if entryMenu.SetBackdropBorderColor then entryMenu:SetBackdropBorderColor(0.6, 0.6, 0.65, 1) end
     end
     local headerIcon = entryMenu:CreateTexture(nil, "ARTWORK")
-    headerIcon:SetSize(14, 14)
-    headerIcon:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", PAD_X, -PAD_Y)
+    headerIcon:SetSize(ICON_SIZE, ICON_SIZE)
+    headerIcon:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", INSET + ROW_PAD_X,
+        -(TOP_PAD + (HEADER_HEIGHT - ICON_SIZE) / 2))
     headerIcon:SetTexture(MENU_ICON)
-    entryMenuTitle = entryMenu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    entryMenuTitle:SetPoint("LEFT", headerIcon, "RIGHT", 4, 0)
+    entryMenuTitle = entryMenu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    entryMenuTitle:SetPoint("LEFT", headerIcon, "RIGHT", 6, 0)
+    entryMenuTitle:SetTextColor(1, 0.82, 0)
     entryMenuTitle:SetText("BGNext")
-    local divider = entryMenu:CreateTexture(nil, "ARTWORK")
-    divider:SetHeight(1)
-    divider:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", PAD_X - 4, -(PAD_Y + HEADER_HEIGHT - 4))
-    divider:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -(PAD_X - 4), -(PAD_Y + HEADER_HEIGHT - 4))
-    divider:SetColorTexture(1, 1, 1, 0.25)
+    local version = addonVersion()
+    if version then
+        entryMenuVersion = entryMenu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        entryMenuVersion:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -(INSET + ROW_PAD_X), -(TOP_PAD + 5))
+        entryMenuVersion:SetText(version)
+    end
+    local headerDivider = makeDivider(entryMenu)
+    local headerDividerY = -(TOP_PAD + HEADER_HEIGHT + SEP_GAP)
+    headerDivider:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", INSET, headerDividerY)
+    headerDivider:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -INSET, headerDividerY)
+    entryMenuGroupDivider = makeDivider(entryMenu)
+    entryMenuGroupDivider:Hide()
     entryMenu:Hide()
     if UISpecialFrames then
         local present
@@ -81,25 +145,49 @@ local function ensureEntryMenu()
         if not present then table.insert(UISpecialFrames, "BGNextEntryMenu") end
     end
     entryMenuWatcher = CreateFrame("Frame")
-    for i = 1, 3 do
+    for _, id in ipairs(ROW_IDS) do
         local button = CreateFrame("Button", nil, entryMenu)
-        local rowY = -(PAD_Y + HEADER_HEIGHT + (i - 1) * ROW_HEIGHT)
+        button.rowId = id
         button:SetHeight(ROW_HEIGHT)
-        button:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", 4, rowY)
-        button:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -4, rowY)
-        local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetPoint("LEFT", button, "LEFT", PAD_X - 4, 0)
+        local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         label:SetJustifyH("LEFT")
         button.label = label
+        local icon = button:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(ICON_SIZE, ICON_SIZE)
+        icon:SetPoint("LEFT", button, "LEFT", ROW_PAD_X, 0)
+        icon:SetTexture(ROW_ICONS[id])
+        if id ~= "lock" and icon.SetTexCoord then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+        if icon.SetDesaturated then icon:SetDesaturated(true) end
+        setIconTint(icon, false)
+        button.icon = icon
+        label:SetPoint("LEFT", icon, "RIGHT", ICON_GAP, 0)
+        if id == "lock" then
+            local check = button:CreateTexture(nil, "OVERLAY")
+            check:SetSize(ICON_SIZE, ICON_SIZE)
+            check:SetPoint("RIGHT", button, "RIGHT", -ROW_PAD_X, 0)
+            check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+            check:SetVertexColor(0.2, 1, 0.2)
+            check:Hide()
+            button.check = check
+        end
         if button.SetHighlightTexture then
             button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
             local hl = button.GetHighlightTexture and button:GetHighlightTexture()
-            if hl and hl.SetBlendMode then hl:SetBlendMode("ADD") end
+            if hl then
+                if hl.SetAllPoints then hl:SetAllPoints(button) end
+                if hl.SetBlendMode then hl:SetBlendMode("ADD") end
+            end
         end
-        button:SetScript("OnEnter", function() label:SetTextColor(1, 0.82, 0) end)
-        button:SetScript("OnLeave", function() label:SetTextColor(1, 1, 1) end)
+        button:SetScript("OnEnter", function()
+            label:SetTextColor(1, 0.82, 0)
+            setIconTint(icon, true)
+        end)
+        button:SetScript("OnLeave", function()
+            label:SetTextColor(1, 1, 1)
+            setIconTint(icon, false)
+        end)
         button:Hide()
-        entryMenuButtons[i] = button
+        entryMenuRows[id] = button
     end
     entryMenu:SetScript("OnHide", function() stopEntryMenuWatch() end)
 end
@@ -145,6 +233,7 @@ local function menuText(item)
         return item.verb == "close" and L["关闭角色总览"] or L["打开角色总览"]
     end
     if item.id == "settings" then return L["设置"] end
+    if item.id == "lock" then return L["锁定小地图图标"] end
     return ""
 end
 
@@ -182,9 +271,10 @@ local function anchorEntryMenu(anchor)
     entryMenu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
 
--- Projects the menu fresh from live visibility each time it opens, so the
--- labels and actions never go stale. The role item is present only when the
--- current client can actually open the role overview.
+-- Projects the menu fresh from live state each time it opens, so the labels,
+-- actions and lock checkmark never go stale. The role item is present only when
+-- the current client can open the role overview; the lock item only when the
+-- minimap library exposes Lock/Unlock.
 local function openEntryMenu(clicked)
     ensureEntryMenu()
     if entryMenu:IsShown() then
@@ -195,29 +285,69 @@ local function openEntryMenu(clicked)
         mainShown = BG.MainFrame and BG.MainFrame:IsVisible() or false,
         roleShown = RoleOverviewEntry.isPinned(),
         roleAvailable = RoleOverviewEntry.canOpen(),
+        lockAvailable = lockIcon() ~= nil,
+        locked = isLocked(),
     }
-    local menu = EntryInteractions.menuModel(state)
+    local groups = EntryInteractions.menuGroups(state)
     entryMenu:SetFrameLevel(MENU_LEVEL)
     if entryMenu.Raise then entryMenu:Raise() end
-    for _, button in ipairs(entryMenuButtons) do button:Hide() end
-    local textWidth = entryMenuTitle:GetStringWidth() + 18
-    for i, item in ipairs(menu) do
-        local menuItem = item
-        local button = entryMenuButtons[i]
-        button:SetFrameLevel(MENU_LEVEL + 1)
-        button.label:SetText(menuText(menuItem))
-        button.label:SetTextColor(1, 1, 1)
-        local w = button.label:GetStringWidth()
-        if w > textWidth then textWidth = w end
-        button:SetScript("OnClick", function()
-            entryMenu:Hide()
-            local action = menuAction(menuItem)
-            if action then action() end
-        end)
-        button:Show()
+    for _, button in pairs(entryMenuRows) do button:Hide() end
+    entryMenuGroupDivider:Hide()
+    local maxText, hasToggle = 0, false
+    local y = TOP_PAD + HEADER_HEIGHT + SEP_GAP + 1 + SEP_GAP
+    for g, group in ipairs(groups) do
+        if g > 1 then
+            y = y + SEP_GAP
+            entryMenuGroupDivider:ClearAllPoints()
+            entryMenuGroupDivider:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", INSET, -y)
+            entryMenuGroupDivider:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -INSET, -y)
+            entryMenuGroupDivider:Show()
+            y = y + 1 + SEP_GAP
+        end
+        for _, item in ipairs(group) do
+            local menuItem = item
+            local button = entryMenuRows[menuItem.id]
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", entryMenu, "TOPLEFT", INSET, -y)
+            button:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -INSET, -y)
+            y = y + ROW_HEIGHT
+            button:SetFrameLevel(MENU_LEVEL + 1)
+            button.label:SetText(menuText(menuItem))
+            button.label:SetTextColor(1, 1, 1)
+            setIconTint(button.icon, false)
+            local w = button.label:GetStringWidth()
+            if w > maxText then maxText = w end
+            if menuItem.toggle then
+                hasToggle = true
+                if button.check then showRegion(button.check, menuItem.checked) end
+            end
+            button:SetScript("OnClick", function()
+                if menuItem.id == "lock" then
+                    -- A toggle: flip through the library, refresh the check in
+                    -- place and keep the menu (and its watcher) open.
+                    local icon = lockIcon()
+                    if not icon then return end
+                    if isLocked() then
+                        icon:Unlock(AddonName)
+                    else
+                        icon:Lock(AddonName)
+                    end
+                    if button.check then showRegion(button.check, isLocked()) end
+                    return
+                end
+                entryMenu:Hide()
+                local action = menuAction(menuItem)
+                if action then action() end
+            end)
+            button:Show()
+        end
     end
-    entryMenu:SetWidth(math.max(120, textWidth + PAD_X * 2))
-    entryMenu:SetHeight(PAD_Y * 2 + HEADER_HEIGHT + #menu * ROW_HEIGHT)
+    local rowWidth = ROW_PAD_X + ICON_SIZE + ICON_GAP + maxText
+        + (hasToggle and (CHECK_GAP + ICON_SIZE + ROW_PAD_X) or ROW_PAD_X)
+    local titleWidth = ROW_PAD_X + ICON_SIZE + 6 + entryMenuTitle:GetStringWidth() + ROW_PAD_X
+    if entryMenuVersion then titleWidth = titleWidth + 12 + entryMenuVersion:GetStringWidth() end
+    entryMenu:SetWidth(math.max(MIN_WIDTH, rowWidth + INSET * 2, titleWidth + INSET * 2))
+    entryMenu:SetHeight(y + BOTTOM_PAD)
     local anchor = clicked
     if not (anchor and anchor.GetCenter) then anchor = entryMenuButton end
     anchorEntryMenu(anchor)

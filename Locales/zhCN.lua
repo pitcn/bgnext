@@ -889,6 +889,7 @@ do
     L["打开金团表格"] = true
     L["关闭金团表格"] = true
     L["关闭角色总览"] = true
+    L["锁定小地图图标"] = true
     L["密码：金团表格"] = true
     L["|cff808080（CTRL+左键固定显示，长按SHIFT显示全服务器角色%s）|r"] = true
     L["|cff808080（CTRL+左键固定显示，长按SHIFT显示当前服务器角色%s）|r"] = true
