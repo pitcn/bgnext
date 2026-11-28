@@ -216,6 +216,19 @@ function M.currencyTooltip(cell, currencyInfo)
     return { name = name, lines = lines }
 end
 
+-- Tooltip text for a secondary-skill cell: current level and, only when it was
+-- recorded, the cap. Returns nil for any other cell.
+function M.secondarySkillTooltip(cell)
+    if type(cell) ~= "table" or type(cell.skill) ~= "number" or type(cell.skillTitle) ~= "string" then
+        return nil
+    end
+    local lines = { L["当前等级"] .. " " .. tostring(cell.skill) }
+    if type(cell.maxSkill) == "number" then
+        lines[#lines + 1] = L["等级上限"] .. " " .. tostring(cell.maxSkill)
+    end
+    return { title = L[cell.skillTitle], lines = lines }
+end
+
 -- Populates a Blizzard tooltip with a currency cell: the official name as the
 -- title, then one line per present field. Returns false when there is nothing
 -- to show or the tooltip cannot take text.
@@ -545,6 +558,14 @@ local function showValueTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     local shown = M.showRaidTooltip(GameTooltip, self.__cell)
     if not shown then shown = M.showCurrencyTooltip(GameTooltip, self.__cell) end
+    if not shown then
+        local info = M.secondarySkillTooltip(self.__cell)
+        if info then
+            GameTooltip:SetText(info.title)
+            for _, line in ipairs(info.lines) do GameTooltip:AddLine(line, 1, 1, 1, true) end
+            shown = true
+        end
+    end
     if not shown and self.__cell and self.__cell.activity then
         GameTooltip:SetText(L["角色活动进度"])
         if self.__cell.professionDaily then
@@ -890,7 +911,8 @@ function M.Draw(layout)
                         -- A currency value with a confirmed id gets a hover
                         -- surface so its caps can surface as a tooltip without
                         -- crowding the cell body.
-                        if type(cell.currencyId) == "number" or cell.difficulties or cell.activity then
+                        if type(cell.currencyId) == "number" or cell.difficulties or cell.activity
+                            or type(cell.skillTitle) == "string" then
                             local valueButton = nextValueButton()
                             valueButton:SetPoint("CENTER", frame, "TOPLEFT",
                                 M.metrics.padding + column.x + column.width / 2, M.rowCenterY(row.y))

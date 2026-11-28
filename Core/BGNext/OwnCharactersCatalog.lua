@@ -388,6 +388,34 @@ local CATALOG = {
     },
 }
 
+-- Optional secondary-skill level columns. They are hidden by default so every
+-- existing layout is unchanged; the player can opt in per column in the role
+-- overview settings. Only catalogs with a profession summary get them, and the
+-- level comes from the current character's own skill list.
+local SECONDARY_SKILL_COLUMNS = {
+    { id = "secondaryCooking", key = "cooking", title = "烹饪",
+        fullTitle = "烹饪技能等级", settingsTitle = "副专业：烹饪" },
+    { id = "secondaryFishing", key = "fishing", title = "钓鱼",
+        fullTitle = "钓鱼技能等级", settingsTitle = "副专业：钓鱼" },
+    { id = "secondaryFirstAid", key = "firstAid", title = "急救",
+        fullTitle = "急救技能等级", settingsTitle = "副专业：急救" },
+}
+
+for _, catalog in pairs(CATALOG) do
+    local hasProfessionSummary = false
+    for _, column in ipairs(catalog.resourceColumns) do
+        if column.id == "mainProfession" then hasProfessionSummary = true end
+    end
+    if hasProfessionSummary then
+        for _, definition in ipairs(SECONDARY_SKILL_COLUMNS) do
+            local column = resource(definition.id, definition.title, "number", "narrow", false,
+                { kind = "secondary-skill", key = definition.key }, false, "FFFFFF", definition.fullTitle)
+            column.settingsTitle = definition.settingsTitle
+            catalog.resourceColumns[#catalog.resourceColumns + 1] = column
+        end
+    end
+end
+
 -- Common rested column across all catalogs, including Forever. Unreadable
 -- observations render blank rather than a guessed percentage.
 for _, catalog in pairs(CATALOG) do

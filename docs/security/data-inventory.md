@@ -1,5 +1,14 @@
 # BGNext data inventory
 
+## Optional secondary-skill columns: cooking, fishing, first aid (2026-11-28)
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ownCharacters[clientFamily][realmId][player].secondarySkills.{cooking,fishing,firstAid}.skill` | Logged-in character only. Read from `GetProfessions`/`GetProfessionInfo` (skill-line ids 185/356/129) or, as a fallback, the character's own `GetNumSkillLines`/`GetSkillLineInfo` list matched by the client's localized spell names (spells 2550/7620/3273). Collected on login, world entry and `SKILL_LINES_CHANGED`/`TRADE_SKILL_UPDATE`. | Show the current skill level in optional, default-hidden overview columns | Part of the existing latest-snapshot record: integer 0–1000, only for learned skills, overwritten on re-observation; an unreadable read keeps the last valid value, a readable list without the skill removes it. Removed with the snapshot by character delete, family clear and clear all. No history series | Owner UI only; never sent, exported or synchronised | Three independent column checkboxes under Settings → 角色总览 (“副专业：烹饪 / 钓鱼 / 急救”), default off; feature disable, character delete, family/all clear | Low; own-character data only. Collection is not gated by column visibility (same as the other catalog columns), so a hidden column still holds the level locally |
+| `ownCharacters[clientFamily][realmId][player].secondarySkills.{cooking,fishing,firstAid}.maxSkill` | Same source and read as `skill` | Show the level cap in the hover text | Same record and lifecycle; integer 0–1000, omitted when unreadable | Owner UI only | Same controls | Low; an unreadable cap stays empty and is never replaced by zero |
+
+The whitelist stores only these two numbers. No skill name, icon, skill-line id, spell id, GUID or hash is written, and keys other than `cooking`, `fishing` and `firstAid` are dropped on write. Old snapshots without the field remain valid and are not migrated. Skill-line API availability on each client family is not yet verified in the real client; the reader degrades to an empty cell rather than guessing.
+
 ## Rested XP and automatic row sorting (2026-11-17)
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
