@@ -35,5 +35,27 @@ function M.menuModel(state)
     return items
 end
 
+-- Groups the menu for rendering with separators between groups. Group one is
+-- the window toggles (menuModel's main/role); group two is settings plus the
+-- optional minimap-lock toggle. Empty groups are dropped.
+function M.menuGroups(state)
+    state = type(state) == "table" and state or {}
+    local group1, group2 = {}, {}
+    for _, item in ipairs(M.menuModel(state)) do
+        if item.id == "settings" then
+            group2[#group2 + 1] = item
+        else
+            group1[#group1 + 1] = item
+        end
+    end
+    if state.lockAvailable == true then
+        group2[#group2 + 1] = { id = "lock", toggle = true, checked = state.locked == true }
+    end
+    local groups = {}
+    if #group1 > 0 then groups[#groups + 1] = group1 end
+    if #group2 > 0 then groups[#groups + 1] = group2 end
+    return groups
+end
+
 BG.BGNext.EntryInteractions = M
 return M

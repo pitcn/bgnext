@@ -965,6 +965,7 @@ do
     L["打开金团表格"] = "Open Gold Table"
     L["关闭金团表格"] = "Close Gold Table"
     L["关闭角色总览"] = "Close Character Overview"
+    L["锁定小地图图标"] = "Lock Minimap Icon"
     L["密码：金团表格"] = "Password: Golden Corps Forms"
     L["|cff808080（CTRL+左键固定显示，长按SHIFT显示全服务器角色%s）|r"] = "|cff808080 (CTRL+Left click fixed display, long press SHIFT to display full server Character %s)|r"
     L["|cff808080（CTRL+左键固定显示，长按SHIFT显示当前服务器角色%s）|r"] = "|cff808080 (CTRL+Left click to fix display, long press SHIFT to display current server Character %s)|r"
