@@ -85,6 +85,7 @@ local suites = {
     "tests/test_retail_boss_lockouts.lua",
     "tests/test_own_character_runtime.lua",
     "tests/test_own_character_view.lua",
+    "tests/test_own_character_secondary_skills.lua",
     "tests/test_own_character_ui.lua",
     "tests/test_own_character_legendary_display.lua",
     "tests/test_role_overview_entry.lua",

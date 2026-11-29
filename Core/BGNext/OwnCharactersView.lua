@@ -548,6 +548,25 @@ local function resourceCell(column, snapshot, now, context)
         return cell
     end
 
+    if source.kind == "secondary-skill" then
+        local skills = type(snapshot.secondarySkills) == "table" and snapshot.secondarySkills or nil
+        local entry = skills and skills[source.key] or nil
+        local skill = type(entry) == "table" and entry.skill or nil
+        if type(skill) == "number" and skill == skill and skill >= 0 and skill <= 1000 then
+            skill = math.floor(skill)
+            cell.state = "value"
+            cell.value = skill
+            cell.skill = skill
+            cell.skillTitle = column.fullTitle
+            cell.text = tostring(skill)
+            local maxSkill = entry.maxSkill
+            if type(maxSkill) == "number" and maxSkill == maxSkill and maxSkill >= 0 and maxSkill <= 1000 then
+                cell.maxSkill = math.floor(maxSkill)
+            end
+        end
+        return cell
+    end
+
     if source.kind == "profession" then
         local professions = type(snapshot.professions) == "table" and snapshot.professions or nil
         local entry = professions and professions[source.index or 1] or nil

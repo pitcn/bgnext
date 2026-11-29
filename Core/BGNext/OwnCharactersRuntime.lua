@@ -245,6 +245,13 @@ function M.collectAndStore(deps, sections, equipmentRetry)
         snapshot.restXpResting = existing.restXpResting
     end
 
+    -- An unreadable secondary-skill list (nil) is not a new observation: keep
+    -- the last valid one. A readable list without a skill is a real answer and
+    -- reaches the model as an empty/partial table, which replaces the old value.
+    if snapshot and snapshot.secondarySkills == nil and type(existing) == "table" then
+        snapshot.secondarySkills = existing.secondarySkills
+    end
+
     local appliedFarmObservation = false
     if snapshot and family == "mop" and type(snapshot.activityStates) == "table" then
         local pendingAt = deps._farmHarvestObservedAt

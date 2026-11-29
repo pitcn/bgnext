@@ -3408,6 +3408,14 @@ do -- BGNext character overview
     L["当前数量"] = true
     L["总上限"] = true
     L["每周上限"] = true
+    L["当前等级"] = true
+    L["等级上限"] = true
+    L["烹饪技能等级"] = true
+    L["钓鱼技能等级"] = true
+    L["急救技能等级"] = true
+    L["副专业：烹饪"] = true
+    L["副专业：钓鱼"] = true
+    L["副专业：急救"] = true
     L["只看满级角色"] = true
     L["启用角色总览"] = true
     L["清空"] = true

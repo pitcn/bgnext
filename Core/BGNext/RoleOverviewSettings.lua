@@ -215,6 +215,10 @@ function M.columnLabel(column)
         local zoneName = GetRealZoneText(column.zoneId)
         if type(zoneName) == "string" and zoneName ~= "" then return zoneName end
     end
+    -- A compact header may need a clearer settings label ("副专业：烹饪").
+    if type(column.settingsTitle) == "string" and column.settingsTitle ~= "" then
+        return L[column.settingsTitle]
+    end
     return L[column.title or ""]
 end
 

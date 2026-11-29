@@ -60,8 +60,8 @@ local EVENT_SECTIONS = {
     UPDATE_INSTANCE_INFO = { raid = true },
     BAG_UPDATE_DELAYED = { items = true },
     CURRENCY_DISPLAY_UPDATE = { currencies = true },
-    SKILL_LINES_CHANGED = { professions = true, professionCooldowns = true },
-    TRADE_SKILL_UPDATE = { professions = true, professionCooldowns = true },
+    SKILL_LINES_CHANGED = { professions = true, professionCooldowns = true, secondarySkills = true },
+    TRADE_SKILL_UPDATE = { professions = true, professionCooldowns = true, secondarySkills = true },
     BAG_UPDATE_COOLDOWN = { professionCooldowns = true },
     QUEST_TURNED_IN = { activities = true },
     QUEST_LOG_UPDATE = { activities = true },
@@ -121,6 +121,7 @@ function M.collect(env, sections)
     if wants("money") then snapshot.money = read(env, "money", "number") end
     if wants("raid") then snapshot.raidStates = read(env, "raidStates", "table") end
     if wants("professions") then snapshot.professions = read(env, "professions", "table") end
+    if wants("secondarySkills") then snapshot.secondarySkills = read(env, "secondarySkills", "table") end
     if wants("activities") then snapshot.activityStates = read(env, "activities", "table") end
     if wants("rested") then
         local rested = read(env, "rested", "table")
