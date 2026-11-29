@@ -438,6 +438,9 @@ function M.readProfessionCooldown(api, spellId)
 
     if type(start) ~= "number" or type(duration) ~= "number" then return nil end
     if duration <= 0 then return { ready = true } end
+    -- A global-cooldown sample (<= 1.5s) is not a recipe cooldown. The transient
+    -- gcd flag lets the store keep an earlier valid cooldown; it is never stored.
+    if duration <= 1.5 then return { ready = true, gcd = true } end
     local epochNow = M.readNow(api)
     local relativeNow = M.safeCall(api.GetTime)
     if type(epochNow) ~= "number" or type(relativeNow) ~= "number" then return nil end
@@ -454,7 +457,12 @@ local function knownCooldownSpell(api, source)
 end
 
 local function ownsProfessionItem(api, source)
-    if not M.isProfessionRecipeKnown(api, source.professionSpellId) then return false end
+    -- Higher leatherworking ranks replace the apprentice spell in the spell book.
+    local known = false
+    for _, id in ipairs(source.professionSpellIds or {source.professionSpellId}) do
+        if M.isProfessionRecipeKnown(api, id) then known = true break end
+    end
+    if not known then return false end
     local items = api.C_Item
     local count = M.safeCall(api.GetItemCount or (type(items) == "table" and items.GetItemCount), source.itemId, true)
     return type(count) == "number" and count > 0
@@ -469,6 +477,9 @@ local function readProfessionItemCooldown(api, source)
         or start < 0 or start >= math.huge or duration < 0 or duration >= math.huge
         or start ~= start or duration ~= duration or (enabled ~= true and enabled ~= 1) then return nil end
     if duration == 0 then return {ready = true} end
+    -- Same global-cooldown guard as the spell path: never stored, only lets the
+    -- store keep an earlier valid cooldown.
+    if duration <= 1.5 then return {ready = true, gcd = true} end
     local epoch, relative = M.readNow(api), M.safeCall(api.GetTime)
     if type(epoch) ~= "number" or type(relative) ~= "number" then return nil end
     return {endsAt = epoch + math.max(0, start + duration - relative)}
@@ -932,6 +943,7 @@ local function resourceWhitelist(columns)
                     spellIds = source.spellIds,
                     itemId = source.itemId,
                     professionSpellId = source.professionSpellId,
+                    professionSpellIds = source.professionSpellIds,
                 }
             end
         end
