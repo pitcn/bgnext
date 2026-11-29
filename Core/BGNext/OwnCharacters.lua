@@ -326,6 +326,20 @@ function M.upsert(root, clientFamily, snapshot)
     local previous = realm[clean.player]
     if type(previous) == "table" then
         clean.equipment = mergeEquipment(previous.equipment, clean.equipment)
+        -- A global-cooldown sample must not erase a still-running recipe cooldown.
+        local incoming = type(snapshot.professionCooldowns) == "table" and snapshot.professionCooldowns or nil
+        local old = type(previous.professionCooldowns) == "table" and previous.professionCooldowns or nil
+        if incoming and old then
+            for key, entry in pairs(incoming) do
+                local kept = old[key]
+                if type(entry) == "table" and entry.gcd == true and type(kept) == "table"
+                    and type(kept.endsAt) == "number" and type(clean.updatedAt) == "number"
+                    and kept.endsAt > clean.updatedAt then
+                    clean.professionCooldowns = clean.professionCooldowns or {}
+                    clean.professionCooldowns[key] = { endsAt = kept.endsAt }
+                end
+            end
+        end
     end
     realm[clean.player] = clean
     return clean

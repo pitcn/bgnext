@@ -107,7 +107,8 @@ local CATALOG = {
                 { kind = "profession-cooldown", key = "mooncloth", spellId = 18560 }, true, "FFFFFF"))
             table.insert(columns, 5, resource("saltShaker", "筛盐", "cooldown", "normal", false,
                 { kind = "profession-cooldown", key = "saltShaker", spellId = 19566,
-                    itemId = 15846, professionSpellId = 2108 }, true, "FFFFFF"))
+                    itemId = 15846, professionSpellId = 2108,
+                    professionSpellIds = { 2108, 3104, 3811, 10662 } }, true, "FFFFFF"))
             table.insert(columns, 6, resource("ironToGold", "点铁成金", "cooldown", "normal", false,
                 { kind = "profession-cooldown", key = "ironToGold", spellId = 11479 }, true, "FFFFFF"))
             table.insert(columns, 7, resource("mithrilToTruesilver", "转化秘银", "cooldown", "normal", false,
