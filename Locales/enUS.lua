@@ -207,8 +207,16 @@ do -- BGNext 0.8.10 release text
     L["无限服黑石塔只有团队状态才记账：五人小队打黑石塔下层不再误记、不再弹清空账单提示；其他团本和其他服不受影响。"] = "Forever: Upper Blackrock Spire now records loot only while in a raid group; 5-player Lower Blackrock Spire runs are no longer recorded and no longer prompt to clear the bill. Other raids and clients are unaffected."
     L["“表格满了”语音提示 30 秒内只响一次（所有服生效），文字提示照常每次显示。"] = "The \"table full\" voice alert now plays at most once every 30 seconds (all clients); the text message is still shown every time."
     L["修复批量邮寄工资页切回发件箱时附件格错位、标题重叠，旧客户端离开批量页会恢复原标题；适配 EllesmereUI 邮箱皮肤。感谢露露（@Rurutia-wow）。"] = "Fixed the batch salary mail tab misplacing attachment slots and overlapping titles when switching back to Send Mail; older clients restore the original title when leaving the batch tab. Added EllesmereUI mailbox skin support. Thanks to Lulu (@Rurutia-wow)."
+    L["小地图按钮右键菜单改成更现代的样式：标题带版本号、每项左侧带图标、分组分隔线、整行悬停高亮，宽度随文字自适应，贴着按钮弹出，可按 Esc 关闭；新增「锁定小地图图标」。同时修复菜单被 EllesmereUI 等小地图按钮收纳框盖住的问题。"] = "The minimap button right-click menu now uses a more modern style: a header with the version number, an icon on each item, group separators, full-row hover highlight, width that follows the text, and a popup anchored to the button that can be closed with Esc. Added a \"Lock minimap icon\" toggle. Also fixed the menu being covered by minimap button bags such as EllesmereUI."
+    L["角色总览新增可选的副专业列（烹饪、钓鱼、急救），默认不显示，可在「设置 → 角色总览」中分别勾选；只记录当前登录角色的技能等级与上限，读不到时留空。"] = "Role Overview adds optional secondary-profession columns (Cooking, Fishing, and First Aid), hidden by default and toggled separately under Settings → Role Overview. Only the skill rank and cap of the currently logged-in character are recorded; the cell is left blank when the value cannot be read."
+    L["无限服筛盐冷却修复：只学了高档制皮的角色现在也能读到筛盐器冷却；刷新恰好碰上公共冷却时，不再把配方或筛盐器冷却误记成约 1 秒后到期，也不会冲掉已记录的冷却；当前角色读不到时，只要本地已有筛盐冷却记录，这一列仍会显示。"] = "Forever salt-shaker cooldown fix: characters who only know a higher leatherworking rank can now be read; a refresh that lands on the global cooldown no longer records a recipe or salt-shaker cooldown as expiring in about one second, and no longer overwrites a stored cooldown. If the current character cannot be read, the column still appears when a stored salt-shaker cooldown exists."
+    L["经典怀旧服的筛盐列改为按筛盐器物品和任意档制皮读取；炼金转化列改为学会任一共用冷却的转化配方即可读取（配方编号沿用无限服数据，尚未在怀旧服核对）。"] = "Classic: the salt-shaker column now reads from the salt shaker item and any leatherworking rank; the alchemy transmute column now reads if any recipe on the shared cooldown is known (recipe IDs come from Forever data and have not been checked on Classic)."
     ns.updateText_now = {
-        "BGNext 0.8.25",
+        "BGNext 0.8.26",
+        L["小地图按钮右键菜单改成更现代的样式：标题带版本号、每项左侧带图标、分组分隔线、整行悬停高亮，宽度随文字自适应，贴着按钮弹出，可按 Esc 关闭；新增「锁定小地图图标」。同时修复菜单被 EllesmereUI 等小地图按钮收纳框盖住的问题。"],
+        L["角色总览新增可选的副专业列（烹饪、钓鱼、急救），默认不显示，可在「设置 → 角色总览」中分别勾选；只记录当前登录角色的技能等级与上限，读不到时留空。"],
+        L["无限服筛盐冷却修复：只学了高档制皮的角色现在也能读到筛盐器冷却；刷新恰好碰上公共冷却时，不再把配方或筛盐器冷却误记成约 1 秒后到期，也不会冲掉已记录的冷却；当前角色读不到时，只要本地已有筛盐冷却记录，这一列仍会显示。"],
+        L["经典怀旧服的筛盐列改为按筛盐器物品和任意档制皮读取；炼金转化列改为学会任一共用冷却的转化配方即可读取（配方编号沿用无限服数据，尚未在怀旧服核对）。"],
         L["无限服黑石塔只有团队状态才记账：五人小队打黑石塔下层不再误记、不再弹清空账单提示；其他团本和其他服不受影响。"],
         L["“表格满了”语音提示 30 秒内只响一次（所有服生效），文字提示照常每次显示。"],
         L["修复批量邮寄工资页切回发件箱时附件格错位、标题重叠，旧客户端离开批量页会恢复原标题；适配 EllesmereUI 邮箱皮肤。感谢露露（@Rurutia-wow）。"],
