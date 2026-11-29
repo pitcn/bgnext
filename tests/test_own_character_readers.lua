@@ -249,7 +249,8 @@ return function(test)
         GetTime = function() return 1000 end,
         IsPlayerSpell = function() return true end,
         GetXPExhaustion = function() return 4200 end,
-        GetItemCount = function(id) return id == 22726 and 12 or 0 end,
+        GetItemCount = function(id) return (id == 22726 and 12) or (id == 15846 and 1) or 0 end,
+        GetItemCooldown = function() return 0, 0, true end,
         GetSpellCooldown = function(id)
             if id == 17187 then return 1000, 7200 end
             return 0, 0

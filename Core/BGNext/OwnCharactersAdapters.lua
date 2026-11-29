@@ -477,6 +477,9 @@ local function readProfessionItemCooldown(api, source)
         or start < 0 or start >= math.huge or duration < 0 or duration >= math.huge
         or start ~= start or duration ~= duration or (enabled ~= true and enabled ~= 1) then return nil end
     if duration == 0 then return {ready = true} end
+    -- Same global-cooldown guard as the spell path: never stored, only lets the
+    -- store keep an earlier valid cooldown.
+    if duration <= 1.5 then return {ready = true, gcd = true} end
     local epoch, relative = M.readNow(api), M.safeCall(api.GetTime)
     if type(epoch) ~= "number" or type(relative) ~= "number" then return nil end
     return {endsAt = epoch + math.max(0, start + duration - relative)}
