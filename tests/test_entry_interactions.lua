@@ -30,8 +30,31 @@ return function(test)
     test.eq(roleOpen[2].verb, "open", "hidden role receives open")
     test.eq(roleOpen[3].id, "settings", "settings remains last")
 
+    -- Groups: [main, role?] then [settings, lock?]; empty groups are dropped.
+    local function ids(group)
+        local out = {}
+        for _, item in ipairs(group) do out[#out + 1] = item.id end
+        return table.concat(out, ",")
+    end
+    local full = Interactions.menuGroups({ mainShown = false, roleShown = true, roleAvailable = true,
+        lockAvailable = true, locked = true })
+    test.eq(#full, 2, "full menu has two groups")
+    test.eq(ids(full[1]), "main,role", "group one holds main and role")
+    test.eq(full[1][2].verb, "close", "group one keeps menuModel verbs")
+    test.eq(ids(full[2]), "settings,lock", "group two holds settings and lock")
+    test.eq(full[2][2].checked, true, "locked lock row is checked")
+    test.eq(full[2][2].toggle, true, "lock row is a toggle")
+    local noRole = Interactions.menuGroups({ mainShown = true, roleAvailable = false, lockAvailable = true, locked = false })
+    test.eq(ids(noRole[1]), "main", "unavailable role is omitted")
+    test.eq(noRole[1][1].verb, "close", "shown main closes")
+    test.eq(noRole[2][2].checked, false, "unlocked lock row is unchecked")
+    local noLock = Interactions.menuGroups({ roleAvailable = true, locked = true })
+    test.eq(ids(noLock[2]), "settings", "lock row hidden when unavailable")
+    test.eq(#Interactions.menuGroups(nil), 2, "nil state still yields groups")
+    test.eq(#Interactions.menuModel({ roleAvailable = true, lockAvailable = true }), 3, "menuModel ignores lock")
+
     -- Every shipped locale carries the player-facing menu labels.
-    local menuKeys = { "打开金团表格", "关闭金团表格", "打开角色总览", "关闭角色总览", "设置" }
+    local menuKeys = { "打开金团表格", "关闭金团表格", "打开角色总览", "关闭角色总览", "设置", "锁定小地图图标" }
     for _, locale in ipairs({ "zhCN", "zhTW", "enUS" }) do
         local handle = io.open("Locales/" .. locale .. ".lua", "r")
         local src = handle:read("*a")
@@ -49,7 +72,7 @@ return function(test)
     handle:close()
     test.eq(string.find(minimapSource, "EntryInteractions.minimapAction", 1, true) ~= nil, true,
         "minimap dispatches through the shared action mapper")
-    test.eq(string.find(minimapSource, 'CreateFrame("Frame", nil, UIParent)', 1, true) ~= nil, true,
+    test.eq(string.find(minimapSource, 'CreateFrame("Frame", "BGNextEntryMenu", UIParent', 1, true) ~= nil, true,
         "minimap right click uses a private entry-menu frame")
     test.eq(string.find(minimapSource, "if entryMenu:IsShown()", 1, true) ~= nil, true,
         "a second right click detects the private entry menu")

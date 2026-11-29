@@ -107,7 +107,8 @@ local CATALOG = {
                 { kind = "profession-cooldown", key = "mooncloth", spellId = 18560 }, true, "FFFFFF"))
             table.insert(columns, 5, resource("saltShaker", "筛盐", "cooldown", "normal", false,
                 { kind = "profession-cooldown", key = "saltShaker", spellId = 19566,
-                    itemId = 15846, professionSpellId = 2108 }, true, "FFFFFF"))
+                    itemId = 15846, professionSpellId = 2108,
+                    professionSpellIds = { 2108, 3104, 3811, 10662 } }, true, "FFFFFF"))
             table.insert(columns, 6, resource("ironToGold", "点铁成金", "cooldown", "normal", false,
                 { kind = "profession-cooldown", key = "ironToGold", spellId = 11479 }, true, "FFFFFF"))
             table.insert(columns, 7, resource("mithrilToTruesilver", "转化秘银", "cooldown", "normal", false,
@@ -136,9 +137,13 @@ local CATALOG = {
             resource("atieshFragment", "埃提耶什", "number", "narrow", false,
                 { kind = "currency", key = "atieshFragment" }, true, "FFFFFF"),
             resource("transmute", "炼金转化", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "transmute", spellId = 17187 }, true, "FFFFFF"),
+                { kind = "profession-cooldown", key = "transmute", spellId = 17187,
+                    spellIds = { 17187, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 } },
+                true, "FFFFFF", "奥金与精华转化共用冷却，以已学会配方的实际剩余时间为准。"),
             resource("saltShaker", "筛盐", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "saltShaker", spellId = 19566 }, true, "FFFFFF"),
+                { kind = "profession-cooldown", key = "saltShaker", spellId = 19566,
+                    itemId = 15846, professionSpellId = 2108,
+                    professionSpellIds = { 2108, 3104, 3811, 10662 } }, true, "FFFFFF"),
             resource("mooncloth", "月布", "cooldown", "normal", false,
                 { kind = "profession-cooldown", key = "mooncloth", spellId = 18560 }, true, "FFFFFF"),
             resource("money", "金币", "money", "normal", true,
@@ -387,6 +392,34 @@ local CATALOG = {
         end)(),
     },
 }
+
+-- Optional secondary-skill level columns. They are hidden by default so every
+-- existing layout is unchanged; the player can opt in per column in the role
+-- overview settings. Only catalogs with a profession summary get them, and the
+-- level comes from the current character's own skill list.
+local SECONDARY_SKILL_COLUMNS = {
+    { id = "secondaryCooking", key = "cooking", title = "烹饪",
+        fullTitle = "烹饪技能等级", settingsTitle = "副专业：烹饪" },
+    { id = "secondaryFishing", key = "fishing", title = "钓鱼",
+        fullTitle = "钓鱼技能等级", settingsTitle = "副专业：钓鱼" },
+    { id = "secondaryFirstAid", key = "firstAid", title = "急救",
+        fullTitle = "急救技能等级", settingsTitle = "副专业：急救" },
+}
+
+for _, catalog in pairs(CATALOG) do
+    local hasProfessionSummary = false
+    for _, column in ipairs(catalog.resourceColumns) do
+        if column.id == "mainProfession" then hasProfessionSummary = true end
+    end
+    if hasProfessionSummary then
+        for _, definition in ipairs(SECONDARY_SKILL_COLUMNS) do
+            local column = resource(definition.id, definition.title, "number", "narrow", false,
+                { kind = "secondary-skill", key = definition.key }, false, "FFFFFF", definition.fullTitle)
+            column.settingsTitle = definition.settingsTitle
+            catalog.resourceColumns[#catalog.resourceColumns + 1] = column
+        end
+    end
+end
 
 -- Common rested column across all catalogs, including Forever. Unreadable
 -- observations render blank rather than a guessed percentage.

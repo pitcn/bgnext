@@ -438,6 +438,9 @@ function M.readProfessionCooldown(api, spellId)
 
     if type(start) ~= "number" or type(duration) ~= "number" then return nil end
     if duration <= 0 then return { ready = true } end
+    -- A global-cooldown sample (<= 1.5s) is not a recipe cooldown. The transient
+    -- gcd flag lets the store keep an earlier valid cooldown; it is never stored.
+    if duration <= 1.5 then return { ready = true, gcd = true } end
     local epochNow = M.readNow(api)
     local relativeNow = M.safeCall(api.GetTime)
     if type(epochNow) ~= "number" or type(relativeNow) ~= "number" then return nil end
@@ -454,7 +457,12 @@ local function knownCooldownSpell(api, source)
 end
 
 local function ownsProfessionItem(api, source)
-    if not M.isProfessionRecipeKnown(api, source.professionSpellId) then return false end
+    -- Higher leatherworking ranks replace the apprentice spell in the spell book.
+    local known = false
+    for _, id in ipairs(source.professionSpellIds or {source.professionSpellId}) do
+        if M.isProfessionRecipeKnown(api, id) then known = true break end
+    end
+    if not known then return false end
     local items = api.C_Item
     local count = M.safeCall(api.GetItemCount or (type(items) == "table" and items.GetItemCount), source.itemId, true)
     return type(count) == "number" and count > 0
@@ -469,6 +477,9 @@ local function readProfessionItemCooldown(api, source)
         or start < 0 or start >= math.huge or duration < 0 or duration >= math.huge
         or start ~= start or duration ~= duration or (enabled ~= true and enabled ~= 1) then return nil end
     if duration == 0 then return {ready = true} end
+    -- Same global-cooldown guard as the spell path: never stored, only lets the
+    -- store keep an earlier valid cooldown.
+    if duration <= 1.5 then return {ready = true, gcd = true} end
     local epoch, relative = M.readNow(api), M.safeCall(api.GetTime)
     if type(epoch) ~= "number" or type(relative) ~= "number" then return nil end
     return {endsAt = epoch + math.max(0, start + duration - relative)}
@@ -866,7 +877,8 @@ local function readSkillLineProfessions(api)
 end
 
 -- Reads the two primary professions into an index-keyed table (position 1 and
--- 2 only; secondary skills are intentionally not part of this overview).
+-- 2 only). Cooking, fishing and first aid are read separately by
+-- M.readSecondarySkills() and only shown through their own optional columns.
 function M.readProfessions(api)
     local getProfs = api and api.GetProfessions
     local getInfo = api and api.GetProfessionInfo
@@ -931,6 +943,7 @@ local function resourceWhitelist(columns)
                     spellIds = source.spellIds,
                     itemId = source.itemId,
                     professionSpellId = source.professionSpellId,
+                    professionSpellIds = source.professionSpellIds,
                 }
             end
         end
@@ -1163,6 +1176,108 @@ end
 
 local function packResults(...) return { n = select("#", ...), ... } end
 
+-- Optional secondary skills. Blizzard's skill-line ids are language neutral;
+-- the spell ids resolve to the client's own localized skill names for the
+-- older skill-line list, so no localized name is hard-coded here.
+local SECONDARY_SKILLS = {
+    { key = "cooking", skillLineId = 185, spellId = 2550 },
+    { key = "fishing", skillLineId = 356, spellId = 7620 },
+    { key = "firstAid", skillLineId = 129, spellId = 3273 },
+}
+
+-- A level or cap becomes a plain integer in 0..1000, or nil when it is not a
+-- readable finite number (wrong type, NaN, infinite, negative or protected).
+local function skillLevel(api, value)
+    if type(value) ~= "number" or M.isSecretValue(api, value) then return nil end
+    if value ~= value or value < 0 or value > 1000 then return nil end
+    return math.floor(value)
+end
+
+local function secondaryEntry(api, rank, maxRank)
+    local skill = skillLevel(api, rank)
+    if skill == nil then return nil end
+    return { skill = skill, maxSkill = skillLevel(api, maxRank) }
+end
+
+local function readSecondarySkillsUnsafe(api)
+    if type(api) ~= "table" then return nil end
+    local found, readable = {}, false
+
+    -- Preferred: every GetProfessions position (secondary skills follow the two
+    -- primary ones), matched by skill-line id. Absence is only conclusive for a
+    -- full-length tuple whose every index could be read.
+    if type(api.GetProfessions) == "function" and type(api.GetProfessionInfo) == "function" then
+        local values = packResults(pcall(api.GetProfessions))
+        if values[1] == true then
+            local complete = values.n >= 6
+            for position = 2, values.n do
+                local index = values[position]
+                if type(index) == "number" then
+                    local ok, _, _, rank, maxRank, _, _, skillLineId = callAll(api.GetProfessionInfo, index)
+                    if ok then
+                        for _, skill in ipairs(SECONDARY_SKILLS) do
+                            if skillLineId == skill.skillLineId and found[skill.key] == nil then
+                                found[skill.key] = secondaryEntry(api, rank, maxRank)
+                                if found[skill.key] == nil then complete = false end
+                            end
+                        end
+                    else
+                        complete = false
+                    end
+                elseif index ~= nil then
+                    complete = false
+                end
+            end
+            readable = complete
+        end
+    end
+
+    -- Fallback / complement: the skill-line list carries no skill-line id on
+    -- classic clients, so compare each line's name with the client's own
+    -- localized spell name for that skill. Header rows are never matched.
+    if type(api.GetNumSkillLines) == "function" and type(api.GetSkillLineInfo) == "function" then
+        local wanted, resolvedAll = {}, true
+        for _, skill in ipairs(SECONDARY_SKILLS) do
+            if found[skill.key] == nil then
+                local name = resolveSpellName(api, skill.spellId)
+                if name then wanted[name] = skill.key else resolvedAll = false end
+            end
+        end
+        local okCount, count = callAll(api.GetNumSkillLines)
+        if okCount and type(count) == "number" and count >= 0 and count <= 1000
+            and count == math.floor(count) and next(wanted) ~= nil then
+            local complete = resolvedAll
+            for index = 1, count do
+                local ok, name, header, _, rank, _, _, maxRank = callAll(api.GetSkillLineInfo, index)
+                if not ok then
+                    complete = false
+                elseif header ~= true and header ~= 1 and type(name) == "string"
+                    and not M.isSecretValue(api, name) then
+                    local key = wanted[name]
+                    if key and found[key] == nil then
+                        found[key] = secondaryEntry(api, rank, maxRank)
+                        if found[key] == nil then complete = false end
+                    end
+                end
+            end
+            readable = readable or complete
+        end
+    end
+
+    if next(found) == nil and not readable then return nil end
+    return found
+end
+
+-- Reads the logged-in character's cooking, fishing and first aid levels as
+-- { cooking = { skill, maxSkill }, ... } containing only learned skills. nil
+-- means "could not be read" (missing API, error, protected or malformed
+-- values); an empty table means the lists were readable and none is learned.
+function M.readSecondarySkills(api)
+    local ok, result = pcall(readSecondarySkillsUnsafe, api)
+    if ok then return result end
+    return nil
+end
+
 -- Read all profession positions, including secondary skills. A short tuple
 -- cannot prove that an omitted secondary skill is unlearned. Older Titan APIs
 -- may expose skills only in the skill list; match Blizzard's localized spell
@@ -1356,6 +1471,7 @@ function M.readers(family, api, raidColumns, resourceColumns)
         equipment = function() return M.readEquipment(api) end,
         raidStates = function() return M.readRaidStates(api, raidColumns, family) end,
         professions = function() return M.readProfessions(api) end,
+        secondarySkills = function() return M.readSecondarySkills(api) end,
         resources = function(selection) return M.readResources(api, family, resourceColumns, selection) end,
         activities = function() return M.readActivityStates(api, family, resourceColumns) end,
         rested = function() return M.readRestedSnapshot(api) end,
@@ -1392,7 +1508,8 @@ function M.canReadColumn(family, api, column)
             and (type(api.GetItemInfoInstant) == "function"
                 or type(api.GetItemInfo) == "function" or type(api.GetItemIcon) == "function")
     end
-    if source.kind == "profession" or source.kind == "profession-summary" then
+    if source.kind == "profession" or source.kind == "profession-summary"
+        or source.kind == "secondary-skill" then
         return (type(api.GetProfessions) == "function" and type(api.GetProfessionInfo) == "function")
             or (type(api.GetNumSkillLines) == "function" and type(api.GetSkillLineInfo) == "function")
     end

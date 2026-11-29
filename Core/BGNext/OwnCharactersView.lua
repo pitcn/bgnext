@@ -106,12 +106,12 @@ end
 -- Column visibility: an explicit setting wins, otherwise the catalog default.
 -- An unavailable column is dropped regardless, so a field this client cannot
 -- read is never rendered.
-local function visibleColumns(columns, section, visibility, available)
+local function visibleColumns(columns, section, visibility, available, stored)
     local result = {}
     local overrides = (type(visibility) == "table" and type(visibility[section]) == "table")
         and visibility[section] or {}
     for _, column in ipairs(columns or {}) do
-        if not available or available(section, column.id) ~= false then
+        if not available or available(section, column.id) ~= false or (stored and stored(column)) then
             local override = overrides[column.id]
             local shown = override
             if override == nil then shown = column.defaultVisible == true end
@@ -548,6 +548,25 @@ local function resourceCell(column, snapshot, now, context)
         return cell
     end
 
+    if source.kind == "secondary-skill" then
+        local skills = type(snapshot.secondarySkills) == "table" and snapshot.secondarySkills or nil
+        local entry = skills and skills[source.key] or nil
+        local skill = type(entry) == "table" and entry.skill or nil
+        if type(skill) == "number" and skill == skill and skill >= 0 and skill <= 1000 then
+            skill = math.floor(skill)
+            cell.state = "value"
+            cell.value = skill
+            cell.skill = skill
+            cell.skillTitle = column.fullTitle
+            cell.text = tostring(skill)
+            local maxSkill = entry.maxSkill
+            if type(maxSkill) == "number" and maxSkill == maxSkill and maxSkill >= 0 and maxSkill <= 1000 then
+                cell.maxSkill = math.floor(maxSkill)
+            end
+        end
+        return cell
+    end
+
     if source.kind == "profession" then
         local professions = type(snapshot.professions) == "table" and snapshot.professions or nil
         local entry = professions and professions[source.index or 1] or nil
@@ -750,7 +769,18 @@ function M.project(input)
     local available = type(input.available) == "function" and input.available or nil
 
     local raidColumns = visibleColumns(catalog.raidColumns, "raid", input.visibility, available)
-    local resourceColumns = visibleColumns(catalog.resourceColumns, "resource", input.visibility, available)
+    -- A cooldown column this character cannot read stays visible while a stored
+    -- local snapshot already holds that cooldown; nothing new is stored.
+    local function hasStoredCooldown(column)
+        local source = type(column.source) == "table" and column.source or nil
+        if not source or source.kind ~= "profession-cooldown" then return false end
+        for _, snapshot in pairs(type(input.snapshots) == "table" and input.snapshots or {}) do
+            local map = type(snapshot) == "table" and snapshot.professionCooldowns or nil
+            if type(map) == "table" and type(map[source.key or column.id]) == "table" then return true end
+        end
+        return false
+    end
+    local resourceColumns = visibleColumns(catalog.resourceColumns, "resource", input.visibility, available, hasStoredCooldown)
 
     local entries, hiddenByLevel = buildRows(input.snapshots, input.currentRealmId, input.showAllRealms == true,
         input.characterOrder, input.maxLevel, input.maxLevelOnly, input.sortMode)
