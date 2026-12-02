@@ -463,10 +463,15 @@ local function resourceCell(column, snapshot, now, context)
                 cell.state = "complete"
                 cell.ready = true
             elseif type(entry.endsAt) == "number" then
-                local remaining = M.formatCountdown(now, entry.endsAt)
+                local store = BG.BGNext.OwnCharacters
+                local endsAt = entry.endsAt
+                if store and store.normalizeCooldownEnd and type(now) == "number" then
+                    endsAt = store.normalizeCooldownEnd(endsAt, now) or now
+                end
+                local remaining = M.formatCountdown(now, endsAt)
                 if remaining then
                     cell.state = "cooldown"
-                    cell.endsAt = entry.endsAt
+                    cell.endsAt = endsAt
                     cell.text = remaining
                 else
                     cell.state = "complete"
