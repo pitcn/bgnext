@@ -154,7 +154,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.26", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.27", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -165,7 +165,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["小地图按钮右键菜单改成更现代的样式：标题带版本号、每项左侧带图标、分组分隔线、整行悬停高亮，宽度随文字自适应，贴着按钮弹出，可按 Esc 关闭；新增「锁定小地图图标」。同时修复菜单被 EllesmereUI 等小地图按钮收纳框盖住的问题。"],
+        test.eq(releaseInfo.changelog[1], localized.L["修复电脑重启后专业冷却（月布、转化、筛盐等）可能显示成约 50 天的问题；已存的错误记录会在显示时自动校正。"],
             "in-game release notes use the selected locale")
         BG = previousBG
     end
