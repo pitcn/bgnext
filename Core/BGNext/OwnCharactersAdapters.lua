@@ -407,6 +407,17 @@ function M.isProfessionRecipeKnown(api, spellId)
     return false
 end
 
+-- The client reports a cooldown that began before GetTime()'s origin (for
+-- example after a PC reboot) with startTime wrapped by 2^32 milliseconds, so it
+-- lands in the future. A genuine cooldown never starts after "now", hence any
+-- start > relativeNow is treated as wrapped and shifted back by one wrap.
+M.CLOCK_WRAP_SECONDS = 4294967.296
+function M.unwrapCooldownStart(start, relativeNow)
+    if type(start) ~= "number" or type(relativeNow) ~= "number" then return start end
+    if start > relativeNow then return start - M.CLOCK_WRAP_SECONDS end
+    return start
+end
+
 -- Reads one known profession cooldown for the logged-in character. The modern
 -- C_Spell table API is preferred; the legacy GetSpellCooldown form is the
 -- fallback. Cooldown starts use the client-relative GetTime clock while this
@@ -444,6 +455,7 @@ function M.readProfessionCooldown(api, spellId)
     local epochNow = M.readNow(api)
     local relativeNow = M.safeCall(api.GetTime)
     if type(epochNow) ~= "number" or type(relativeNow) ~= "number" then return nil end
+    start = M.unwrapCooldownStart(start, relativeNow)
     local remaining = math.max(0, start + duration - relativeNow)
     return { endsAt = epochNow + remaining }
 end
@@ -482,6 +494,7 @@ local function readProfessionItemCooldown(api, source)
     if duration <= 1.5 then return {ready = true, gcd = true} end
     local epoch, relative = M.readNow(api), M.safeCall(api.GetTime)
     if type(epoch) ~= "number" or type(relative) ~= "number" then return nil end
+    start = M.unwrapCooldownStart(start, relative)
     return {endsAt = epoch + math.max(0, start + duration - relative)}
 end
 

@@ -8,6 +8,7 @@ local suites = {
     "tests/test_own_character_cache_identity.lua",
     "tests/test_forever_currencies.lua",
     "tests/test_forever_profession_cooldowns.lua",
+    "tests/test_profession_cooldown_clock_wrap.lua",
     "tests/test_forever_activities.lua",
     "tests/test_forever_feature_entries.lua",
     "tests/test_item_api_namespace.lua",

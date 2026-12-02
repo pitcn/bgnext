@@ -340,6 +340,21 @@ local function mergeEquipment(previous, observed)
     return next(merged) and merged or nil
 end
 
+-- Self-heals records stored by older builds from a wrapped client cooldown
+-- start (+2^32 ms ~ 49.7 days). No supported profession cooldown exceeds ~7
+-- days, so an end more than 20 days ahead is shifted back by one wrap. Returns
+-- the corrected end time, or nil when the cooldown has already finished.
+M.CLOCK_WRAP_SECONDS = 4294967.296
+local WRAPPED_COOLDOWN_THRESHOLD = 20 * 86400
+function M.normalizeCooldownEnd(endsAt, now)
+    if type(endsAt) ~= "number" or type(now) ~= "number" then return endsAt end
+    if endsAt - now > WRAPPED_COOLDOWN_THRESHOLD then
+        endsAt = endsAt - M.CLOCK_WRAP_SECONDS
+        if endsAt <= now then return nil end
+    end
+    return endsAt
+end
+
 -- Replaces the stored snapshot for one own character. Returns the stored copy,
 -- or nil when the input is not a usable own-character snapshot.
 function M.upsert(root, clientFamily, snapshot)
@@ -361,7 +376,8 @@ function M.upsert(root, clientFamily, snapshot)
                     and type(kept.endsAt) == "number" and type(clean.updatedAt) == "number"
                     and kept.endsAt > clean.updatedAt then
                     clean.professionCooldowns = clean.professionCooldowns or {}
-                    clean.professionCooldowns[key] = { endsAt = kept.endsAt }
+                    local keptEnd = M.normalizeCooldownEnd(kept.endsAt, clean.updatedAt)
+                    if keptEnd then clean.professionCooldowns[key] = { endsAt = keptEnd } end
                 end
             end
         end
