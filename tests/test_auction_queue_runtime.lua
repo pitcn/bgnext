@@ -137,6 +137,7 @@ return function(test)
     local sentRecords = {}
     local auctionIdSeq = 0
     local clearCalls = 0
+    local directApprovalForNext
     local defaultResolve = function(root, family, raidId, itemId)
         if itemId == 1001 then return { price = 900, source = "override" } end
         if itemId == 1002 then return { price = 500, source = "base" } end
@@ -215,6 +216,21 @@ return function(test)
             frame.fastMoney[i] = fbtn
         end
 
+        -- Mirrors the price wrapper's direct-start contract: an Alt+right-click
+        -- records an approval snapshot and pins the approved amount on the button.
+        if directApprovalForNext then
+            frame.bgnextDirectApproval = directApprovalForNext.approval
+            frame.bt.money = directApprovalForNext.money
+            frame.Edit2.text = tostring(directApprovalForNext.money)
+            if directApprovalForNext.multi then
+                frame.bt.items[2] = { id = 2001, link = "item:2001" }
+                frame.Edit3.enabled = false
+            end
+            directApprovalForNext = nil
+        end
+
+        -- The real start path hides the previous dialog before building a new one.
+        if BG.StartAucitonFrame then BG.StartAucitonFrame:Hide() end
         BG.StartAucitonFrame = frame
         return frame
     end
@@ -390,8 +406,11 @@ return function(test)
             teardown = function() BG.IsML = true end,
         },
         {
-            name = "auction-busy",
-            setup = function() BGA.Frames[1] = { IsEnd = false } end,
+            -- A running auction no longer blocks; only the 10-card ceiling does.
+            name = "auction-limit",
+            setup = function()
+                for i = 1, 10 do BGA.Frames[i] = { IsEnd = i > 5 } end
+            end,
             teardown = function() BGA.Frames = {} end,
         },
         {
@@ -420,8 +439,18 @@ return function(test)
         end
     end
 
-    -- --- Finding 3: one active card blocks, many ended cards do not ---------
+    -- --- Finding 3: the helper still reports live cards, but never blocks ----
+    -- (the gate context only carries the concurrent-ceiling flag now)
 
+    BGA.Frames = {}
+    test.eq(M.gateContext().auctionLimitReached, false, "no cards: the ceiling is not reached")
+    BGA.Frames[1] = { IsEnd = false }
+    test.eq(M.gateContext().auctionLimitReached, false, "one live card does not reach the ceiling")
+    test.eq(M.gateContext().auctionInProgress, nil, "a live card is no longer part of the gate context")
+    for i = 2, 9 do BGA.Frames[i] = { IsEnd = i % 2 == 0 } end
+    test.eq(M.gateContext().auctionLimitReached, false, "nine cards plus the queue's one item fits")
+    BGA.Frames[10] = { IsEnd = true }
+    test.eq(M.gateContext().auctionLimitReached, true, "ten cards (ended ones included) reach the ceiling")
     BGA.Frames = {}
     test.eq(M.auctionInProgress(), false, "no cards means not busy")
     BGA.Frames[1] = { IsEnd = true }
@@ -755,6 +784,223 @@ return function(test)
     full.scrollUp.scripts.OnClick(full.scrollUp)
     test.eq(full.scrollOffset, 0, "the up arrow scrolls back to the top")
 
+    -- --- Concurrent quick start: a running auction never blocks confirm ------
+    do -- scoped: keeps the suite function clear of Lua's local-variable limit
+
+    freshQueue()
+    BGA.Frames = { { IsEnd = false, auctionID = 4242, itemID = 2001 } }
+    local cc1 = M.add({ itemId = 1001, link = "item:1001" })
+    test.eq(M.confirm(cc1), true, "confirm opens while another auction is running")
+    clickStart()
+    flushZeroTimers()
+    test.eq(sends, 1, "the queue sends alongside a running auction")
+    test.eq(sentRecords[1].money, 900, "the approved price is sent")
+    loopback(1001, lastAuctionID())
+    test.eq(M.state().queueSize, 0, "the matching loopback still consumes the row")
+
+    -- Nine cards plus the queue's single item is exactly the ceiling.
+    freshQueue()
+    BGA.Frames = {}
+    for i = 1, 9 do BGA.Frames[i] = { IsEnd = i > 3 } end
+    local cc2 = M.add({ itemId = 1001, link = "item:1001" })
+    test.eq(M.confirm(cc2), true, "nine cards still allow one more confirm")
+    clickStart()
+    flushZeroTimers()
+    test.eq(sends, 1, "the ninth-card neighbour is sent")
+
+    -- Ten cards refuse confirm with the localized ceiling message.
+    freshQueue()
+    BGA.Frames = {}
+    for i = 1, 10 do BGA.Frames[i] = { IsEnd = false } end
+    local cc3 = M.add({ itemId = 1001, link = "item:1001" })
+    test.eq(M.confirm(cc3), false, "ten cards refuse the confirm")
+    test.eq(messages[#messages], "同时拍卖已达上限（10个）", "the ceiling reason is shown in Chinese")
+    test.eq(M.state().hasPending, false, "a refused confirm leaves no pending")
+    test.eq(M.state().queueSize, 1, "a refused confirm keeps the row")
+    test.eq(M.reasonText("auction-busy"), nil, "the old busy text is gone")
+    BGA.Frames = {}
+
+    -- A pending confirm row still blocks a second confirm.
+    freshQueue()
+    local cc4 = M.add({ itemId = 1001, link = "item:1001" })
+    local cc5 = M.add({ itemId = 1002, link = "item:1002" })
+    BGA.Frames = { { IsEnd = false } }
+    test.eq(M.confirm(cc4), true, "first confirm opens")
+    test.eq(M.confirm(cc5), false, "a second row cannot open while one is pending")
+    test.eq(messages[#messages], "已有待确认的拍卖", "the pending-start reason is unchanged")
+    BG.StartAucitonFrame:Hide()
+    BGA.Frames = {}
+
+    -- --- Alt+right-click direct start alongside a running auction ------------
+
+    local function directApproval(price)
+        return {
+            clientFamily = "wrath",
+            scopeKey = M.scopeKey(),
+            items = { { itemId = 1001, raidId = "ULD", price = price, activePresetId = "p1" } },
+        }
+    end
+    local function startDirect(price, approvalPrice)
+        directApprovalForNext = { approval = directApproval(approvalPrice or price), money = price }
+        BG.StartAuction("item:1001", nil, nil, nil, true)
+        return BG.StartAucitonFrame
+    end
+
+    freshQueue()
+    BGA.Frames = { { IsEnd = false, auctionID = 4242, itemID = 2001 } }
+    local direct = startDirect(900)
+    flushZeroTimers()
+    test.eq(sends, 1, "a direct start succeeds alongside a running auction")
+    test.eq(sentRecords[1].money, 900, "the direct start sends the preset price")
+    test.eq(type(direct.bt.onPreSend), "function", "a passed direct start keeps its gate")
+
+    -- A rejected direct click turns the window into an ordinary manual window.
+    local function assertManualWindow(frame, label)
+        test.eq(frame.bt.onPreSend, nil, label .. ": the gate no longer hangs on the button")
+        test.eq(frame.bt.money, nil, label .. ": the button no longer pins the preset price")
+        test.eq(frame.Edit3.enabled, true, label .. ": the quantity box is editable again")
+    end
+
+    freshQueue()
+    BGA.Frames = {}
+    InCombatLockdown = function() return true end
+    direct = startDirect(900)
+    flushZeroTimers()
+    test.eq(sends, 0, "combat refuses the direct start")
+    assertManualWindow(direct, "combat")
+    InCombatLockdown = function() return false end
+    BiaoGe.Auction.money = 321
+    direct.Edit2:SetText("321")
+    clickStart()
+    flushZeroTimers()
+    test.eq(sends, 1, "the restored window can be started by hand")
+    test.eq(sentRecords[1].money, 321, "a manual start uses the ordinary price box, not the preset")
+
+    freshQueue()
+    for i = 1, 10 do BGA.Frames[i] = { IsEnd = false } end
+    direct = startDirect(900)
+    flushZeroTimers()
+    test.eq(sends, 0, "ten cards refuse the direct start")
+    test.eq(messages[#messages], "同时拍卖已达上限（10个）", "the direct start explains the ceiling")
+    assertManualWindow(direct, "limit")
+    BGA.Frames = {}
+
+    freshQueue()
+    direct = startDirect(900, 800)
+    flushZeroTimers()
+    test.eq(sends, 0, "a changed preset price refuses the direct start")
+    test.eq(messages[#messages], "起拍价已变更，请重新确认", "the price change is explained")
+    assertManualWindow(direct, "price-changed")
+    BiaoGe.Auction.money = 450
+    clickStart()
+    flushZeroTimers()
+    test.eq(sends, 1, "the window can then be started manually")
+    test.eq(sentRecords[1].money, 450, "the manual start ignores the stale preset price")
+
+    -- A multi-item window keeps its baseline-locked quantity box.
+    freshQueue()
+    InCombatLockdown = function() return true end
+    directApprovalForNext = { approval = directApproval(900), money = 900, multi = true }
+    BG.StartAuction("item:1001", nil, nil, nil, true)
+    InCombatLockdown = function() return false end
+    test.eq(BG.StartAucitonFrame.bt.onPreSend, nil, "a refused multi-item direct window is restored too")
+    test.eq(BG.StartAucitonFrame.bt.money, nil, "its button no longer pins the preset price")
+    test.eq(BG.StartAucitonFrame.Edit3.enabled, false, "a multi-item window keeps its baseline-locked quantity box")
+
+    -- --- A manual window never inherits the queue gate -----------------------
+
+    -- (a) A fired pending is still waiting for its loopback while the leader
+    -- opens an ordinary window with Alt+left-click.
+    freshQueue()
+    BGA.Frames = {}
+    local own = M.add({ itemId = 1001, link = "item:1001", quantity = 3 })
+    test.eq(M.confirm(own), true, "the queue confirm opens")
+    local queueFrame = BG.StartAucitonFrame
+    test.eq(type(queueFrame.bt.onPreSend), "function", "the queue window carries the queue gate")
+    clickStart()
+    flushZeroTimers()
+    test.eq(M.state().pendingFired, true, "the queue send is fired and awaits its loopback")
+    local ownAuctionID = lastAuctionID()
+    test.eq(M.state().pendingAuctionID, ownAuctionID, "the queue bound its own auction")
+
+    BG.StartAuction("item:1001")
+    local manual = BG.StartAucitonFrame
+    test.eq(manual ~= queueFrame, true, "a separate manual window opened")
+    test.eq(manual.bt.onPreSend, nil, "the manual window never inherits the queue gate")
+    test.eq(manual.bt.money, nil, "the manual window keeps the ordinary price logic")
+    test.eq(manual.Edit3.enabled, true, "the manual window keeps its quantity box")
+    test.eq(manual.Edit3.text, "5", "the manual window keeps its own quantity")
+    test.eq(M.state().hasPending, true, "the fired pending survives the new window")
+    test.eq(M.state().pendingFired, true, "the fired pending stays fired")
+
+    BiaoGe.Auction.money = 777
+    clickStart()
+    flushZeroTimers()
+    local manualCount = #sentRecords - 1
+    test.eq(manualCount, 5, "the manual window sends its own five copies")
+    local manualAuctionID = lastAuctionID()
+    test.eq(M.state().pendingAuctionID, ownAuctionID, "manual sends never rebind the pending auction")
+    test.eq(sentRecords[#sentRecords].money, 777, "the manual window uses its own price")
+
+    -- (b) An unfired pending is released by the old window's Hide.
+    freshQueue()
+    local own2 = M.add({ itemId = 1001, link = "item:1001" })
+    test.eq(M.confirm(own2), true, "another queue confirm opens")
+    BG.StartAuction("item:1001")
+    test.eq(BG.StartAucitonFrame.bt.onPreSend, nil, "the second manual window also has no gate")
+    test.eq(M.state().hasPending, false, "hiding the unfired confirm window releases its pending")
+    test.eq(M.state().queueSize, 1, "the row survives")
+
+    -- --- Loopback consumption is exact when several auctions run ------------
+
+    freshQueue()
+    BGA.Frames = {
+        { IsEnd = false, auctionID = 9001, itemID = 1001 },
+        { IsEnd = false, auctionID = 9002, itemID = 1001 },
+    }
+    local lb = M.add({ itemId = 1001, link = "item:1001", quantity = 3 })
+    test.eq(M.confirm(lb), true, "confirm opens with same-item auctions running")
+    clickStart()
+    flushZeroTimers()
+    local lbID = lastAuctionID()
+    -- Another leader's card, our own manual card for the same item, and a card
+    -- without an id all arrive first.
+    loopback(1001, 9001)
+    loopback(1001, 9002)
+    loopback(1001, nil)
+    test.eq(M.project()[1].quantity, 3, "cards with other auctionIDs never decrement the row")
+    test.eq(M.state().hasPending, true, "foreign cards leave the pending in place")
+    loopback(1001, lbID + 1000)
+    test.eq(M.project()[1].quantity, 3, "a same-item manual card with another id never decrements")
+    loopback(1001, lbID)
+    test.eq(M.project()[1].quantity, 2, "only the matching auctionID decrements, once")
+    test.eq(M.state().hasPending, false, "the matching card clears the pending")
+    loopback(1001, lbID)
+    loopback(1001, 9001)
+    test.eq(M.project()[1].quantity, 2, "later cards never decrement without a pending")
+    BGA.Frames = {}
+
+    -- The manual-while-pending scenario: the pending's own card, not the
+    -- manual window's, consumes the row.
+    freshQueue()
+    local lb2 = M.add({ itemId = 1001, link = "item:1001", quantity = 2 })
+    test.eq(M.confirm(lb2), true, "queue confirm for the interleaving case")
+    clickStart()
+    flushZeroTimers()
+    local queueOwnID = lastAuctionID()
+    BG.StartAuction("item:1001")
+    BiaoGe.Auction.money = 600
+    BG.StartAucitonFrame.Edit3:SetText("1")
+    clickStart()
+    flushZeroTimers()
+    local manualID = lastAuctionID()
+    test.eq(manualID ~= queueOwnID, true, "the manual send has its own auctionID")
+    loopback(1001, manualID)
+    test.eq(M.project()[1].quantity, 2, "the manual card for the same item does not consume the row")
+    loopback(1001, queueOwnID)
+    test.eq(M.project()[1].quantity, 1, "the queue's own card consumes exactly one")
+    end
+
     -- --- Finding 6: the runtime never sends directly ------------------------
 
     local file = assert(io.open("Core/BGNext/AuctionQueueRuntime.lua", "rb"))
@@ -771,4 +1017,5 @@ return function(test)
     test.eq(source:find("BG.StartAuction", 1, true) ~= nil, true, "the runtime reuses the existing start path")
     test.eq(source:find("onPreSend", 1, true) ~= nil, true, "the runtime installs the authoritative pre-send gate")
     test.eq(source:find("onAuctionSent", 1, true) ~= nil, true, "the runtime captures the causal auctionID")
+    test.eq(source:find("AUCTION_BUSY", 1, true), nil, "the runtime no longer maps an auction-busy reason")
 end

@@ -26,7 +26,8 @@ local BOTTOM_PADDING = 44
 local EMPTY_HEIGHT = 170
 local TIMEOUT_SECONDS = 10
 
-local state = { queue = nil, frame = nil, pending = nil, gen = 0, itemLinkHooked = false }
+-- `opening` is the pending whose confirm is inside BG.StartAuction right now.
+local state = { queue = nil, frame = nil, pending = nil, opening = nil, gen = 0, itemLinkHooked = false }
 
 -- Native WoW UI objects can be userdata while still exposing Frame methods and
 -- writable addon fields. Runtime gates therefore validate object capability,
@@ -90,7 +91,7 @@ local REASON_TEXT = {
     [Queue.REASON_COMBAT] = L["战斗状态下无法发起拍卖"],
     [Queue.REASON_INVALID_ITEM] = L["物品无效"],
     [Queue.REASON_PRICE_UNRESOLVED] = L["请手动输入起拍价"],
-    [Queue.REASON_AUCTION_BUSY] = L["已有拍卖进行中"],
+    [Queue.REASON_AUCTION_LIMIT] = L["同时拍卖已达上限（10个）"],
     [Queue.REASON_PENDING_START] = L["已有待确认的拍卖"],
     [Queue.REASON_SCOPE_CHANGED] = L["团队或表格已变更"],
     [Queue.REASON_PRICE_CHANGED] = L["起拍价已变更，请重新确认"],
@@ -171,7 +172,9 @@ function M.gateContext()
     return {
         isController = M.isController(),
         inCombat = M.inCombat(),
-        auctionInProgress = M.auctionInProgress(),
+        -- Other running auctions never block; only the concurrent ceiling does.
+        -- A confirm always starts exactly one item.
+        auctionLimitReached = PreSend.auctionLimitReached(1),
     }
 end
 
@@ -459,6 +462,10 @@ local function installDirectGate(frame)
         if type(frame.Edit3.SetEnabled) == "function" then frame.Edit3:SetEnabled(false) end
     end
 
+    -- The gate only covers this one automatic click. `passed` records whether the
+    -- click was allowed to send; anything else turns the window back into an
+    -- ordinary manual window below.
+    local passed = false
     frame.bt.onPreSend = function()
         local reason = PreSend.gate(approval, function(itemId, raidId)
             if Store and type(Store.resolveLeaderApproval) == "function" then
@@ -473,6 +480,7 @@ local function installDirectGate(frame)
             end
             return false
         end
+        passed = true
         return true
     end
 
@@ -481,6 +489,21 @@ local function installDirectGate(frame)
         local click = frame.bt:GetScript("OnClick")
         if type(click) == "function" then
             click(frame.bt)
+        end
+    end
+
+    if not passed then
+        -- Refused (or never clicked): hand the window back to the leader as a
+        -- plain manual window. No gate stays on the button, the button stops
+        -- pinning the preset price (the ordinary starting-price box rules again),
+        -- and the quantity box is editable unless the baseline locked it for a
+        -- multi-item window.
+        frame.bt.onPreSend = nil
+        frame.bt.money = nil
+        local items = frame.bt.items
+        local multiItem = type(items) == "table" and #items > 1
+        if not multiItem and isFrameObject(frame.Edit3) and type(frame.Edit3.SetEnabled) == "function" then
+            frame.Edit3:SetEnabled(true)
         end
     end
 end
@@ -543,8 +566,17 @@ function M.confirm(id)
     }
     state.pending = pending
 
+    -- Mark exactly this call so the StartAuction wrapper arms the queue gate only
+    -- on the window this confirm creates, never on a manual window opened while a
+    -- pending exists. The mark is cleared even if the start path throws.
     local previous = BG.StartAucitonFrame
-    BG.StartAuction(link, nil, nil, true)
+    state.opening = pending
+    local started, startError = pcall(BG.StartAuction, link, nil, nil, true)
+    state.opening = nil
+    if not started then
+        if state.pending == pending then state.pending = nil end
+        error(startError, 0)
+    end
     if BG.StartAucitonFrame == previous then
         -- The existing start path refused to open (its own gate or no item);
         -- drop the pending so the row can be retried, and keep the row.
@@ -959,7 +991,8 @@ BG.Init(function()
             local result = originalStart(...)
             if BG.StartAucitonFrame ~= previous then
                 local frame = BG.StartAucitonFrame
-                if state.pending then
+                if state.pending ~= nil and state.opening == state.pending then
+                    -- The window M.confirm itself is opening.
                     installSecondGate(frame, state.pending)
                 elseif type(frame.bgnextDirectApproval) == "table" then
                     installDirectGate(frame)

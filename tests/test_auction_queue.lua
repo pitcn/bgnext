@@ -86,7 +86,17 @@ return function(test)
     test.eq(queue.gate(rows[2], { isController = true, inCombat = true }),
         "combat", "combat blocks confirm")
     test.eq(queue.gate(rows[2], { isController = true, auctionInProgress = true }),
-        "auction-busy", "an in-progress auction blocks confirm")
+        nil, "an in-progress auction no longer blocks confirm")
+    test.eq(queue.gate(rows[2], { isController = true, auctionLimitReached = true }),
+        "auction-limit", "the concurrent auction ceiling blocks confirm")
+    test.eq(queue.REASON_AUCTION_LIMIT, "auction-limit", "the limit reason code is stable")
+    test.eq(queue.REASON_AUCTION_BUSY, nil, "the old busy reason no longer exists")
+    test.eq(queue.gate(rows[2], { isController = true, inCombat = true, auctionLimitReached = true }),
+        "combat", "combat is reported before the ceiling")
+    test.eq(queue.gate(rows[2], { isController = true, auctionLimitReached = true, pendingStart = true }),
+        "auction-limit", "the ceiling is reported before a pending start")
+    test.eq(queue.gate(rows[2], { isController = true, auctionInProgress = true, pendingStart = true }),
+        "pending-start", "a pending start still blocks while another auction runs")
     test.eq(queue.gate(rows[1], allowed), "price-unresolved",
         "an unresolved price blocks confirm and asks for manual input")
     test.eq(queue.gate(nil, allowed), "invalid-item", "a missing row is an invalid item")

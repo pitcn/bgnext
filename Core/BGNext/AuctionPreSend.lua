@@ -5,16 +5,20 @@ BG.BGNext = BG.BGNext or {}
 -- confirm and an Alt+right-click preset direct start. Both paths capture an
 -- approval snapshot when the price is resolved, then re-run this single gate
 -- inside the reused Start_OnClick closure, immediately before the legacy send.
--- It re-validates permission, combat, an in-progress auction, client family,
--- raid scope, scheme identity and the resolved price. It never sends, never
--- writes storage and never creates frames.
+-- It re-validates permission, combat, the concurrent-auction ceiling, client
+-- family, raid scope, scheme identity and the resolved price. Other running
+-- auctions do not block a quick start; they only count toward the ceiling. It
+-- never sends, never writes storage and never creates frames.
 local M = {}
+
+-- Same ceiling as the manual start window (Core/Module/Auction.lua).
+M.MAX_CONCURRENT_AUCTIONS = 10
 
 M.REASON_NO_PERMISSION = "no-permission"
 M.REASON_COMBAT = "combat"
 M.REASON_INVALID_ITEM = "invalid-item"
 M.REASON_PRICE_UNRESOLVED = "price-unresolved"
-M.REASON_AUCTION_BUSY = "auction-busy"
+M.REASON_AUCTION_LIMIT = "auction-limit"
 M.REASON_PENDING_START = "pending-start"
 M.REASON_SCOPE_CHANGED = "scope-changed"
 M.REASON_PRICE_CHANGED = "price-changed"
@@ -52,13 +56,28 @@ function M.inCombat()
     return InCombatLockdown and InCombatLockdown()
 end
 
--- Busy when ANY live auction card exists; ended (lingering) cards do not block.
+-- True when ANY live auction card exists; ended (lingering) cards do not count.
+-- Informational only: it no longer blocks a quick start.
 function M.auctionInProgress()
     if type(BGA) ~= "table" or type(BGA.Frames) ~= "table" then return false end
     for _, frame in pairs(BGA.Frames) do
         if type(frame) == "table" and not frame.IsEnd then return true end
     end
     return false
+end
+
+-- Counts EVERY auction card entry, ended lingering ones included, exactly like
+-- the manual window's OverAuctionMaxCount.
+function M.activeAuctionCount()
+    if type(BGA) ~= "table" or type(BGA.Frames) ~= "table" then return 0 end
+    local count = 0
+    for _ in pairs(BGA.Frames) do count = count + 1 end
+    return count
+end
+
+-- True when starting `itemCount` more auctions would exceed the ceiling.
+function M.auctionLimitReached(itemCount)
+    return M.activeAuctionCount() + (tonumber(itemCount) or 0) > M.MAX_CONCURRENT_AUCTIONS
 end
 
 -- A short, non-reversible digest of the current raid roster so the scope key
@@ -116,7 +135,8 @@ function M.gate(approval, resolve)
     if type(approval) ~= "table" then return M.REASON_INVALID_ITEM end
     if not M.isController() then return M.REASON_NO_PERMISSION end
     if M.inCombat() then return M.REASON_COMBAT end
-    if M.auctionInProgress() then return M.REASON_AUCTION_BUSY end
+    local itemCount = type(approval.items) == "table" and #approval.items or 0
+    if M.auctionLimitReached(itemCount) then return M.REASON_AUCTION_LIMIT end
     if M.clientFamily() ~= approval.clientFamily then return M.REASON_FAMILY_CHANGED end
     if M.scopeKey() ~= approval.scopeKey then return M.REASON_SCOPE_CHANGED end
     if type(resolve) == "function" then

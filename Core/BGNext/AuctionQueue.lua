@@ -15,7 +15,7 @@ M.REASON_NO_PERMISSION = "no-permission"
 M.REASON_COMBAT = "combat"
 M.REASON_INVALID_ITEM = "invalid-item"
 M.REASON_PRICE_UNRESOLVED = "price-unresolved"
-M.REASON_AUCTION_BUSY = "auction-busy"
+M.REASON_AUCTION_LIMIT = "auction-limit"
 M.REASON_PENDING_START = "pending-start"
 M.REASON_SCOPE_CHANGED = "scope-changed"
 M.REASON_PRICE_CHANGED = "price-changed"
@@ -233,14 +233,16 @@ end
 
 -- Decides whether a projected row may be confirmed. Returns nil when allowed,
 -- or the reason code that blocks it: no-permission, combat, invalid-item,
--- price-unresolved, or auction-busy. `ctx` carries the runtime's current
--- `isController`, `inCombat` and `auctionInProgress` flags.
+-- price-unresolved, or auction-limit. `ctx` carries the runtime's current
+-- `isController`, `inCombat` and `auctionLimitReached` flags (true when one more
+-- auction would exceed the concurrent ceiling). Other running auctions do not
+-- block a confirm; the queue only ever sends one item per confirm.
 function M.gate(row, ctx)
     if type(row) ~= "table" or not validItemId(row.itemId) then return M.REASON_INVALID_ITEM end
     ctx = ctx or {}
     if not ctx.isController then return M.REASON_NO_PERMISSION end
     if ctx.inCombat then return M.REASON_COMBAT end
-    if ctx.auctionInProgress then return M.REASON_AUCTION_BUSY end
+    if ctx.auctionLimitReached then return M.REASON_AUCTION_LIMIT end
     if ctx.scopeChanged then return M.REASON_SCOPE_CHANGED end
     if ctx.pendingStart then return M.REASON_PENDING_START end
     if row.price == nil then return M.REASON_PRICE_UNRESOLVED end
