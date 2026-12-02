@@ -154,7 +154,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.27", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.28", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -165,7 +165,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["修复电脑重启后专业冷却（月布、转化、筛盐等）可能显示成约 50 天的问题；已存的错误记录会在显示时自动校正。"],
+        test.eq(releaseInfo.changelog[1], localized.L["待拍队列确认开拍、以及 Alt+右键按预设价直接开拍，现在也可以和其他拍卖同时进行（Alt+左键手动开拍本来就支持）；同时最多 10 个，达到上限时会提示「同时拍卖已达上限（10个）」。待拍队列仍然一次确认一件。"],
             "in-game release notes use the selected locale")
         BG = previousBG
     end

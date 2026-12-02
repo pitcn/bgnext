@@ -212,8 +212,14 @@ do -- BGNext 0.8.10 release text
     L["无限服筛盐冷却修复：只学了高档制皮的角色现在也能读到筛盐器冷却；刷新恰好碰上公共冷却时，不再把配方或筛盐器冷却误记成约 1 秒后到期，也不会冲掉已记录的冷却；当前角色读不到时，只要本地已有筛盐冷却记录，这一列仍会显示。"] = "Forever salt-shaker cooldown fix: characters who only know a higher leatherworking rank can now be read; a refresh that lands on the global cooldown no longer records a recipe or salt-shaker cooldown as expiring in about one second, and no longer overwrites a stored cooldown. If the current character cannot be read, the column still appears when a stored salt-shaker cooldown exists."
     L["经典怀旧服的筛盐列改为按筛盐器物品和任意档制皮读取；炼金转化列改为学会任一共用冷却的转化配方即可读取（配方编号沿用无限服数据，尚未在怀旧服核对）。"] = "Classic: the salt-shaker column now reads from the salt shaker item and any leatherworking rank; the alchemy transmute column now reads if any recipe on the shared cooldown is known (recipe IDs come from Forever data and have not been checked on Classic)."
     L["修复电脑重启后专业冷却（月布、转化、筛盐等）可能显示成约 50 天的问题；已存的错误记录会在显示时自动校正。"] = "Fixed profession cooldowns (mooncloth, transmutes, salt shaker, and others) sometimes showing as about 50 days after a PC reboot; previously stored incorrect records are corrected when displayed."
+    L["待拍队列确认开拍、以及 Alt+右键按预设价直接开拍，现在也可以和其他拍卖同时进行（Alt+左键手动开拍本来就支持）；同时最多 10 个，达到上限时会提示「同时拍卖已达上限（10个）」。待拍队列仍然一次确认一件。"] = "Queue confirmation and Alt+right-click preset direct start can now run alongside other auctions (Alt+left-click manual start already could). At most 10 auctions can run at once, and a notice is shown when the limit is reached. The queue still confirms one item at a time."
+    L["Alt+右键直接开拍被拒绝（如进战斗、达到上限、价格变了）后，窗口恢复成普通拍卖窗口，可以改价后手动点开始。"] = "If an Alt+right-click direct start is refused (for example in combat, at the limit, or after a price change), the window becomes a plain auction window so you can change the price and start it manually."
+    L["修复待拍队列确认进行中时，另外用 Alt+左键打开的普通拍卖窗口也会被队列限制的问题。"] = "Fixed a plain auction window opened with Alt+left-click also being restricted by the queue gate while a queue confirmation was in progress."
     ns.updateText_now = {
-        "BGNext 0.8.27",
+        "BGNext 0.8.28",
+        L["待拍队列确认开拍、以及 Alt+右键按预设价直接开拍，现在也可以和其他拍卖同时进行（Alt+左键手动开拍本来就支持）；同时最多 10 个，达到上限时会提示「同时拍卖已达上限（10个）」。待拍队列仍然一次确认一件。"],
+        L["Alt+右键直接开拍被拒绝（如进战斗、达到上限、价格变了）后，窗口恢复成普通拍卖窗口，可以改价后手动点开始。"],
+        L["修复待拍队列确认进行中时，另外用 Alt+左键打开的普通拍卖窗口也会被队列限制的问题。"],
         L["修复电脑重启后专业冷却（月布、转化、筛盐等）可能显示成约 50 天的问题；已存的错误记录会在显示时自动校正。"],
         L["小地图按钮右键菜单改成更现代的样式：标题带版本号、每项左侧带图标、分组分隔线、整行悬停高亮，宽度随文字自适应，贴着按钮弹出，可按 Esc 关闭；新增「锁定小地图图标」。同时修复菜单被 EllesmereUI 等小地图按钮收纳框盖住的问题。"],
         L["角色总览新增可选的副专业列（烹饪、钓鱼、急救），默认不显示，可在「设置 → 角色总览」中分别勾选；只记录当前登录角色的技能等级与上限，读不到时留空。"],
