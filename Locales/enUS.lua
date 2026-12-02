@@ -211,8 +211,10 @@ do -- BGNext 0.8.10 release text
     L["角色总览新增可选的副专业列（烹饪、钓鱼、急救），默认不显示，可在「设置 → 角色总览」中分别勾选；只记录当前登录角色的技能等级与上限，读不到时留空。"] = "Role Overview adds optional secondary-profession columns (Cooking, Fishing, and First Aid), hidden by default and toggled separately under Settings → Role Overview. Only the skill rank and cap of the currently logged-in character are recorded; the cell is left blank when the value cannot be read."
     L["无限服筛盐冷却修复：只学了高档制皮的角色现在也能读到筛盐器冷却；刷新恰好碰上公共冷却时，不再把配方或筛盐器冷却误记成约 1 秒后到期，也不会冲掉已记录的冷却；当前角色读不到时，只要本地已有筛盐冷却记录，这一列仍会显示。"] = "Forever salt-shaker cooldown fix: characters who only know a higher leatherworking rank can now be read; a refresh that lands on the global cooldown no longer records a recipe or salt-shaker cooldown as expiring in about one second, and no longer overwrites a stored cooldown. If the current character cannot be read, the column still appears when a stored salt-shaker cooldown exists."
     L["经典怀旧服的筛盐列改为按筛盐器物品和任意档制皮读取；炼金转化列改为学会任一共用冷却的转化配方即可读取（配方编号沿用无限服数据，尚未在怀旧服核对）。"] = "Classic: the salt-shaker column now reads from the salt shaker item and any leatherworking rank; the alchemy transmute column now reads if any recipe on the shared cooldown is known (recipe IDs come from Forever data and have not been checked on Classic)."
+    L["修复电脑重启后专业冷却（月布、转化、筛盐等）可能显示成约 50 天的问题；已存的错误记录会在显示时自动校正。"] = "Fixed profession cooldowns (mooncloth, transmutes, salt shaker, and others) sometimes showing as about 50 days after a PC reboot; previously stored incorrect records are corrected when displayed."
     ns.updateText_now = {
-        "BGNext 0.8.26",
+        "BGNext 0.8.27",
+        L["修复电脑重启后专业冷却（月布、转化、筛盐等）可能显示成约 50 天的问题；已存的错误记录会在显示时自动校正。"],
         L["小地图按钮右键菜单改成更现代的样式：标题带版本号、每项左侧带图标、分组分隔线、整行悬停高亮，宽度随文字自适应，贴着按钮弹出，可按 Esc 关闭；新增「锁定小地图图标」。同时修复菜单被 EllesmereUI 等小地图按钮收纳框盖住的问题。"],
         L["角色总览新增可选的副专业列（烹饪、钓鱼、急救），默认不显示，可在「设置 → 角色总览」中分别勾选；只记录当前登录角色的技能等级与上限，读不到时留空。"],
         L["无限服筛盐冷却修复：只学了高档制皮的角色现在也能读到筛盐器冷却；刷新恰好碰上公共冷却时，不再把配方或筛盐器冷却误记成约 1 秒后到期，也不会冲掉已记录的冷却；当前角色读不到时，只要本地已有筛盐冷却记录，这一列仍会显示。"],
