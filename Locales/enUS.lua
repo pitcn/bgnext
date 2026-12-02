@@ -3461,7 +3461,7 @@ do -- BGNext auction price presets
     L["战斗状态下无法发起拍卖"] = "Cannot start an auction in combat"
     L["物品无效"] = "Invalid item"
     L["请手动输入起拍价"] = "Enter the starting price manually"
-    L["已有拍卖进行中"] = "An auction is already in progress"
+    L["同时拍卖已达上限（10个）"] = "Concurrent auction limit reached (10)"
     L["无法确定该装备所属副本，已保留确认窗口。"] = "Cannot determine the raid for this item; the confirm window stays open."
     L["添加"] = "Add"
     L["已有待确认的拍卖"] = "A queued auction is already pending confirmation"

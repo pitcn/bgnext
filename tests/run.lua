@@ -101,6 +101,7 @@ local suites = {
     "tests/test_auction_sender.lua",
     "tests/test_auction_timer_sync.lua",
     "tests/test_auction_readiness.lua",
+    "tests/test_auction_pre_send_gate.lua",
     "tests/test_auction_queue.lua",
     "tests/test_auction_queue_runtime.lua",
     "tests/test_loot_auction_entry.lua",

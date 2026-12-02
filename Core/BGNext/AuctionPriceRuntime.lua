@@ -144,7 +144,6 @@ if runtimeReady() then
     local DIRECT_REASON_TEXT = {
         [PreSend.REASON_NO_PERMISSION] = L["只有团长或物品分配者可以发起拍卖"],
         [PreSend.REASON_COMBAT] = L["战斗状态下无法发起拍卖"],
-        [PreSend.REASON_AUCTION_BUSY] = L["已有拍卖进行中"],
         [PreSend.REASON_PRICE_UNRESOLVED] = L["请手动输入起拍价"],
         [PreSend.REASON_SCOPE_CHANGED] = L["团队或表格已变更"],
         [PreSend.REASON_PRICE_CHANGED] = L["起拍价已变更，请重新确认"],

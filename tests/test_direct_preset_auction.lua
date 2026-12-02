@@ -635,11 +635,52 @@ return function(test)
         test.eq(#s.sends, 0, "combat blocks the direct start")
         test.eq(s.frame.shown, true, "combat keeps the dialog open")
 
+        -- A running auction no longer blocks a direct start; they run together.
         resetAuction()
         BGA.Frames = { [1] = { IsEnd = false } }
         s = runDirect("item:1001", { source = "table", raidId = "ULD" })
-        test.eq(#s.sends, 0, "an active auction blocks the direct start")
-        test.eq(s.frame.shown, true, "an active auction keeps the dialog open")
+        test.eq(#s.sends, 1, "an active auction no longer blocks the direct start")
+        test.eq(s.sends[1].money, 500, "the direct start still sends the preset price")
+        test.eq(s.frame.shown, false, "the direct start hides its dialog")
+
+        -- Nine cards plus one item is the last start the shared ceiling admits.
+        resetAuction()
+        BGA.Frames = {}
+        for i = 1, 9 do BGA.Frames[i] = { IsEnd = i > 4 } end
+        s = runDirect("item:1001", { source = "table", raidId = "ULD" })
+        test.eq(#s.sends, 1, "nine cards still admit one more direct start")
+
+        -- Ten cards: the baseline window refuses before any dialog opens.
+        resetAuction()
+        BGA.Frames = {}
+        for i = 1, 10 do BGA.Frames[i] = { IsEnd = i > 4 } end
+        s = runDirect("item:1001", { source = "table", raidId = "ULD" })
+        test.eq(#s.sends, 0, "ten cards refuse a direct start")
+        test.eq(s.frame == nil, true, "ten cards open no dialog")
+
+        -- A refused direct click leaves an ordinary manual window behind: no
+        -- gate, no pinned preset price, and an editable quantity box.
+        resetAuction()
+        InCombatLockdown = function() return true end
+        s = runDirect("item:1001", { source = "table", raidId = "ULD" })
+        test.eq(#s.sends, 0, "combat refuses the direct start before restoring the window")
+        test.eq(s.frame.bt.onPreSend, nil, "a refused direct start removes the gate from the button")
+        test.eq(s.frame.bt.money, nil, "a refused direct start unpins the preset price")
+        test.eq(s.frame.Edit3.enabled, true, "a refused direct start unlocks the quantity box")
+        InCombatLockdown = function() return false end
+        BiaoGe.Auction.money = 321
+        s.frame.bt.scripts.OnClick(s.frame.bt)
+        flushZeroTimers()
+        test.eq(#sends, 1, "the manual click then sends normally")
+        test.eq(sends[1].money, 321, "the manual click uses the ordinary starting price box")
+        BiaoGe.Auction.money = 500
+        InCombatLockdown = nil
+
+        -- A manual (Alt+left-click) window opened beside a quick start gets no gate.
+        resetAuction()
+        BG.StartAuction("item:1001", nil, nil, nil, nil, nil, nil, { source = "table", raidId = "ULD" })
+        test.eq(BG.StartAucitonFrame.bt.onPreSend, nil, "an ordinary window never carries the quick-start gate")
+        test.eq(BG.StartAucitonFrame.bt.money, nil, "an ordinary window keeps the ordinary price logic")
 
         -- --- (11) An explicit raid that is not active is refused, not guessed.
 
