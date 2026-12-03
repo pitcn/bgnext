@@ -122,12 +122,36 @@ return function(test)
     test.eq(Adapters.currencyId("vanilla", "atieshFragment"), nil, "the Atiesh fragment is an item, not a currency")
     test.eq(vanillaResources.restXp ~= nil, true, "vanilla exposes rested XP")
     test.eq(Catalog.defaultVisible("vanilla", "resource", "restXp"), true, "rested XP is default visible")
-    test.eq(vanillaResources.transmute ~= nil, true, "vanilla exposes the transmute cooldown")
-    test.eq(vanillaResources.transmute.kind, "cooldown", "transmute is a cooldown column")
-    test.eq(vanillaResources.transmute.source.spellId, 17187, "transmute uses the verified spell id")
-    test.eq(vanillaResources.saltShaker.source.spellId, 19566, "salt shaker uses the verified spell id")
-    test.eq(vanillaResources.mooncloth.source.spellId, 18560, "mooncloth uses the verified spell id")
-    test.eq(Catalog.defaultVisible("vanilla", "resource", "transmute"), true, "transmute shows by default")
+    -- Cooldowns are entries of one merged list column, never separate columns.
+    local function cooldownEntries(family)
+        local column = Catalog.column(family, "resource", "professionCd")
+        local byKey, ordered = {}, {}
+        for _, entry in ipairs(column and column.source.entries or {}) do
+            byKey[entry.key] = entry
+            ordered[#ordered + 1] = entry.key
+        end
+        return byKey, ordered, column
+    end
+    local vanillaCooldowns, vanillaOrder, vanillaList = cooldownEntries("vanilla")
+    test.eq(vanillaList ~= nil, true, "vanilla exposes the profession cooldown list column")
+    test.eq(vanillaList.kind, "cooldown-list", "the cooldown list column has its own kind")
+    test.eq(vanillaList.width, "dynamic-cooldowns", "the cooldown list column sizes itself from its slots")
+    test.eq(vanillaList.source.kind, "profession-cooldown-list", "the list column has a list source")
+    test.eq(vanillaList.total, false, "the cooldown list never totals")
+    test.eq(table.concat(vanillaOrder, ","), "transmute,saltShaker,mooncloth", "vanilla keeps its cooldown order")
+    test.eq(vanillaResources.transmute, nil, "vanilla no longer has a column per cooldown")
+    test.eq(vanillaResources.mooncloth, nil, "vanilla no longer has a mooncloth column")
+    test.eq(vanillaCooldowns.transmute.spellId, 17187, "transmute uses the verified spell id")
+    test.eq(vanillaCooldowns.saltShaker.spellId, 19566, "salt shaker uses the verified spell id")
+    test.eq(vanillaCooldowns.mooncloth.spellId, 18560, "mooncloth uses the verified spell id")
+    test.eq(Catalog.defaultVisible("vanilla", "resource", "professionCd"), true, "the cooldown list shows by default")
+    test.eq(vanillaResources.professionCd.title, "专业CD", "the cooldown list heading is compact")
+    test.eq(vanillaResources.professionCd.fullTitle, "专业冷却", "the cooldown list tooltip title")
+    -- The list sits where the first old cooldown column was: right after Atiesh.
+    local vanillaIds = {}
+    for _, column in ipairs(Catalog.forFamily("vanilla").resourceColumns) do vanillaIds[#vanillaIds + 1] = column.id end
+    test.eq(vanillaIds[5], "professionCd", "vanilla list column replaces the first cooldown position")
+    test.eq(vanillaIds[4], "atieshFragment", "vanilla list column follows the Atiesh fragment")
     test.eq(Catalog.column("vanilla", "resource", "badgeOfJustice"), nil, "vanilla never carries the TBC badge")
 
     local tbcResources = {}
@@ -178,9 +202,11 @@ return function(test)
     local validKind = {
         status = true, progress = true, number = true,
         money = true, items = true, profession = true, cooldown = true,
+        ["cooldown-list"] = true,
     }
     local validWidth = {
         narrow = true, normal = true, wide = true, ["dynamic-items"] = true,
+        ["dynamic-cooldowns"] = true,
     }
     for _, family in ipairs(families) do
         local catalog = Catalog.forFamily(family)
@@ -212,7 +238,7 @@ return function(test)
 
         -- Only numeric-ish columns may claim a total; status columns never do.
         for _, column in ipairs(catalog.resourceColumns) do
-            if column.kind == "status" or column.kind == "items" or column.kind == "profession" then
+            if column.kind == "status" or column.kind == "items" or column.kind == "profession" or column.kind == "cooldown-list" then
                 test.eq(column.total, false, family .. "/" .. column.id .. " does not fake a total")
             end
         end
@@ -359,15 +385,17 @@ return function(test)
         icyPrism = 62242, smeltTitansteel = 55208,
         spellweave = 56003, ebonweave = 56002, moonshroud = 56001, glacialBag = 56005,
     }
+    local titanEntries, _, titanList = cooldownEntries("titan")
+    test.eq(titanList.kind, "cooldown-list", "titan merges its cooldowns into one list column")
+    test.eq(titanList.total, false, "the titan cooldown list never totals")
+    test.eq(Catalog.defaultVisible("titan", "resource", "professionCd"), false,
+        "the titan list stays hidden until real-client validation")
     for key, spellId in pairs(titanCooldowns) do
-        local column = Catalog.column("titan", "resource", key)
-        test.eq(column ~= nil, true, "titan declares the " .. key .. " cooldown")
-        test.eq(column.kind, "cooldown", key .. " is a cooldown column")
-        test.eq(column.source.kind, "profession-cooldown", key .. " uses the profession-cooldown source")
-        test.eq(column.source.spellId, spellId, key .. " uses its verified spell id")
-        test.eq(column.total, false, key .. " never totals")
-        test.eq(Catalog.defaultVisible("titan", "resource", key), false,
-            key .. " stays hidden until real-client validation")
+        local entry = titanEntries[key]
+        test.eq(entry ~= nil, true, "titan declares the " .. key .. " cooldown")
+        test.eq(entry.spellId, spellId, key .. " uses its verified spell id")
+        test.eq(type(entry.professionSkillLineId), "number", key .. " keeps its profession skill line")
+        test.eq(Catalog.column("titan", "resource", key), nil, key .. " is no longer its own column")
     end
 
     -- MoP registers its currencies and cooldowns against the exact whitelist.
@@ -412,18 +440,37 @@ return function(test)
         magnificenceOfLeather = 140040, imperialSilk = 125557,
         jardsPeculiarEnergy = 139176,
     }
+    local mopEntries, _, mopList = cooldownEntries("mop")
+    test.eq(mopList.kind, "cooldown-list", "mop merges its cooldowns into one list column")
+    test.eq(Catalog.defaultVisible("mop", "resource", "professionCd"), false,
+        "the mop list stays hidden until real-client validation")
     for key, spellId in pairs(mopCooldowns) do
-        local column = Catalog.column("mop", "resource", key)
-        test.eq(column ~= nil, true, "mop declares the " .. key .. " cooldown")
-        test.eq(column.kind, "cooldown", key .. " is a cooldown column")
-        test.eq(column.source.spellId, spellId, key .. " uses its verified spell id")
-        test.eq(Catalog.defaultVisible("mop", "resource", key), false,
-            key .. " stays hidden until real-client validation")
+        test.eq(mopEntries[key] ~= nil, true, "mop declares the " .. key .. " cooldown")
+        test.eq(mopEntries[key].spellId, spellId, key .. " uses its verified spell id")
+        test.eq(Catalog.column("mop", "resource", key), nil, key .. " is no longer its own column")
     end
+
+    -- No family keeps a column of the old per-cooldown kind, and only the
+    -- families that had cooldowns declare exactly one list column.
+    for _, family in ipairs({ "forever", "vanilla", "titan", "mop", "tbc", "retail", "wrath", "cata" }) do
+        local lists = 0
+        for _, column in ipairs(Catalog.forFamily(family).resourceColumns) do
+            test.eq(column.kind == "cooldown", false, family .. "/" .. column.id .. " is not a per-cooldown column")
+            if column.kind == "cooldown-list" then
+                lists = lists + 1
+                test.eq(column.id, "professionCd", family .. " list column id")
+            end
+        end
+        local expected = (family == "tbc" or family == "retail" or family == "wrath" or family == "cata") and 0 or 1
+        test.eq(lists, expected, family .. " declares " .. expected .. " cooldown list column(s)")
+    end
+    test.eq(Catalog.defaultVisible("forever", "resource", "professionCd"), true, "forever list shows by default")
 
     -- A profession cooldown is offered only when its spell also resolves to a
     -- name, so an API surface alone never surfaces an unresolvable cooldown.
-    local smeltColumn = Catalog.column("titan", "resource", "smeltTitansteel")
+    local smeltColumn = { id = "smeltTitansteel", source = { kind = "profession-cooldown" } }
+    for field, value in pairs(titanEntries.smeltTitansteel) do smeltColumn.source[field] = value end
+    local titanListColumn = Catalog.column("titan", "resource", "professionCd")
     test.eq(Adapters.canReadColumn("titan", {
         GetSpellCooldown = function() return 0, 0 end,
     }, smeltColumn), false,
@@ -477,6 +524,22 @@ return function(test)
     test.eq(Adapters.canReadColumn("mop", unlearnedRecipeApi, alchemyColumn), false,
         "a known profession without the specific learned recipe hides the cooldown")
 
+    -- The merged list column is readable when any one of its entries is.
+    local smeltApi = {
+        GetSpellCooldown = function() return 0, 0 end,
+        GetSpellInfo = function() return "熔炼泰坦精钢" end,
+        IsPlayerSpell = function(id) return id == 55208 end,
+        GetProfessions = function() return 7 end,
+        GetProfessionInfo = function() return "锻造", 136248, 450, 450, 1, 0, 186 end,
+    }
+    test.eq(Adapters.canReadColumn("titan", smeltApi, titanListColumn), true,
+        "one readable entry makes the whole list column readable")
+    smeltApi.IsPlayerSpell = function() return false end
+    test.eq(Adapters.canReadColumn("titan", smeltApi, titanListColumn), false,
+        "a list with no readable entry is not readable")
+    test.eq(Adapters.canReadColumn("titan", smeltApi, { id = "x", source = { kind = "profession-cooldown-list" } }), false,
+        "a list without entries is not readable")
+
     -- Unknown lookups stay safe.
     test.eq(Catalog.forFamily("nope"), nil, "unknown family has no catalog")
     test.eq(Catalog.forFamily(nil), nil, "missing family is safe")
@@ -520,7 +583,7 @@ return function(test)
                 C_CurrencyInfo = { GetCurrencyInfo = function() return { quantity = 0 } end },
             }, column), false, column.id .. " is not readable without a verified ID")
         end
-        if column.source.kind == "profession-cooldown" then
+        if column.source.kind == "profession-cooldown" or column.source.kind == "profession-cooldown-list" then
             retailCooldownCount = retailCooldownCount + 1
         end
     end

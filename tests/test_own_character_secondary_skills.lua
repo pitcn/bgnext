@@ -301,9 +301,9 @@ return function(test)
     local keyById = { secondaryCooking = "cooking", secondaryFishing = "fishing", secondaryFirstAid = "firstAid" }
     -- Default visible resource columns exactly as they were before the change.
     local expectedDefault = {
-        forever = "mainProfession,bootyBayWeekly,transmute,mooncloth,saltShaker,ironToGold,mithrilToTruesilver,"
+        forever = "mainProfession,bootyBayWeekly,professionCd,"
             .. "weapons,trinkets,money,undermineReal,restXp",
-        vanilla = "mainProfession,weapons,trinkets,atieshFragment,transmute,saltShaker,mooncloth,money,restXp",
+        vanilla = "mainProfession,weapons,trinkets,atieshFragment,professionCd,money,restXp",
         tbc = "mainProfession,weapons,trinkets,badgeOfJustice,honor,money,restXp",
         wrath = "restXp",
         titan = "mainProfession,weapons,trinkets,legendaryItems,upgradeItems,raidWeekly,zgWeekly,fishingDaily,"

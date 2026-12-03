@@ -60,6 +60,21 @@ local function resource(id, title, kind, width, total, source, defaultVisible, c
     }
 end
 
+-- All profession cooldowns of a family share one list column. Each entry keeps
+-- the key (and the spell/item/profession fields) of the cooldown column it
+-- replaces, so stored snapshots and collection are unchanged; only the display
+-- is regrouped. `iconItemId` is an optional display icon and is unverified until
+-- checked in game: without it the spell texture is used.
+--
+-- `professionSkillLineId`/`professionSpellIds` normally also gate collection
+-- (the character must own that primary profession). Entries flagged
+-- `displayOnlyProfession` carry them purely so the overview can prove who owns
+-- the cooldown; collection stays exactly as it was for those entries.
+local function cooldownList(entries, defaultVisible)
+    return resource("professionCd", "专业CD", "cooldown-list", "dynamic-cooldowns", false,
+        { kind = "profession-cooldown-list", entries = entries }, defaultVisible, "FFFFFF", "专业冷却")
+end
+
 -- These summaries are backed by the same local-player APIs on every enabled
 -- family. Version-specific currencies, upgrade tokens and special equipment
 -- deliberately stay out of this list until that family's visible behaviour
@@ -99,20 +114,25 @@ local CATALOG = {
             table.insert(columns, 2, resource("bootyBayWeekly", "藏宝海湾周常", "status", "normal", false,
                 { kind = "activity", detector = "weekly-quest", cadence = "weekly",
                     questIds = { 96075, 96076, 96087, 96088 } }, true, "ADFF2F"))
-            table.insert(columns, 3, resource("transmute", "炼金转化", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "transmute", spellId = 17187,
-                    spellIds = { 17187, 1317279, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 } },
-                true, "FFFFFF", "奥金、军团石与精华转化共用冷却，以已学会配方的实际剩余时间为准。"))
-            table.insert(columns, 4, resource("mooncloth", "月布", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "mooncloth", spellId = 18560 }, true, "FFFFFF"))
-            table.insert(columns, 5, resource("saltShaker", "筛盐", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "saltShaker", spellId = 19566,
-                    itemId = 15846, professionSpellId = 2108,
-                    professionSpellIds = { 2108, 3104, 3811, 10662 } }, true, "FFFFFF"))
-            table.insert(columns, 6, resource("ironToGold", "点铁成金", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "ironToGold", spellId = 11479 }, true, "FFFFFF"))
-            table.insert(columns, 7, resource("mithrilToTruesilver", "转化秘银", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "mithrilToTruesilver", spellId = 11480 }, true, "FFFFFF"))
+            table.insert(columns, 3, cooldownList({
+                { key = "transmute", title = "炼金转化", spellId = 17187,
+                    spellIds = { 17187, 1317279, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 },
+                    professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
+                    displayOnlyProfession = true,
+                    note = "奥金、军团石与精华转化共用冷却，以已学会配方的实际剩余时间为准。" },
+                { key = "mooncloth", title = "月布", spellId = 18560,
+                    professionSkillLineId = 197, professionSpellIds = { 3908, 3909, 3910, 12180 },
+                    displayOnlyProfession = true },
+                { key = "saltShaker", title = "筛盐", spellId = 19566, itemId = 15846, iconItemId = 15846,
+                    professionSpellId = 2108, professionSpellIds = { 2108, 3104, 3811, 10662 },
+                    professionSkillLineId = 165, displayOnlyProfession = true },
+                { key = "ironToGold", title = "点铁成金", spellId = 11479,
+                    professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
+                    displayOnlyProfession = true },
+                { key = "mithrilToTruesilver", title = "转化秘银", spellId = 11480,
+                    professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
+                    displayOnlyProfession = true },
+            }, true))
             return columns
         end)(),
     },
@@ -136,16 +156,19 @@ local CATALOG = {
                 { kind = "equipment", slots = { 13, 14 } }, true, "C084FC"),
             resource("atieshFragment", "埃提耶什", "number", "narrow", false,
                 { kind = "currency", key = "atieshFragment" }, true, "FFFFFF"),
-            resource("transmute", "炼金转化", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "transmute", spellId = 17187,
-                    spellIds = { 17187, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 } },
-                true, "FFFFFF", "奥金与精华转化共用冷却，以已学会配方的实际剩余时间为准。"),
-            resource("saltShaker", "筛盐", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "saltShaker", spellId = 19566,
-                    itemId = 15846, professionSpellId = 2108,
-                    professionSpellIds = { 2108, 3104, 3811, 10662 } }, true, "FFFFFF"),
-            resource("mooncloth", "月布", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "mooncloth", spellId = 18560 }, true, "FFFFFF"),
+            cooldownList({
+                { key = "transmute", title = "炼金转化", spellId = 17187,
+                    spellIds = { 17187, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 },
+                    professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
+                    displayOnlyProfession = true,
+                    note = "奥金与精华转化共用冷却，以已学会配方的实际剩余时间为准。" },
+                { key = "saltShaker", title = "筛盐", spellId = 19566, itemId = 15846, iconItemId = 15846,
+                    professionSpellId = 2108, professionSpellIds = { 2108, 3104, 3811, 10662 },
+                    professionSkillLineId = 165, displayOnlyProfession = true },
+                { key = "mooncloth", title = "月布", spellId = 18560,
+                    professionSkillLineId = 197, professionSpellIds = { 3908, 3909, 3910, 12180 },
+                    displayOnlyProfession = true },
+            }, true),
             resource("money", "金币", "money", "normal", true,
                 { kind = "money" }, true, "FFD700"),
             resource("equipmentDetails", "装备详情", "items", "dynamic-items", false,
@@ -260,26 +283,18 @@ local CATALOG = {
                 { kind = "currency", key = "arena" }, false, "FFFFFF"),
             resource("honor", "荣誉", "number", "narrow", true,
                 { kind = "currency", key = "honor", currencyId = 1901, showHeaderIcon = true }, true, "FFFFFF"),
-            resource("alchemyResearch", "炼金研究", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "alchemyResearch", spellId = 60893, professionSkillLineId = 171 }, false, "FFFFFF"),
-            resource("alchemyTransmute", "炼金转化", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "alchemyTransmute", spellId = 66660, professionSkillLineId = 171 }, false, "FFFFFF"),
-            resource("inscriptionResearch", "铭文研究", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "inscriptionResearch", spellId = 61177, professionSkillLineId = 773 }, false, "FFFFFF"),
-            resource("minorInscription", "次级铭文", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "minorInscription", spellId = 61288, professionSkillLineId = 773 }, false, "FFFFFF"),
-            resource("icyPrism", "寒冰棱镜", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "icyPrism", spellId = 62242, professionSkillLineId = 755 }, false, "FFFFFF"),
-            resource("smeltTitansteel", "泰坦精钢", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "smeltTitansteel", spellId = 55208, professionSkillLineId = 186 }, false, "FFFFFF"),
-            resource("spellweave", "法术纹布", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "spellweave", spellId = 56003, professionSkillLineId = 197 }, false, "FFFFFF"),
-            resource("ebonweave", "乌纹布", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "ebonweave", spellId = 56002, professionSkillLineId = 197 }, false, "FFFFFF"),
-            resource("moonshroud", "月影布", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "moonshroud", spellId = 56001, professionSkillLineId = 197 }, false, "FFFFFF"),
-            resource("glacialBag", "冰川包", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "glacialBag", spellId = 56005, professionSkillLineId = 197 }, false, "FFFFFF"),
+            cooldownList({
+                { key = "alchemyResearch", title = "炼金研究", spellId = 60893, professionSkillLineId = 171 },
+                { key = "alchemyTransmute", title = "炼金转化", spellId = 66660, professionSkillLineId = 171 },
+                { key = "inscriptionResearch", title = "铭文研究", spellId = 61177, professionSkillLineId = 773 },
+                { key = "minorInscription", title = "次级铭文", spellId = 61288, professionSkillLineId = 773 },
+                { key = "icyPrism", title = "寒冰棱镜", spellId = 62242, professionSkillLineId = 755 },
+                { key = "smeltTitansteel", title = "泰坦精钢", spellId = 55208, professionSkillLineId = 186 },
+                { key = "spellweave", title = "法术纹布", spellId = 56003, professionSkillLineId = 197 },
+                { key = "ebonweave", title = "乌纹布", spellId = 56002, professionSkillLineId = 197 },
+                { key = "moonshroud", title = "月影布", spellId = 56001, professionSkillLineId = 197 },
+                { key = "glacialBag", title = "冰川包", spellId = 56005, professionSkillLineId = 197 },
+            }, false),
             resource("money", "金币", "money", "normal", true, { kind = "money" }, true, "FFD700"),
             resource("equipmentDetails", "装备详情", "items", "dynamic-items", false,
                 { kind = "equipment" }, false),
@@ -340,24 +355,17 @@ local CATALOG = {
                 { kind = "currency", key = "moguRune", currencyId = 752, showHeaderIcon = true }, false, "FFFFFF"),
             resource("timelessCoin", "永恒铸币", "number", "narrow", false,
                 { kind = "currency", key = "timelessCoin", currencyId = 777, showHeaderIcon = true }, false, "FFFFFF"),
-            resource("transmuteLivingSteel", "活化钢", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "transmuteLivingSteel", spellId = 114780, professionSkillLineId = 171 }, false, "FFFFFF"),
-            resource("lightningSteelIngot", "闪电钢锭", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "lightningSteelIngot", spellId = 138646, professionSkillLineId = 164 }, false, "FFFFFF"),
-            resource("shaCrystal", "煞水晶", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "shaCrystal", spellId = 116499, professionSkillLineId = 333 }, false, "FFFFFF"),
-            resource("scrollOfWisdom", "智慧卷轴", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "scrollOfWisdom", spellId = 112996, professionSkillLineId = 773 }, false, "FFFFFF"),
-            resource("facetsOfResearch", "研究刻面", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "facetsOfResearch", spellId = 131686, professionSkillLineId = 755 }, false, "FFFFFF"),
-            resource("serpentsHeart", "蛇心", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "serpentsHeart", spellId = 140050, professionSkillLineId = 755 }, false, "FFFFFF"),
-            resource("magnificenceOfLeather", "壮丽皮革", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "magnificenceOfLeather", spellId = 140040, professionSkillLineId = 165 }, false, "FFFFFF"),
-            resource("imperialSilk", "帝国丝绸", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "imperialSilk", spellId = 125557, professionSkillLineId = 197 }, false, "FFFFFF"),
-            resource("jardsPeculiarEnergy", "贾德能量", "cooldown", "normal", false,
-                { kind = "profession-cooldown", key = "jardsPeculiarEnergy", spellId = 139176, professionSkillLineId = 202 }, false, "FFFFFF"),
+            cooldownList({
+                { key = "transmuteLivingSteel", title = "活化钢", spellId = 114780, professionSkillLineId = 171 },
+                { key = "lightningSteelIngot", title = "闪电钢锭", spellId = 138646, professionSkillLineId = 164 },
+                { key = "shaCrystal", title = "煞水晶", spellId = 116499, professionSkillLineId = 333 },
+                { key = "scrollOfWisdom", title = "智慧卷轴", spellId = 112996, professionSkillLineId = 773 },
+                { key = "facetsOfResearch", title = "研究刻面", spellId = 131686, professionSkillLineId = 755 },
+                { key = "serpentsHeart", title = "蛇心", spellId = 140050, professionSkillLineId = 755 },
+                { key = "magnificenceOfLeather", title = "壮丽皮革", spellId = 140040, professionSkillLineId = 165 },
+                { key = "imperialSilk", title = "帝国丝绸", spellId = 125557, professionSkillLineId = 197 },
+                { key = "jardsPeculiarEnergy", title = "贾德能量", spellId = 139176, professionSkillLineId = 202 },
+            }, false),
             resource("money", "金币", "money", "normal", true, { kind = "money" }, true, "FFD700"),
             resource("equipmentDetails", "装备详情", "items", "dynamic-items", false,
                 { kind = "equipment" }, false),

@@ -54,21 +54,26 @@ return function(T)
     -- c) the overview cell never exceeds the cooldown duration, even for a
     -- record stored by an older build; e) bad records self-heal.
     local catalog = Catalog.forFamily('forever')
+    -- The cooldown is shown as one entry of the merged list column, and only for
+    -- a character whose stored professions prove tailoring (skill line 197).
     local function cellFor(endsAt, key)
         local view = View.project({family = 'forever', catalog = catalog, currentRealmId = 1,
             now = NOW, visibility = {}, available = function() return true end,
             snapshots = {{realmId = 1, realmName = 'R', player = 'P', class = 'WARRIOR', level = 60,
                 updatedAt = NOW, raidStates = {}, currencies = {}, items = {}, equipment = {},
-                professions = {}, professionCooldowns = {[key or 'mooncloth'] = {endsAt = endsAt}}}}})
+                professions = {{name = 'tailoring', skillLineId = 197}},
+                professionCooldowns = {[key or 'mooncloth'] = {endsAt = endsAt}}}}})
         for _, cell in ipairs(view.resource.rows[1].cells) do
-            if cell.columnId == (key or 'mooncloth') then return cell end
+            if cell.columnId == 'professionCd' then return cell.entries[1] end
         end
     end
     local bad = cellFor(NOW + WRAP + 0.5 * DAY)
     T.eq(bad.state, 'cooldown')
     T.eq(bad.endsAt, NOW + 0.5 * DAY, 'stored wrapped record corrected at display')
-    T.eq(bad.text, '12小时0分', 'no 50天 text')
-    T.eq(cellFor(NOW + WRAP - 1000).ready, true, 'wrapped record already expired shows ready')
+    T.eq(bad.text, '12时', 'no 50天 text')
+    T.eq(cellFor(NOW + WRAP + 2 * 3600).text, '2时', 'wrapped record shows its real remaining hours')
+    T.eq(cellFor(NOW + WRAP - 1000).state, 'ready', 'wrapped record already expired shows ready')
+    T.eq(cellFor(NOW + WRAP - 60).state, 'ready', 'wrapped record that finished a minute ago shows ready')
     T.eq(cellFor(NOW + 3 * DAY).endsAt, NOW + 3 * DAY, 'genuine multi-day cooldown untouched')
 
     -- Store-level helper and GCD keep-old-record path.

@@ -316,12 +316,126 @@ function M.tooltipTarget(item)
     return nil
 end
 
+--------------------------------------------------------------------------
+-- Profession cooldown list cell (pure helpers; drawing is further below).
+--------------------------------------------------------------------------
+
+local COOLDOWN_SLOT = M.metrics.cooldownSlot or {
+    padding = 4, icon = 16, iconGap = 2, status = 28, spacing = 6, maxSlots = 4, crowdedVisible = 3,
+}
+
+-- Position of the Nth slot inside a cooldown cell, relative to the column's
+-- left edge. Every row uses the same grid, so slots line up between rows.
+function M.cooldownSlot(index)
+    local slot = COOLDOWN_SLOT
+    local width = slot.icon + slot.iconGap + slot.status
+    local x = slot.padding + ((tonumber(index) or 1) - 1) * (width + slot.spacing)
+    return {
+        x = x,
+        width = width,
+        iconSize = slot.icon,
+        statusX = x + slot.icon + slot.iconGap,
+        statusWidth = slot.status,
+    }
+end
+
+local function firstCodepoint(text)
+    if type(text) ~= "string" or text == "" then return "?" end
+    local byte = string.byte(text, 1)
+    local size = 1
+    if byte >= 240 then size = 4
+    elseif byte >= 224 then size = 3
+    elseif byte >= 192 then size = 2 end
+    return string.sub(text, 1, size)
+end
+
+local function usableIcon(value)
+    if type(value) == "number" or (type(value) == "string" and value ~= "") then return value end
+end
+
+local function liveIconApi()
+    local env = _G or {}
+    local items, spells = env.C_Item, env.C_Spell
+    return {
+        itemIconById = type(items) == "table" and items.GetItemIconByID or nil,
+        itemIcon = env.GetItemIcon,
+        spellTexture = env.GetSpellTexture,
+        cSpellTexture = type(spells) == "table" and spells.GetSpellTexture or nil,
+    }
+end
+
+-- Icon for one cooldown, never bundled: the item icon when the entry names one,
+-- then the spell texture (the global was removed on newer clients, so the
+-- C_Spell form is kept), and finally a placeholder made of the cooldown name's
+-- first character. Every call is protected so a missing or failing API only
+-- moves on to the next source.
+function M.resolveCooldownIcon(entry, api)
+    if type(entry) ~= "table" then return { placeholder = "?" } end
+    api = type(api) == "table" and api or liveIconApi()
+    local function try(fn, id)
+        if type(fn) ~= "function" or type(id) ~= "number" then return nil end
+        local ok, value = pcall(fn, id)
+        if ok then return usableIcon(value) end
+    end
+    local texture = try(api.itemIconById, entry.iconItemId) or try(api.itemIcon, entry.iconItemId)
+        or try(api.spellTexture, entry.spellId) or try(api.cSpellTexture, entry.spellId)
+    if texture ~= nil then return { texture = texture } end
+    return { placeholder = firstCodepoint(L[entry.title or ""]) }
+end
+
+local function liveEntryName(entry)
+    -- A shared cooldown (several recipes, one timer) must not borrow one
+    -- recipe's name, so only single-spell entries use the game's own name.
+    if type(entry) ~= "table" or entry.shared == true then return nil end
+    local ok, name = pcall(liveSpellInfo, entry.spellId)
+    if ok then return name end
+end
+
+-- Tooltip content for a cooldown cell: every owned cooldown (including those
+-- hidden behind "+N"), the exact ready time, and the explanatory notes.
+function M.cooldownTooltip(cell, opts)
+    if type(cell) ~= "table" then return nil end
+    opts = type(opts) == "table" and opts or {}
+    local info = { title = L["专业冷却"], lines = {}, notes = {} }
+    local all = type(cell.all) == "table" and cell.all or {}
+    if #all == 0 then
+        info.notes[1] = L["未记录到该角色已学会的专业冷却；登录该角色后会自动刷新。"]
+        return info
+    end
+    local formatDate = opts.date or (_G and _G.date) or (os and os.date)
+    local resolveName = type(opts.name) == "function" and opts.name or liveEntryName
+    local seen = {}
+    for _, entry in ipairs(all) do
+        local ok, name = pcall(resolveName, entry)
+        local left = (ok and type(name) == "string" and name ~= "") and name or L[entry.title or ""]
+        local line = { left = left }
+        if entry.state == "cooldown" and type(entry.endsAt) == "number" and type(formatDate) == "function" then
+            line.right = string.format(L["%s 就绪（剩余 %s）"],
+                formatDate("%m-%d %H:%M", entry.endsAt), entry.remainingText or entry.text or "")
+            line.ready = false
+        else
+            line.right = L["已就绪"]
+            line.ready = true
+        end
+        info.lines[#info.lines + 1] = line
+        if type(entry.note) == "string" and not seen[entry.note] then
+            seen[entry.note] = true
+            info.notes[#info.notes + 1] = L[entry.note]
+        end
+    end
+    info.notes[#info.notes + 1] = L["仅显示该角色最近一次登录时读取到的状态。"]
+    return info
+end
+
 local function columnWidth(column)
     if type(column.width) == "number" then return column.width end
     if column.width == "dynamic-items" then
         local slots = column.slots or 0
         if slots <= 0 then slots = 1 end
         return slots * (M.metrics.iconSize + M.metrics.iconGap)
+    end
+    if column.width == "dynamic-cooldowns" then
+        return View and View.cooldownSlotsWidth and View.cooldownSlotsWidth(column.slots) or 54
     end
     return M.metrics.columnWidths[column.width] or M.metrics.columnWidths.normal
 end
@@ -482,6 +596,10 @@ local function acquireTexture(parent, index)
         pool.textures[index] = item
     end
     item:ClearAllPoints()
+    -- Pooled textures are reused by different cell types; never inherit a tint
+    -- or desaturation left by a previous use.
+    if type(item.SetVertexColor) == "function" then item:SetVertexColor(1, 1, 1, 1) end
+    if type(item.SetDesaturated) == "function" then item:SetDesaturated(false) end
     item:Show()
     return item
 end
@@ -556,6 +674,25 @@ end
 local function showValueTooltip(self)
     if not GameTooltip or type(GameTooltip.SetOwner) ~= "function" then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if self.__cell and self.__cell.columnId == "professionCd" then
+        local info = M.cooldownTooltip(self.__cell)
+        if info then
+            GameTooltip:SetText(info.title)
+            for _, line in ipairs(info.lines) do
+                if line.ready then
+                    GameTooltip:AddDoubleLine(line.left, line.right, 1, 1, 1,
+                        M.colors.complete.r, M.colors.complete.g, M.colors.complete.b)
+                else
+                    GameTooltip:AddDoubleLine(line.left, line.right, 1, 1, 1, 1, 1, 1)
+                end
+            end
+            for _, note in ipairs(info.notes) do
+                GameTooltip:AddLine(note, M.colors.hint.r, M.colors.hint.g, M.colors.hint.b, true)
+            end
+            GameTooltip:Show()
+        end
+        return
+    end
     local shown = M.showRaidTooltip(GameTooltip, self.__cell)
     if not shown then shown = M.showCurrencyTooltip(GameTooltip, self.__cell) end
     if not shown then
@@ -742,6 +879,80 @@ function M.Draw(layout)
         return acquireValueButton(frame, valueButtonIndex)
     end
 
+    -- One profession cooldown cell: fixed slots of 16px icon + 28px status area
+    -- (green check when ready, compact time and a grey icon while cooling), at
+    -- most four slots with "+N" for the rest, or a grey dash when empty. One
+    -- transparent button over the whole cell carries the tooltip.
+    local function drawCooldownCell(section, column, cell, row)
+        local metrics = M.metrics
+        local centerY = M.rowCenterY(row.y)
+        local columnLeft = metrics.padding + column.x
+        if cell.state ~= "cooldowns" then
+            local dash = nextText()
+            dash:SetPoint("CENTER", frame, "TOPLEFT", columnLeft + column.width / 2, centerY)
+            dash:SetSize(column.width, metrics.rowHeight)
+            dash:SetJustifyH("CENTER")
+            dash:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
+            dash:SetText("—")
+        else
+            for index, entry in ipairs(cell.entries or {}) do
+                local slot = M.cooldownSlot(index)
+                local left = columnLeft + slot.x
+                local cooling = entry.state == "cooldown"
+                local resolved = M.resolveCooldownIcon(entry)
+                if resolved.texture ~= nil then
+                    local icon = nextTexture()
+                    icon:SetTexture(resolved.texture)
+                    icon:SetSize(slot.iconSize, slot.iconSize)
+                    icon:SetPoint("LEFT", frame, "TOPLEFT", left, centerY)
+                    if cooling and type(icon.SetDesaturated) == "function" then icon:SetDesaturated(true) end
+                else
+                    local backdrop = nextTexture()
+                    backdrop:SetTexture(M.textures.background)
+                    backdrop:SetVertexColor(0.25, 0.25, 0.25, 1)
+                    backdrop:SetSize(slot.iconSize, slot.iconSize)
+                    backdrop:SetPoint("LEFT", frame, "TOPLEFT", left, centerY)
+                    local glyph = nextText()
+                    glyph:SetPoint("CENTER", backdrop, "CENTER", 0, 0)
+                    glyph:SetSize(slot.iconSize, slot.iconSize)
+                    glyph:SetJustifyH("CENTER")
+                    glyph:SetTextColor(M.colors.text.r, M.colors.text.g, M.colors.text.b)
+                    glyph:SetText(resolved.placeholder)
+                end
+                local statusLeft = columnLeft + slot.statusX
+                if cooling then
+                    local remaining = nextText()
+                    remaining:SetPoint("LEFT", frame, "TOPLEFT", statusLeft, centerY)
+                    remaining:SetSize(slot.statusWidth, metrics.rowHeight)
+                    remaining:SetJustifyH("LEFT")
+                    remaining:SetTextColor(1, 1, 1)
+                    remaining:SetText(entry.text or "")
+                else
+                    local check = nextTexture()
+                    check:SetTexture(M.textures.complete)
+                    check:SetVertexColor(M.colors.complete.r, M.colors.complete.g, M.colors.complete.b)
+                    check:SetSize(14, 14)
+                    check:SetPoint("CENTER", frame, "TOPLEFT", statusLeft + slot.statusWidth / 2, centerY)
+                end
+            end
+            if (cell.overflow or 0) > 0 then
+                local slot = M.cooldownSlot(#cell.entries + 1)
+                local more = nextText()
+                more:SetPoint("LEFT", frame, "TOPLEFT", columnLeft + slot.x, centerY)
+                more:SetSize(slot.width, metrics.rowHeight)
+                more:SetJustifyH("LEFT")
+                more:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
+                more:SetText("+" .. tostring(cell.overflow))
+            end
+        end
+        local hover = nextValueButton()
+        hover:SetPoint("TOPLEFT", frame, "TOPLEFT", columnLeft, row.y)
+        hover:SetSize(column.width, metrics.rowHeight)
+        hover.__cell = cell
+        hover.__section = section.key
+        hover.__row = row
+    end
+
     if layout.isEmpty then
         local message = nextText()
         message:SetPoint("TOPLEFT", frame, M.metrics.padding, layout.sections[1].titleY)
@@ -830,7 +1041,9 @@ function M.Draw(layout)
             for index, column in ipairs(section.columns) do
                 local cell = row.cells[index]
                 if cell then
-                    if cell.state == "complete" then
+                    if column.kind == "cooldown-list" then
+                        drawCooldownCell(section, column, cell, row)
+                    elseif cell.state == "complete" then
                         local check = nextTexture()
                         check:SetTexture(M.textures.complete)
                         check:SetVertexColor(M.colors.complete.r, M.colors.complete.g, M.colors.complete.b)

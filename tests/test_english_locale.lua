@@ -108,6 +108,17 @@ return function(test)
         ["输入金额和欠款时自动加两个0，减少记账操作，提高记账效率。"] =
             "Automatically append two zeros to amounts and debts for faster bookkeeping.",
         ["快捷命令：/BGO"] = "Shortcut: /BGO",
+        ["专业冷却"] = "Profession cooldowns",
+        ["已就绪"] = "Ready",
+        ["%s 就绪（剩余 %s）"] = "Ready at %s (%s left)",
+        ["未记录到该角色已学会的专业冷却；登录该角色后会自动刷新。"] =
+            "No learned profession cooldown recorded for this character; it refreshes when you log in to it.",
+        ["%d天"] = "%dd",
+        ["%d时"] = "%dh",
+        ["%d分"] = "%dm",
+        ["<1分"] = "<1m",
+        ["月布"] = "Mooncloth",
+        ["筛盐"] = "Salt Shaker",
     }
     for key, value in pairs(expectedEnglish) do
         test.eq(english[key], value, "active English UI copy is reviewed: " .. key)
@@ -168,6 +179,45 @@ return function(test)
         test.eq(releaseInfo.changelog[1], localized.L["待拍队列确认开拍、以及 Alt+右键按预设价直接开拍，现在也可以和其他拍卖同时进行（Alt+左键手动开拍本来就支持）；同时最多 10 个，达到上限时会提示「同时拍卖已达上限（10个）」。待拍队列仍然一次确认一件。"],
             "in-game release notes use the selected locale")
         BG = previousBG
+    end
+    -- Every cooldown name in the catalog is translated, including the ones that
+    -- previously fell back to Chinese on English clients (月布, 筛盐, Titan/MoP titles).
+    do
+        local previousBG = BG
+        BG = { BGNext = {} }
+        local Catalog = dofile("Core/BGNext/OwnCharactersCatalog.lua")
+        BG = previousBG
+        local traditionalValues = englishAssignments(read("Locales/zhTW.lua"))
+        for _, family in ipairs({ "forever", "vanilla", "titan", "mop" }) do
+            local list = assert(Catalog.column(family, "resource", "professionCd"))
+            test.eq(zhTW.L["专业CD"] ~= nil, true, "list heading has a Traditional value")
+            for _, entry in ipairs(list.source.entries) do
+                test.eq(type(english[entry.title]), "string", family .. " English name for " .. entry.title)
+                test.eq(english[entry.title]:find("[\228-\233][\128-\191][\128-\191]") == nil, true,
+                    family .. " English name has no CJK: " .. entry.title)
+                test.eq(type(traditionalValues[entry.title]), "string", family .. " Traditional name for " .. entry.title)
+                if entry.note then
+                    test.eq(type(english[entry.note]), "string", family .. " English note for " .. entry.key)
+                end
+            end
+        end
+    end
+    -- Compact countdown formats follow the selected locale.
+    test.eq(string.format(enUS.L["%d天"], 3), "3d", "English compact days")
+    test.eq(string.format(enUS.L["%d时"], 5), "5h", "English compact hours")
+    test.eq(string.format(enUS.L["%d分"], 5), "5m", "English compact minutes")
+    test.eq(enUS.L["<1分"], "<1m", "English compact sub-minute")
+    test.eq(string.format(zhTW.L["%d时"], 5), "5時", "Traditional compact hours")
+    test.eq(string.format(zhCN.L["%d天"], 3), "3天", "Simplified compact days fall back to themselves")
+    do
+        local previousBG = BG
+        BG = { BGNext = {} }
+        local englishView = assert(loadfile("Core/BGNext/OwnCharactersView.lua"))("BGNext", enUS)
+        BG = previousBG
+        test.eq(englishView.formatCompactCountdown(0, 3 * 86400 + 5), "3d", "English client shows compact days")
+        test.eq(englishView.formatCompactCountdown(0, 5 * 3600 + 5), "5h", "English client shows compact hours")
+        test.eq(englishView.formatCompactCountdown(0, 5 * 60 + 5), "5m", "English client shows compact minutes")
+        test.eq(englishView.formatCompactCountdown(0, 30), "<1m", "English client shows the sub-minute form")
     end
     test.eq(zhCN.L["开始对账"], "开始对账", "Simplified Chinese clients use zhCN")
     test.eq(zhTW.L["开始对账"], "開始對賬", "Traditional Chinese clients use zhTW")
