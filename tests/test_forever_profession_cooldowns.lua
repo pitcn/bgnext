@@ -3,9 +3,24 @@ return function(T)
     local Catalog = dofile('Core/BGNext/OwnCharactersCatalog.lua')
     local Adapters = dofile('Core/BGNext/OwnCharactersAdapters.lua')
     local columns = Catalog.forFamily('forever').resourceColumns
-    local transmute = assert(Catalog.column('forever', 'resource', 'transmute'), 'Forever shared transmute cooldown')
-    local mooncloth = assert(Catalog.column('forever', 'resource', 'mooncloth'))
-    local salt = assert(Catalog.column('forever', 'resource', 'saltShaker'))
+
+    -- The per-cooldown columns were merged into one list column; each cooldown is
+    -- now an entry keyed exactly as before. This helper rebuilds the old
+    -- single-cooldown column shape so the collection assertions stay unchanged.
+    local function entryColumn(family, key)
+        local list = assert(Catalog.column(family, 'resource', 'professionCd'), family .. ' has the list column')
+        for _, entry in ipairs(list.source.entries) do
+            if entry.key == key then
+                local source = {kind = 'profession-cooldown'}
+                for field, value in pairs(entry) do source[field] = value end
+                return {id = key, source = source}
+            end
+        end
+        error('missing cooldown entry ' .. key)
+    end
+    local transmute = entryColumn('forever', 'transmute')
+    local mooncloth = entryColumn('forever', 'mooncloth')
+    local salt = entryColumn('forever', 'saltShaker')
     local known, counts = {}, {}
     local calls = {}
     local api = {time = function() return 10000 end, GetTime = function() return 1000 end,
@@ -42,7 +57,7 @@ return function(T)
     api.C_Spell.GetSpellCooldown = function() return {startTime = 0, duration = 0} end
     T.eq(Adapters.readResources(api, 'forever', columns).professionCooldowns.mooncloth.ready, true)
     for key, id in pairs({ironToGold = 11479, mithrilToTruesilver = 11480}) do
-        local column = assert(Catalog.column('forever', 'resource', key), 'independent one-hour transmute '..key)
+        local column = entryColumn('forever', key)
         known = {[id] = true}
         T.eq(Adapters.canReadColumn('forever', api, column), true)
         T.eq(Adapters.readResources(api, 'forever', columns).professionCooldowns[key].ready, true)
@@ -85,8 +100,8 @@ return function(T)
 
     -- Classic/era family: salt shaker uses the item path like Forever.
     local vcols = Catalog.forFamily('vanilla').resourceColumns
-    local vsalt = assert(Catalog.column('vanilla', 'resource', 'saltShaker'))
-    local vtransmute = assert(Catalog.column('vanilla', 'resource', 'transmute'))
+    local vsalt = entryColumn('vanilla', 'saltShaker')
+    local vtransmute = entryColumn('vanilla', 'transmute')
     api.C_Item.GetItemCooldown = function(id) T.eq(id, 15846); return 800, 2000, true end
     known = {[2108] = true}; counts = {[15846] = 1}
     T.eq(Adapters.canReadColumn('vanilla', api, vsalt), true, 'vanilla: shaker plus leatherworking')
@@ -128,12 +143,12 @@ return function(T)
         return View.project({family = 'forever', catalog = catalog, snapshots = snapshots,
             currentRealmId = 1, now = 1000, visibility = {},
             available = function(section, id)
-                return not (section == 'resource' and id == 'saltShaker')
+                return not (section == 'resource' and id == 'professionCd')
             end})
     end
     local function hasSalt(view)
         for _, column in ipairs(view.resource.columns) do
-            if column.id == 'saltShaker' then return true end
+            if column.id == 'professionCd' then return true end
         end
         return false
     end
@@ -144,6 +159,81 @@ return function(T)
     end
     T.eq(hasSalt(project({snap({saltShaker = {endsAt = 5000}})})), true, 'stored salt cooldown keeps the column')
     T.eq(hasSalt(project({snap(nil)})), false, 'no stored salt data and unreadable stays hidden')
+    T.eq(hasSalt(project({snap({mithrilToTruesilver = {ready = true}})})), true,
+        'any entry key in any snapshot keeps the list column')
+    T.eq(hasSalt(project({snap({unrelatedKey = {ready = true}})})), false,
+        'a key that is not a list entry does not keep the column')
+
+    -- Collection keys are exactly the pre-merge cooldown keys; the list column
+    -- only regroups them for display and never changes what is collected.
+    BG = {BGNext = {}}
+    Catalog = dofile('Core/BGNext/OwnCharactersCatalog.lua')
+    Adapters = dofile('Core/BGNext/OwnCharactersAdapters.lua')
+    local function sortedKeys(map)
+        local keys = {}
+        for key in pairs(map or {}) do keys[#keys + 1] = key end
+        table.sort(keys)
+        return table.concat(keys, ',')
+    end
+    local expectedKeys = {
+        forever = 'ironToGold,mithrilToTruesilver,mooncloth,saltShaker,transmute',
+        vanilla = 'mooncloth,saltShaker,transmute',
+        titan = 'alchemyResearch,alchemyTransmute,smeltTitansteel,glacialBag,ebonweave,icyPrism,inscriptionResearch,'
+            .. 'minorInscription,moonshroud,spellweave',
+        mop = 'facetsOfResearch,imperialSilk,jardsPeculiarEnergy,lightningSteelIngot,magnificenceOfLeather,'
+            .. 'scrollOfWisdom,serpentsHeart,shaCrystal,transmuteLivingSteel',
+    }
+    do -- sort the literal lists so the comparison is order independent
+        for family, text in pairs(expectedKeys) do
+            local list = {}
+            for key in text:gmatch('[^,]+') do list[#list + 1] = key end
+            table.sort(list)
+            expectedKeys[family] = table.concat(list, ',')
+        end
+    end
+    for family, expected in pairs(expectedKeys) do
+        local listColumn = assert(Catalog.column(family, 'resource', 'professionCd'))
+        local entryKeys = {}
+        for _, entry in ipairs(listColumn.source.entries) do entryKeys[entry.key] = true end
+        T.eq(sortedKeys(entryKeys), expected, family .. ' list entries keep the pre-merge cooldown keys')
+    end
+
+    -- With every recipe known and the shaker owned, the whole key set is collected
+    -- on Forever and Classic without any primary-profession API: the display-only
+    -- profession ids on the new entries must not become a collection gate.
+    local allKnown = {}
+    for _, family in ipairs({'forever', 'vanilla'}) do
+        local listColumn = Catalog.column(family, 'resource', 'professionCd')
+        for _, entry in ipairs(listColumn.source.entries) do
+            for _, id in ipairs(entry.spellIds or {entry.spellId}) do allKnown[id] = true end
+            for _, id in ipairs(entry.professionSpellIds or {}) do allKnown[id] = true end
+        end
+        local everything = {time = function() return 10000 end, GetTime = function() return 1000 end,
+            IsSpellKnown = function(id) return allKnown[id] == true end,
+            C_Spell = {GetSpellInfo = function(id) return {name = 'spell'..id} end,
+                GetSpellCooldown = function() return {startTime = 0, duration = 0} end},
+            C_Item = {GetItemCount = function() return 1 end,
+                GetItemCooldown = function() return 0, 0, true end}}
+        local result = Adapters.readResources(everything, family, Catalog.forFamily(family).resourceColumns)
+        T.eq(sortedKeys(result.professionCooldowns), expectedKeys[family],
+            family .. ' still collects exactly the pre-merge keys')
+        T.eq(Adapters.canReadColumn(family, everything, Catalog.column(family, 'resource', 'professionCd')), true,
+            family .. ' list column is readable when any entry is')
+        local none = {time = everything.time, GetTime = everything.GetTime, IsSpellKnown = function() return false end,
+            C_Spell = everything.C_Spell, C_Item = everything.C_Item}
+        T.eq(Adapters.canReadColumn(family, none, Catalog.column(family, 'resource', 'professionCd')), false,
+            family .. ' list column is unreadable when no entry is')
+    end
+
+    -- Display ownership ids exist on the Forever and Classic entries.
+    local foreverList = Catalog.column('forever', 'resource', 'professionCd')
+    local ownerByKey = {}
+    for _, entry in ipairs(foreverList.source.entries) do ownerByKey[entry.key] = entry.professionSkillLineId end
+    T.eq(ownerByKey.transmute, 171, 'transmute is attributed to alchemy')
+    T.eq(ownerByKey.mooncloth, 197, 'mooncloth is attributed to tailoring')
+    T.eq(ownerByKey.saltShaker, 165, 'salt shaker is attributed to leatherworking')
+    T.eq(ownerByKey.ironToGold, 171)
+    T.eq(ownerByKey.mithrilToTruesilver, 171)
 
     -- The new Forever item timers use the existing debounced scoped writer.
     local Collector = dofile('Core/BGNext/OwnCharactersCollector.lua')

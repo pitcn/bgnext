@@ -417,6 +417,114 @@ return function(test)
         end
     end
 
+    -- Weapons column: slot 18 (ranged/relic) is shown for HUNTER only. Filtering
+    -- is projection-only; stored equipment and the details column keep slot 18.
+    local function weaponProjection(snapshots, family)
+        return View.project(input({
+            family = family or "titan",
+            catalog = Catalog.forFamily(family or "titan"),
+            snapshots = snapshots,
+            visibility = { resource = { equipmentDetails = true } },
+        }))
+    end
+    local function cellOf(projection, rowIndex, columnId)
+        for _, cell in ipairs(projection.resource.rows[rowIndex].cells) do
+            if cell.columnId == columnId then return cell end
+        end
+    end
+    local function columnOf(projection, columnId)
+        for _, column in ipairs(projection.resource.columns) do
+            if column.id == columnId then return column end
+        end
+    end
+    local function gear(slot18)
+        return {
+            [16] = { itemId = 2016, icon = 1 },
+            [17] = { itemId = 2017, icon = 2 },
+            [18] = slot18,
+        }
+    end
+    local function slotsOf(cell)
+        local out = {}
+        for index, item in ipairs(cell.items) do out[index] = item.slot end
+        return table.concat(out, ",")
+    end
+
+    local weaponTable = weaponProjection({
+        snapshot({ player = "HunterA", class = "HUNTER", equipment = gear({ itemId = 2018, icon = 3 }) }),
+        snapshot({ player = "PaladinA", class = "PALADIN", equipment = gear({ itemId = 2019, icon = 4 }) }),
+        snapshot({ player = "MageA", class = "MAGE", equipment = gear({ itemId = 2020, icon = 5 }) }),
+        snapshot({ player = "WarriorA", class = "WARRIOR", equipment = gear({ itemId = 2021, icon = 6 }) }),
+        (function()
+            -- A Lua table literal cannot override a default field with nil.
+            local row = snapshot({ player = "OldA", equipment = gear({ itemId = 2022, icon = 7 }) })
+            row.class = nil
+            return row
+        end)(),
+        snapshot({ player = "OldB", class = "", equipment = gear({ itemId = 2023, icon = 8 }) }),
+        snapshot({ player = "OldC", class = "NOTACLASS", equipment = gear({ itemId = 2024, icon = 9 }) }),
+    })
+    local function weaponsFor(rowIndex) return cellOf(weaponTable, rowIndex, "weapons") end
+    local function detailsFor(rowIndex) return cellOf(weaponTable, rowIndex, "equipmentDetails") end
+    local seen = {}
+    for index = 1, #weaponTable.resource.rows do
+        local w = weaponsFor(index)
+        seen[#seen + 1] = slotsOf(w)
+    end
+    local threeCount, twoCount = 0, 0
+    for _, text in ipairs(seen) do
+        if text == "16,17,18" then threeCount = threeCount + 1 end
+        if text == "16,17" then twoCount = twoCount + 1 end
+    end
+    test.eq(threeCount, 1, "only the hunter shows slot 18 in the weapons column")
+    test.eq(twoCount, #seen - 1, "paladin/mage/warrior/unknown classes show main/off hand only")
+    for index = 1, #weaponTable.resource.rows do
+        test.eq(slotsOf(detailsFor(index)), "16,17,18", "equipment details keep slot 18 for every class")
+        local w = weaponsFor(index)
+        for position, item in ipairs(w.items) do
+            test.eq(type(item.slot), "number", "weapon icon " .. position .. " is contiguous (no gap entries)")
+        end
+    end
+    test.eq(columnOf(weaponTable, "weapons").slots, 3, "mixed table sizes weapons to the widest row")
+
+    -- Hunter with an empty slot 18 leaves no hole; no hunter => width 2.
+    local hunterEmpty = weaponProjection({ snapshot({ class = "HUNTER", equipment = gear(nil) }) })
+    test.eq(slotsOf(cellOf(hunterEmpty, 1, "weapons")), "16,17", "empty hunter ranged slot leaves no icon")
+    local noHunter = weaponProjection({
+        snapshot({ player = "PaladinA", class = "PALADIN", equipment = gear({ itemId = 2019, icon = 4 }) }),
+        snapshot({ player = "MageA", class = "MAGE", equipment = gear({ itemId = 2020, icon = 5 }) }),
+    })
+    test.eq(columnOf(noHunter, "weapons").slots, 2, "no hunter visible: weapons width is two icons")
+    local nonHunterBow = weaponProjection({
+        snapshot({ class = "WARRIOR", equipment = gear({ itemId = 2030, icon = 10 }) }),
+    })
+    test.eq(slotsOf(cellOf(nonHunterBow, 1, "weapons")), "16,17", "non-hunter thrown/bow/gun is hidden")
+
+    -- Same rule on every family that declares a weapons column.
+    for _, family in ipairs({ "forever", "vanilla", "tbc", "titan", "mop", "retail", "wrath", "cata" }) do
+        local catalog = Catalog.forFamily(family)
+        local declared = false
+        for _, column in ipairs(catalog.resourceColumns or {}) do
+            if column.id == "weapons" then declared = true end
+        end
+        if declared then
+            local projection = View.project(input({
+                family = family, catalog = catalog,
+                visibility = { resource = { weapons = true } },
+                snapshots = {
+                    snapshot({ player = "HunterA", class = "HUNTER", equipment = gear({ itemId = 2018, icon = 3 }) }),
+                    snapshot({ player = "PaladinA", class = "PALADIN", equipment = gear({ itemId = 2019, icon = 4 }) }),
+                },
+            }))
+            local cellA, cellB = cellOf(projection, 1, "weapons"), cellOf(projection, 2, "weapons")
+            if cellA and cellB then
+                local joined = slotsOf(cellA) .. "|" .. slotsOf(cellB)
+                test.eq(joined == "16,17,18|16,17" or joined == "16,17|16,17,18", true,
+                    family .. " weapons column hides slot 18 for non-hunters only")
+            end
+        end
+    end
+
     -- Item identity reaches the renderer, and content-derived widths prevent
     -- item strips and adjacent large numeric values from colliding.
     local measured = View.project(input({
@@ -474,65 +582,269 @@ return function(test)
     end
     test.eq(totals.raid.totals, nil, "the raid section has no totals row")
 
-    -- Profession cooldowns project to a ready checkmark or a countdown string.
-    local cdView = View.project({
-        family = "vanilla",
-        catalog = Catalog.forFamily("vanilla"),
-        snapshots = { snapshot({
-            professionCooldowns = {
-                transmute = { ready = true },
-                mooncloth = { endsAt = 1000 + 3 * 86400 + 2 * 3600 },
-                saltShaker = { endsAt = 1000 + 5 * 60 },
-            },
-        }) },
-        currentRealmId = 123,
-        showAllRealms = false,
-        now = 1000,
-        visibility = {},
-    })
-    local cdCells = {}
-    for _, cell in ipairs(cdView.resource.rows[1].cells) do cdCells[cell.columnId] = cell end
-    test.eq(cdCells.transmute.state, "complete", "a ready cooldown renders as complete")
-    test.eq(cdCells.transmute.ready, true, "a ready cooldown is flagged ready")
-    test.eq(cdCells.mooncloth.state, "cooldown", "a cooling cooldown renders as a countdown")
-    test.eq(cdCells.mooncloth.text, "3天2小时", "cooldown countdown spans days and hours")
-    test.eq(cdCells.saltShaker.text, "5分", "cooldown under an hour shows minutes")
+    ------------------------------------------------------------------
+    -- Profession cooldowns: one merged "专业CD" list column per character.
+    -- Fictional fixtures only; owners are proven from the stored profession list.
+    ------------------------------------------------------------------
+    local DAY = 86400
+    local ALCHEMY = { name = "炼金术", icon = 136240, skillLineId = 171 }
+    local TAILORING = { name = "裁缝", icon = 136249, skillLineId = 197 }
+    local LEATHER = { name = "制皮", icon = 133611, skillLineId = 165 }
 
-    local function mopAlchemyCell(professions)
-        local projected = View.project({
-            family = "mop", catalog = Catalog.forFamily("mop"),
-            snapshots = { snapshot({
-                professions = professions,
-                professionCooldowns = { transmuteLivingSteel = { ready = true } },
-            }) },
-            currentRealmId = 123, showAllRealms = false, now = 1000,
-            visibility = { resource = { transmuteLivingSteel = true } },
-        })
-        for _, cell in ipairs(projected.resource.rows[1].cells) do
-            if cell.columnId == "transmuteLivingSteel" then return cell end
+    local function cooldownProjection(family, snap, extra)
+        local request = {
+            family = family, catalog = Catalog.forFamily(family), snapshots = { snap },
+            currentRealmId = 123, showAllRealms = false, now = 1000, visibility = {},
+        }
+        for key, value in pairs(extra or {}) do request[key] = value end
+        return View.project(request)
+    end
+    local function cooldownCell(family, snap, extra)
+        local projected = cooldownProjection(family, snap, extra)
+        for index, column in ipairs(projected.resource.columns) do
+            if column.id == "professionCd" then
+                return projected.resource.rows[1].cells[index], column, projected
+            end
         end
     end
-    test.eq(mopAlchemyCell({ { name = "炼金术", skillLineId = 171 } }).state, "complete",
+    local function entryKeys(cell)
+        local keys = {}
+        for _, entry in ipairs(cell.entries or {}) do keys[#keys + 1] = entry.key end
+        return table.concat(keys, ",")
+    end
+
+    -- No family keeps a per-cooldown column; exactly one list column remains.
+    for _, family in ipairs({ "forever", "vanilla", "titan", "mop" }) do
+        local lists = 0
+        for _, column in ipairs(Catalog.forFamily(family).resourceColumns) do
+            test.eq(column.kind == "cooldown", false, family .. " has no per-cooldown column kind")
+            if column.id == "professionCd" then
+                lists = lists + 1
+                test.eq(column.kind, "cooldown-list", family .. " list column kind")
+            end
+        end
+        test.eq(lists, 1, family .. " declares exactly one professionCd column")
+    end
+    for _, family in ipairs({ "tbc", "retail" }) do
+        test.eq(Catalog.column(family, "resource", "professionCd"), nil, family .. " has no cooldown list column")
+    end
+
+    -- A ready cooldown for a proven owner is a ready entry.
+    local readyCell = cooldownCell("forever", snapshot({
+        professions = { TAILORING }, professionCooldowns = { mooncloth = { ready = true } } }))
+    test.eq(readyCell.state, "cooldowns", "an owned cooldown fills the cell")
+    test.eq(entryKeys(readyCell), "mooncloth", "only the owned cooldown is listed")
+    test.eq(readyCell.entries[1].state, "ready", "a ready cooldown is a ready entry")
+    test.eq(readyCell.overflow, 0, "a single cooldown never overflows")
+
+    -- A cooling cooldown carries a compact remaining time and the exact end.
+    local coolingEnd = 1000 + 3 * DAY + 2 * 3600
+    local coolingCell = cooldownCell("forever", snapshot({
+        professions = { TAILORING }, professionCooldowns = { mooncloth = { endsAt = coolingEnd } } }))
+    test.eq(coolingCell.entries[1].state, "cooldown", "a future end is a cooling entry")
+    test.eq(coolingCell.entries[1].text, "3d2h", "the compact remaining time keeps days and leftover hours")
+    test.eq(coolingCell.entries[1].endsAt, coolingEnd, "the exact end time is passed through for the tooltip")
+    test.eq(coolingCell.entries[1].remainingText, "3天2小时", "the precise countdown is kept for the tooltip")
+
+    -- An expired record is ready, never a negative countdown.
+    local expiredCell = cooldownCell("forever", snapshot({
+        professions = { TAILORING }, professionCooldowns = { mooncloth = { endsAt = 500 } } }))
+    test.eq(expiredCell.entries[1].state, "ready", "an expired cooldown is ready")
+    -- ready wins when a record carries both fields.
+    local bothCell = cooldownCell("forever", snapshot({
+        professions = { TAILORING }, professionCooldowns = { mooncloth = { ready = true, endsAt = coolingEnd } } }))
+    test.eq(bothCell.entries[1].state, "ready", "ready takes priority over a stale end time")
+    -- A record with neither field shows nothing.
+    local blankCell = cooldownCell("forever", snapshot({
+        professions = { TAILORING }, professionCooldowns = { mooncloth = {} } }))
+    test.eq(blankCell.state, "empty", "a record without state is not shown")
+
+    -- Not owning the profession hides the entry, whatever kind of evidence exists.
+    local function hiddenFor(professions, evidence)
+        local cell = cooldownCell("forever", snapshot({
+            professions = professions, professionCooldowns = { mooncloth = { ready = true } } }),
+            { professionEvidence = evidence })
+        return cell
+    end
+    local byLine = hiddenFor({ ALCHEMY })
+    test.eq(byLine.state, "empty", "another profession's skill line does not prove tailoring")
+    test.eq(#byLine.entries, 0, "no entry is listed without ownership")
+    test.eq(byLine.overflow, 0, "an empty cell has no overflow")
+
+    local tailorIcon = 777001
+    local evidence = {
+        texture = function(id) if id == 3908 or id == 3909 or id == 3910 or id == 12180 then return tailorIcon end end,
+        name = function(id) if id == 3908 then return "Tailoring" end end,
+    }
+    test.eq(hiddenFor({ { name = "其它", icon = 555 } }, evidence).state, "empty",
+        "a different profession icon does not prove tailoring")
+    test.eq(hiddenFor({ { name = "其它", icon = tailorIcon } }, evidence).state, "cooldowns",
+        "a profession icon matching the tailoring spell texture proves ownership")
+    test.eq(hiddenFor({ { name = "Alchemy" } }, evidence).state, "empty",
+        "a different profession name does not prove tailoring")
+    test.eq(hiddenFor({ { name = "Tailoring" } }, evidence).state, "cooldowns",
+        "a profession name matching the tailoring spell name proves ownership")
+    test.eq(hiddenFor({ { name = "Tailoring" } }, {}).state, "empty",
+        "name evidence needs a resolvable spell name")
+    test.eq(hiddenFor({ { name = "裁缝", icon = tailorIcon } }, {}).state, "empty",
+        "without spell APIs the icon and name cannot prove ownership")
+    test.eq(hiddenFor({ TAILORING }, {}).state, "cooldowns", "the skill line alone proves ownership")
+
+    -- Unknown ownership (missing or empty profession list) is never shown as ready.
+    for _, professions in ipairs({ false, {} }) do
+        local snap = snapshot({ professionCooldowns = { mooncloth = { ready = true } } })
+        snap.professions = professions or nil
+        local cell = cooldownCell("forever", snap)
+        test.eq(cell.state, "empty", "unknown ownership shows nothing")
+        test.eq(#cell.entries, 0, "unknown ownership lists no ready entry")
+    end
+
+    -- A snapshot without any cooldown records shows the empty state too.
+    test.eq(cooldownCell("forever", snapshot({ professions = { TAILORING } })).state, "empty",
+        "no records means an empty cell")
+
+    -- Several cooldowns share one cell in catalog order, not record order.
+    local multi = cooldownCell("forever", snapshot({
+        professions = { ALCHEMY, TAILORING, LEATHER },
+        professionCooldowns = {
+            mooncloth = { ready = true },
+            saltShaker = { endsAt = 1000 + 5 * 3600 },
+            transmute = { endsAt = 1000 + 2 * DAY },
+            ironToGold = { ready = true },
+        },
+    }))
+    test.eq(entryKeys(multi), "transmute,mooncloth,saltShaker,ironToGold", "entries follow catalog order")
+    test.eq(multi.overflow, 0, "four cooldowns all fit")
+    test.eq(multi.slots, 4, "four entries use four slots")
+    test.eq(#multi.all, 4, "the tooltip list holds every owned cooldown")
+
+    -- More than four: three visible plus a "+N" slot, the full list stays available.
+    local crowded, crowdedColumn, crowdedProjection = cooldownCell("titan", snapshot({
+        professions = {
+            { name = "炼金术", skillLineId = 171 }, { name = "铭文", skillLineId = 773 },
+            { name = "珠宝", skillLineId = 755 }, { name = "锻造", skillLineId = 186 },
+        },
+        professionCooldowns = {
+            alchemyResearch = { ready = true }, alchemyTransmute = { ready = true },
+            inscriptionResearch = { ready = true }, minorInscription = { endsAt = 1000 + 3600 },
+            icyPrism = { ready = true }, smeltTitansteel = { ready = true },
+        },
+    }), { visibility = { resource = { professionCd = true } } })
+    test.eq(#crowded.entries, 3, "five or more cooldowns show three")
+    test.eq(crowded.overflow, 3, "the rest is counted as overflow")
+    test.eq(#crowded.all, 6, "the tooltip still lists all six")
+    test.eq(crowded.slots, 4, "three entries plus the +N slot take four slots")
+    test.eq(crowdedColumn.slots, 4, "the column reserves the widest row")
+    local five = cooldownCell("forever", snapshot({
+        professions = { ALCHEMY, TAILORING, LEATHER },
+        professionCooldowns = { transmute = { ready = true }, mooncloth = { ready = true },
+            saltShaker = { ready = true }, ironToGold = { ready = true }, mithrilToTruesilver = { ready = true } },
+    }))
+    test.eq(#five.entries, 3, "five cooldowns collapse to three visible")
+    test.eq(five.overflow, 2, "five cooldowns overflow by two")
+
+    -- Column width: max(narrow, header, slots*62 + (slots-1)*6 + 8), slots capped at 4.
+    test.eq(crowdedColumn.width, 4 * 62 + 3 * 6 + 8, "a four-slot column fits four 62px slots")
+    local oneSlotCell, oneSlotColumn = cooldownCell("forever", snapshot({
+        professions = { TAILORING }, professionCooldowns = { mooncloth = { ready = true } } }))
+    test.eq(oneSlotColumn.slots, 1, "a single cooldown reserves one slot")
+    test.eq(oneSlotColumn.width, 62 + 8, "a one-slot column is one slot plus padding")
+    local _, emptyColumn = cooldownCell("forever", snapshot({ professions = {} }))
+    test.eq(emptyColumn.slots, 1, "an all-empty column still reserves one slot")
+    test.eq(emptyColumn.width >= View.metrics.columnWidths.narrow, true, "the column is never narrower than the minimum")
+    local widest = View.project({
+        family = "forever", catalog = Catalog.forFamily("forever"), currentRealmId = 123, now = 1000,
+        visibility = {},
+        snapshots = {
+            snapshot({ player = "Aaa", professions = { TAILORING }, professionCooldowns = { mooncloth = { ready = true } } }),
+            snapshot({ player = "Bbb", professions = { ALCHEMY, TAILORING, LEATHER },
+                professionCooldowns = { transmute = { ready = true }, mooncloth = { ready = true }, saltShaker = { ready = true } } }),
+        },
+    })
+    for _, column in ipairs(widest.resource.columns) do
+        if column.id == "professionCd" then
+            test.eq(column.slots, 3, "the column slot count is the widest row")
+            test.eq(column.width, 3 * 62 + 2 * 6 + 8, "the width follows the widest row")
+        end
+    end
+    -- The column is positioned like every other column and the section grows with it.
+    for index = 2, #widest.resource.columns do
+        local previous, current = widest.resource.columns[index - 1], widest.resource.columns[index]
+        test.eq(current.x, previous.x + previous.width + View.metrics.columnGap,
+            "columns stay contiguous around the cooldown list: " .. current.id)
+    end
+
+    -- Another profession's stale record in a snapshot stays hidden on titan/mop too.
+    local function mopCell(professions)
+        return cooldownCell("mop", snapshot({ professions = professions,
+            professionCooldowns = { transmuteLivingSteel = { ready = true } } }),
+            { visibility = { resource = { professionCd = true } } })
+    end
+    test.eq(mopCell({ { name = "炼金术", skillLineId = 171 } }).state, "cooldowns",
         "a matching stored profession may display its cooldown")
-    test.eq(mopAlchemyCell({ { name = "锻造", skillLineId = 164 } }).state, "empty",
+    test.eq(mopCell({ { name = "锻造", skillLineId = 164 } }).state, "empty",
         "a stale cooldown from another profession is hidden")
-    test.eq(mopAlchemyCell({ { name = "炼金术" } }).state, "empty",
+    test.eq(mopCell({ { name = "炼金术" } }).state, "empty",
         "legacy snapshots without ownership proof do not show false checkmarks")
 
-    local expiredCd = View.project({
-        family = "vanilla",
-        catalog = Catalog.forFamily("vanilla"),
-        snapshots = { snapshot({ professionCooldowns = { transmute = { endsAt = 500 } } }) },
-        currentRealmId = 123,
-        showAllRealms = false,
-        now = 1000,
-        visibility = {},
-    })
-    for _, cell in ipairs(expiredCd.resource.rows[1].cells) do
-        if cell.columnId == "transmute" then
-            test.eq(cell.state, "complete", "an expired cooldown is ready, never a negative countdown")
-        end
+    -- Column visibility stays compatible with the old per-cooldown overrides.
+    local titanSnap = snapshot({ professions = { { name = "炼金术", skillLineId = 171 } },
+        professionCooldowns = { alchemyTransmute = { ready = true } } })
+    local function listVisible(family, snap, visibility, extra)
+        local request = { visibility = visibility }
+        for key, value in pairs(extra or {}) do request[key] = value end
+        local _, column = cooldownCell(family, snap, request)
+        return column ~= nil
     end
+    test.eq(listVisible("titan", titanSnap, {}), false, "titan keeps the list hidden by default")
+    test.eq(listVisible("titan", titanSnap, { resource = { professionCd = true } }), true,
+        "an explicit list override shows it")
+    test.eq(listVisible("titan", titanSnap, { resource = { alchemyTransmute = true } }), true,
+        "a legacy per-cooldown override that was on keeps the list visible")
+    test.eq(listVisible("titan", titanSnap, { resource = { alchemyTransmute = false } }), false,
+        "a legacy override that was off does not show the list")
+    test.eq(listVisible("titan", titanSnap, { resource = { alchemyTransmute = true, professionCd = false } }), false,
+        "an explicit list override beats legacy overrides")
+    test.eq(listVisible("forever", snapshot({ professions = { TAILORING } }), { resource = { mooncloth = false } }), true,
+        "a legacy hide on a default-visible family does not hide the list")
+    test.eq(listVisible("forever", snapshot({ professions = { TAILORING } }), { resource = { professionCd = false } }), false,
+        "an explicit professionCd=false hides the list")
+    local legacyOverrides = { resource = { alchemyTransmute = true, mooncloth = false } }
+    cooldownCell("titan", titanSnap, { visibility = legacyOverrides })
+    test.eq(legacyOverrides.resource.alchemyTransmute, true, "projection never rewrites legacy overrides")
+    test.eq(legacyOverrides.resource.mooncloth, false, "projection never rewrites legacy overrides (off)")
+    test.eq(legacyOverrides.resource.professionCd, nil, "projection never writes the new override")
+
+    -- hasStoredCooldown: an unreadable list column stays when any snapshot stores any entry key.
+    local function storedVisible(cooldowns)
+        local snap = snapshot({ professions = { TAILORING }, professionCooldowns = cooldowns })
+        local _, column = cooldownCell("forever", snap, { available = function() return false end })
+        return column ~= nil
+    end
+    test.eq(storedVisible({ mithrilToTruesilver = { ready = true } }), true,
+        "any stored entry keeps an unreadable list column")
+    test.eq(storedVisible(nil), false, "no stored cooldown hides an unreadable list column")
+    test.eq(storedVisible({ bogus = { ready = true } }), false, "an unknown key does not keep the column")
+
+    -- Compact countdown boundaries.
+    test.eq(View.formatCompactCountdown(1000, 1000 + 30), "<1m", "under a minute")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 59), "<1m", "59 seconds is still under a minute")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 60), "1m", "one minute")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 60 + 59), "5m", "minutes are floored")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3599), "59m", "just under an hour")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3600), "1h", "one hour")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600), "5h", "whole hours drop the minutes")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600 + 20 * 60), "5h20m", "under a day shows hours and minutes")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600 + 3599), "5h59m", "minutes under an hour are floored")
+    test.eq(View.formatCompactCountdown(1000, 1000 + DAY - 1), "23h59m", "just under a day")
+    test.eq(View.formatCompactCountdown(1000, 1000 + DAY), "1d", "one exact day drops the hours")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY), "3d", "whole days drop the hours")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY + 23 * 3600), "3d23h", "a day or more shows days and leftover hours")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY + 23 * 3600 + 59 * 60), "3d23h", "minutes are omitted once a day or more remains")
+    test.eq(View.formatCompactCountdown(1000, 1000), nil, "a finished cooldown has no countdown")
+    test.eq(View.formatCompactCountdown(1000, 500), nil, "a past end has no countdown")
+    test.eq(View.formatCompactCountdown(nil, 500), nil, "a missing clock has no countdown")
+    test.eq(View.formatCompactCountdown(1000, "x"), nil, "a bad end has no countdown")
 
     -- A capped MoP currency record projects to its quantity, so the renderer
     -- shows the amount while the cap fields stay stored for later use.

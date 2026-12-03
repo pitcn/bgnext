@@ -940,6 +940,26 @@ local function hasPrimaryProfession(api, skillLineId)
     return false
 end
 
+-- The primary-profession gate for one cooldown. Entries flagged
+-- `displayOnlyProfession` carry their profession id only so the overview can
+-- show who owns the cooldown; it never gates collection or readability.
+local function cooldownGateSkillLine(source)
+    if source.displayOnlyProfession == true then return nil end
+    return source.professionSkillLineId
+end
+
+local function addCooldownSpec(cooldownSpells, key, source)
+    if type(source) ~= "table" or type(key) ~= "string" or type(source.spellId) ~= "number" then return end
+    cooldownSpells[key] = {
+        spellId = source.spellId,
+        professionSkillLineId = cooldownGateSkillLine(source),
+        spellIds = source.spellIds,
+        itemId = source.itemId,
+        professionSpellId = source.professionSpellId,
+        professionSpellIds = source.professionSpellIds,
+    }
+end
+
 local function resourceWhitelist(columns)
     local keys, prefixes, cooldownSpells = {}, {}, {}
     for _, column in ipairs(columns or {}) do
@@ -949,15 +969,14 @@ local function resourceWhitelist(columns)
                 keys[source.key or column.id] = true
             elseif source.kind == "tracked-items" and type(source.prefix) == "string" then
                 prefixes[source.prefix] = true
-            elseif source.kind == "profession-cooldown" and type(source.spellId) == "number" then
-                cooldownSpells[source.key or column.id] = {
-                    spellId = source.spellId,
-                    professionSkillLineId = source.professionSkillLineId,
-                    spellIds = source.spellIds,
-                    itemId = source.itemId,
-                    professionSpellId = source.professionSpellId,
-                    professionSpellIds = source.professionSpellIds,
-                }
+            elseif source.kind == "profession-cooldown" then
+                addCooldownSpec(cooldownSpells, source.key or column.id, source)
+            elseif source.kind == "profession-cooldown-list" and type(source.entries) == "table" then
+                -- A list column expands to its entries; each keeps the key the
+                -- old per-cooldown column used, so collected records are unchanged.
+                for _, entry in ipairs(source.entries) do
+                    addCooldownSpec(cooldownSpells, type(entry) == "table" and entry.key or nil, entry)
+                end
             end
         end
     end
@@ -1503,6 +1522,24 @@ function M.isVerifiedColumn(family, columnId)
     return M.currencyId(family, columnId) ~= nil
 end
 
+-- One cooldown is readable when its recipe (or shaker item) is owned and the
+-- client can both report the cooldown and name the spell.
+local function canReadCooldownSource(api, source)
+    if source.itemId then
+        local items = api.C_Item
+        return ownsProfessionItem(api, source)
+            and type(type(items) == "table" and items.GetItemCooldown or api.GetItemCooldown) == "function"
+            and resolveSpellName(api, source.spellId) ~= nil
+    end
+    local spellId = knownCooldownSpell(api, source)
+    return type(source.spellId) == "number"
+        and hasPrimaryProfession(api, cooldownGateSkillLine(source))
+        and spellId ~= nil
+        and (type(api.GetSpellCooldown) == "function"
+            or (type(api.C_Spell) == "table" and type(api.C_Spell.GetSpellCooldown) == "function"))
+        and resolveSpellName(api, spellId) ~= nil
+end
+
 -- Reports whether the current client exposes every API needed to populate one
 -- declared column. Catalog presence alone is never treated as runtime support.
 function M.canReadColumn(family, api, column)
@@ -1543,19 +1580,14 @@ function M.canReadColumn(family, api, column)
         return false
     end
     if source.kind == "profession-cooldown" then
-        if source.itemId then
-            local items = api.C_Item
-            return ownsProfessionItem(api, source)
-                and type(type(items) == "table" and items.GetItemCooldown or api.GetItemCooldown) == "function"
-                and resolveSpellName(api, source.spellId) ~= nil
+        return canReadCooldownSource(api, source)
+    end
+    if source.kind == "profession-cooldown-list" then
+        -- A list is readable as soon as any one entry is.
+        for _, entry in ipairs(type(source.entries) == "table" and source.entries or {}) do
+            if type(entry) == "table" and canReadCooldownSource(api, entry) then return true end
         end
-        local spellId = knownCooldownSpell(api, source)
-        return type(source.spellId) == "number"
-            and hasPrimaryProfession(api, source.professionSkillLineId)
-            and spellId ~= nil
-            and (type(api.GetSpellCooldown) == "function"
-                or (type(api.C_Spell) == "table" and type(api.C_Spell.GetSpellCooldown) == "function"))
-            and resolveSpellName(api, spellId) ~= nil
+        return false
     end
     if source.kind == "activity" then
         if source.detector == "weekly-quest" then

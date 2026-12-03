@@ -31,6 +31,18 @@ M.metrics = {
     sectionGap = 10,
     padding = 8,
     columnWidths = { narrow = 44, normal = 64, wide = 110 },
+    -- Profession cooldown list cell: a fixed grid of slots, each a 16px icon,
+    -- a 2px gap and a 44px status area (ready check or compact time such as
+    -- "3d23h" / "23h59m").
+    cooldownSlot = {
+        padding = 4,
+        icon = 16,
+        iconGap = 2,
+        status = 44,
+        spacing = 6,
+        maxSlots = 4,
+        crowdedVisible = 3,
+    },
 }
 
 M.titles = {
@@ -114,11 +126,51 @@ local function visibleColumns(columns, section, visibility, available, stored)
         if not available or available(section, column.id) ~= false or (stored and stored(column)) then
             local override = overrides[column.id]
             local shown = override
-            if override == nil then shown = column.defaultVisible == true end
+            if override == nil then
+                shown = column.defaultVisible == true
+                -- Read-only compatibility: before the cooldown columns were
+                -- merged, each cooldown had its own visibility override (its id
+                -- is the entry key). A legacy "on" keeps the merged list visible;
+                -- nothing is written back and legacy "off" values are ignored.
+                local source = type(column.source) == "table" and column.source or nil
+                if not shown and source and source.kind == "profession-cooldown-list" then
+                    for _, entry in ipairs(type(source.entries) == "table" and source.entries or {}) do
+                        if type(entry) == "table" and overrides[entry.key] == true then
+                            shown = true
+                            break
+                        end
+                    end
+                end
+            end
             if shown then result[#result + 1] = column end
         end
     end
     return result
+end
+
+-- Approximate rendered width of a heading: wide (CJK) characters and Latin
+-- characters are counted separately so the cooldown column never truncates it.
+function M.headerTextWidth(text)
+    if type(text) ~= "string" then return 0 end
+    local width, index, length = 0, 1, #text
+    while index <= length do
+        local byte = string.byte(text, index)
+        local size = 1
+        if byte >= 240 then size = 4
+        elseif byte >= 224 then size = 3
+        elseif byte >= 192 then size = 2 end
+        width = width + (size >= 3 and 12 or 7)
+        index = index + size
+    end
+    return width
+end
+
+-- slots * 62 + (slots - 1) * 6 + 8, with slots clamped to 1..4.
+function M.cooldownSlotsWidth(slots)
+    local slot = M.metrics.cooldownSlot
+    slots = math.max(1, math.min(slot.maxSlots, tonumber(slots) or 1))
+    return slots * (slot.icon + slot.iconGap + slot.status)
+        + (slots - 1) * slot.spacing + slot.padding * 2
 end
 
 local function columnWidth(column)
@@ -127,6 +179,10 @@ local function columnWidth(column)
         local slots = column.slots or EQUIPMENT_SLOTS
         return slots * M.metrics.iconSize
             + math.max(0, slots - 1) * M.metrics.iconGap + 8
+    end
+    if column.width == "dynamic-cooldowns" then
+        return math.max(M.metrics.columnWidths.narrow,
+            M.headerTextWidth(L[column.title or ""]), M.cooldownSlotsWidth(column.slots))
     end
     return M.metrics.columnWidths[column.width] or M.metrics.columnWidths.normal
 end
@@ -156,7 +212,7 @@ local function measureColumns(columns, rows, totals)
     for index, column in ipairs(columns) do
         local widthClass = column.width
         local width
-        if widthClass == "dynamic-items" then
+        if widthClass == "dynamic-items" or widthClass == "dynamic-cooldowns" then
             width = math.max(M.metrics.columnWidths.narrow, columnWidth(column))
         elseif column.kind == "number" or column.kind == "money" then
             width = M.metrics.columnWidths.narrow
@@ -336,6 +392,147 @@ function M.formatCountdown(now, resetsAt)
     return L["不足1分钟"]
 end
 
+-- Compact remaining time for the cooldown list cell, always in ASCII units so
+-- days and hours (or hours and minutes) can share the same narrow slot on
+-- every locale: 3d23h, 3d, 5h20m, 5h, 20m, <1m. Units are floored and never
+-- rounded up. The exact Chinese (or locale) ready time stays in the tooltip.
+-- Past or missing timestamps yield nil.
+function M.formatCompactCountdown(now, endsAt)
+    if type(now) ~= "number" or type(endsAt) ~= "number" then return nil end
+    local remaining = endsAt - now
+    if remaining <= 0 then return nil end
+    local days = math.floor(remaining / 86400)
+    local hours = math.floor((remaining % 86400) / 3600)
+    local minutes = math.floor((remaining % 3600) / 60)
+    if days > 0 then
+        if hours > 0 then
+            return string.format("%dd%dh", days, hours)
+        end
+        return string.format("%dd", days)
+    end
+    if hours > 0 then
+        if minutes > 0 then
+            return string.format("%dh%dm", hours, minutes)
+        end
+        return string.format("%dh", hours)
+    end
+    if minutes > 0 then
+        return string.format("%dm", minutes)
+    end
+    return "<1m"
+end
+
+-- Spell lookups used only to prove which profession a stored cooldown belongs
+-- to. Every call is protected, and a missing API simply yields no evidence.
+local function protectedFirst(fn, ...)
+    local ok, first = pcall(fn, ...)
+    if ok then return first end
+end
+
+function M.liveProfessionEvidence()
+    local env = _G or {}
+    return {
+        texture = function(spellId)
+            local texture
+            if type(env.GetSpellTexture) == "function" then texture = protectedFirst(env.GetSpellTexture, spellId) end
+            local spellApi = env.C_Spell
+            if texture == nil and type(spellApi) == "table" and type(spellApi.GetSpellTexture) == "function" then
+                texture = protectedFirst(spellApi.GetSpellTexture, spellId)
+            end
+            return texture
+        end,
+        name = function(spellId)
+            local spellApi = env.C_Spell
+            if type(spellApi) == "table" and type(spellApi.GetSpellInfo) == "function" then
+                local info = protectedFirst(spellApi.GetSpellInfo, spellId)
+                if type(info) == "table" and type(info.name) == "string" and info.name ~= "" then return info.name end
+            end
+            if type(env.GetSpellInfo) == "function" then
+                local name = protectedFirst(env.GetSpellInfo, spellId)
+                if type(name) == "string" and name ~= "" then return name end
+            end
+        end,
+    }
+end
+
+-- A stored cooldown is shown only when the character's stored professions
+-- positively prove they own the profession (skill line, then icon, then name).
+-- Anything else, including a missing profession list, is unknown and hidden:
+-- an older build may have stored a "ready" record for a recipe never learned.
+local function professionOwned(entry, snapshot, evidence)
+    local professions = type(snapshot.professions) == "table" and snapshot.professions or nil
+    if not professions then return false end
+    local ids = type(entry.professionSpellIds) == "table" and entry.professionSpellIds
+        or (type(entry.professionSpellId) == "number" and { entry.professionSpellId } or {})
+    for _, profession in pairs(professions) do
+        if type(profession) == "table" then
+            if type(entry.professionSkillLineId) == "number"
+                and profession.skillLineId == entry.professionSkillLineId then
+                return true
+            end
+            if profession.icon ~= nil and type(evidence.texture) == "function" then
+                for _, id in ipairs(ids) do
+                    local ok, texture = pcall(evidence.texture, id)
+                    if ok and texture ~= nil and texture == profession.icon then return true end
+                end
+            end
+            if isNonEmptyString(profession.name) and type(evidence.name) == "function" then
+                for _, id in ipairs(ids) do
+                    local ok, name = pcall(evidence.name, id)
+                    if ok and name == profession.name then return true end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- state, endsAt, compact text, precise text for one stored record; nil when the
+-- record says neither ready nor a time.
+local function cooldownRecordState(record, now)
+    if type(record) ~= "table" then return nil end
+    if record.ready == true then return "ready" end
+    if type(record.endsAt) ~= "number" then return nil end
+    local store = BG.BGNext.OwnCharacters
+    local endsAt = record.endsAt
+    if store and store.normalizeCooldownEnd and type(now) == "number" then
+        endsAt = store.normalizeCooldownEnd(endsAt, now) or now
+    end
+    local compact = M.formatCompactCountdown(now, endsAt)
+    if not compact then return "ready" end
+    return "cooldown", endsAt, compact, M.formatCountdown(now, endsAt)
+end
+
+local function cooldownListCell(column, snapshot, now, evidence)
+    local cell = { columnId = column.id, state = "empty", entries = {}, all = {}, overflow = 0, slots = 0 }
+    local records = type(snapshot.professionCooldowns) == "table" and snapshot.professionCooldowns or nil
+    local entries = type(column.source) == "table" and column.source.entries or nil
+    if not records or type(entries) ~= "table" then return cell end
+    for _, entry in ipairs(entries) do
+        local record = records[entry.key]
+        if type(record) == "table" and professionOwned(entry, snapshot, evidence) then
+            local state, endsAt, compact, precise = cooldownRecordState(record, now)
+            if state then
+                cell.all[#cell.all + 1] = {
+                    key = entry.key, title = entry.title, spellId = entry.spellId,
+                    iconItemId = entry.iconItemId, note = entry.note,
+                    shared = type(entry.spellIds) == "table",
+                    state = state, endsAt = endsAt, text = compact, remainingText = precise,
+                }
+            end
+        end
+    end
+    local slot = M.metrics.cooldownSlot
+    local total = #cell.all
+    if total == 0 then return cell end
+    cell.state = "cooldowns"
+    local visible = total > slot.maxSlots and slot.crowdedVisible or total
+    for index = 1, visible do cell.entries[index] = cell.all[index] end
+    cell.overflow = total - visible
+    cell.slots = visible + (cell.overflow > 0 and 1 or 0)
+    return cell
+end
+
 -- The nearest future reset across the laid-out rows. Weekly locks all reset at
 -- the same maintenance, so a single countdown is meaningful; expired states
 -- are ignored rather than shown as a negative countdown.
@@ -352,6 +549,9 @@ function M.nearestReset(rows, now)
     return nearest
 end
 
+local RANGED_SLOT = 18
+local HUNTER_CLASS = "HUNTER"
+
 local function equipmentCell(column, snapshot)
     local cell = { columnId = column.id, state = "empty", items = {} }
     local equipment = type(snapshot.equipment) == "table" and snapshot.equipment or nil
@@ -366,9 +566,14 @@ local function equipmentCell(column, snapshot)
         if type(slot) == "number" and (not allowed or allowed[slot]) then slots[#slots + 1] = slot end
     end
     table.sort(slots)
+    -- A column that lists the ranged/relic slot explicitly (the weapons summary)
+    -- shows it for hunters only. Display-only: stored equipment is unchanged,
+    -- and a missing/unknown class token hides it as the safe fallback.
+    local hideRanged = allowed ~= nil and allowed[RANGED_SLOT] == true
+        and snapshot.class ~= HUNTER_CLASS
     for _, slot in ipairs(slots) do
         local item = equipment[slot]
-        if type(item) == "table" then
+        if type(item) == "table" and not (hideRanged and slot == RANGED_SLOT) then
             cell.items[#cell.items + 1] = {
                 slot = slot,
                 itemId = item.itemId,
@@ -443,43 +648,9 @@ local function resourceCell(column, snapshot, now, context)
         return cell
     end
 
-    if source.kind == "profession-cooldown" then
-        if type(source.professionSkillLineId) == "number" then
-            local ownsProfession = false
-            for _, profession in pairs(type(snapshot.professions) == "table" and snapshot.professions or {}) do
-                if type(profession) == "table"
-                    and profession.skillLineId == source.professionSkillLineId then
-                    ownsProfession = true
-                    break
-                end
-            end
-            if not ownsProfession then return cell end
-        end
-        local key = source.key or column.id
-        local cooldowns = type(snapshot.professionCooldowns) == "table" and snapshot.professionCooldowns or nil
-        local entry = cooldowns and cooldowns[key] or nil
-        if type(entry) == "table" then
-            if entry.ready == true then
-                cell.state = "complete"
-                cell.ready = true
-            elseif type(entry.endsAt) == "number" then
-                local store = BG.BGNext.OwnCharacters
-                local endsAt = entry.endsAt
-                if store and store.normalizeCooldownEnd and type(now) == "number" then
-                    endsAt = store.normalizeCooldownEnd(endsAt, now) or now
-                end
-                local remaining = M.formatCountdown(now, endsAt)
-                if remaining then
-                    cell.state = "cooldown"
-                    cell.endsAt = endsAt
-                    cell.text = remaining
-                else
-                    cell.state = "complete"
-                    cell.ready = true
-                end
-            end
-        end
-        return cell
+    if source.kind == "profession-cooldown-list" then
+        local evidence = type(context) == "table" and context.professionEvidence or nil
+        return cooldownListCell(column, snapshot, now, evidence or M.liveProfessionEvidence())
     end
 
     if source.kind == "activity" then
@@ -778,10 +949,16 @@ function M.project(input)
     -- local snapshot already holds that cooldown; nothing new is stored.
     local function hasStoredCooldown(column)
         local source = type(column.source) == "table" and column.source or nil
-        if not source or source.kind ~= "profession-cooldown" then return false end
+        if not source or source.kind ~= "profession-cooldown-list" or type(source.entries) ~= "table" then
+            return false
+        end
         for _, snapshot in pairs(type(input.snapshots) == "table" and input.snapshots or {}) do
             local map = type(snapshot) == "table" and snapshot.professionCooldowns or nil
-            if type(map) == "table" and type(map[source.key or column.id]) == "table" then return true end
+            if type(map) == "table" then
+                for _, entry in ipairs(source.entries) do
+                    if type(entry) == "table" and type(map[entry.key]) == "table" then return true end
+                end
+            end
         end
         return false
     end
@@ -794,6 +971,7 @@ function M.project(input)
     local raidRows, resourceRows = {}, {}
     local totals = {}
     local iconColumns = {}
+    local cooldownColumns = {}
 
     for index, entry in ipairs(entries) do
         local snapshot = entry.snapshot
@@ -816,8 +994,19 @@ function M.project(input)
                 if drawn > (column.slots or 0) then column.slots = drawn end
                 iconColumns[position] = column
             end
+            if column.width == "dynamic-cooldowns" then
+                local drawn = cell.slots or 0
+                if drawn > (column.slots or 0) then column.slots = drawn end
+                cooldownColumns[position] = column
+            end
         end
         resourceRows[#resourceRows + 1] = resourceRow
+    end
+
+    -- A cooldown column is as wide as the busiest row needs, capped at four
+    -- slots; with nothing to draw it still reserves one slot.
+    for _, column in pairs(cooldownColumns) do
+        column.slots = math.max(1, math.min(M.metrics.cooldownSlot.maxSlots, column.slots or 0))
     end
 
     -- An icon column is only as wide as the icons it actually draws. Empty
