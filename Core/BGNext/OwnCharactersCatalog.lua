@@ -63,8 +63,12 @@ end
 -- All profession cooldowns of a family share one list column. Each entry keeps
 -- the key (and the spell/item/profession fields) of the cooldown column it
 -- replaces, so stored snapshots and collection are unchanged; only the display
--- is regrouped. `iconItemId` is an optional display icon and is unverified until
--- checked in game: without it the spell texture is used.
+-- is regrouped. `iconItemId` is the produced item used for the cell icon
+-- (looked up with GetItemIcon / C_Item.GetItemIconByID). `iconFileDataId` is
+-- the same item's IconFileDataID from the client Item DB2, used when those
+-- APIs return nothing or 0 (item not cached). Forever and vanilla IDs below
+-- were confirmed with wowdata against the local wowf 1.60.1.71139 zhCN client.
+-- Without either field the spell texture is used.
 --
 -- `professionSkillLineId`/`professionSpellIds` normally also gate collection
 -- (the character must own that primary profession). Entries flagged
@@ -119,19 +123,24 @@ local CATALOG = {
                     spellIds = { 17187, 1317279, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 },
                     professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
                     displayOnlyProfession = true,
+                    iconItemId = 12360, iconFileDataId = 134459,
                     note = "奥金、军团石与精华转化共用冷却，以已学会配方的实际剩余时间为准。" },
                 { key = "mooncloth", title = "月布", spellId = 18560,
                     professionSkillLineId = 197, professionSpellIds = { 3908, 3909, 3910, 12180 },
-                    displayOnlyProfession = true },
+                    displayOnlyProfession = true,
+                    iconItemId = 14342, iconFileDataId = 132895 },
                 { key = "saltShaker", title = "筛盐", spellId = 19566, itemId = 15846, iconItemId = 15846,
+                    iconFileDataId = 132836,
                     professionSpellId = 2108, professionSpellIds = { 2108, 3104, 3811, 10662 },
                     professionSkillLineId = 165, displayOnlyProfession = true },
                 { key = "ironToGold", title = "点铁成金", spellId = 11479,
                     professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
-                    displayOnlyProfession = true },
+                    displayOnlyProfession = true,
+                    iconItemId = 3577, iconFileDataId = 133217 },
                 { key = "mithrilToTruesilver", title = "转化秘银", spellId = 11480,
                     professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
-                    displayOnlyProfession = true },
+                    displayOnlyProfession = true,
+                    iconItemId = 6037, iconFileDataId = 133222 },
             }, true))
             return columns
         end)(),
@@ -161,13 +170,16 @@ local CATALOG = {
                     spellIds = { 17187, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 25146 },
                     professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
                     displayOnlyProfession = true,
+                    iconItemId = 12360, iconFileDataId = 134459,
                     note = "奥金与精华转化共用冷却，以已学会配方的实际剩余时间为准。" },
                 { key = "saltShaker", title = "筛盐", spellId = 19566, itemId = 15846, iconItemId = 15846,
+                    iconFileDataId = 132836,
                     professionSpellId = 2108, professionSpellIds = { 2108, 3104, 3811, 10662 },
                     professionSkillLineId = 165, displayOnlyProfession = true },
                 { key = "mooncloth", title = "月布", spellId = 18560,
                     professionSkillLineId = 197, professionSpellIds = { 3908, 3909, 3910, 12180 },
-                    displayOnlyProfession = true },
+                    displayOnlyProfession = true,
+                    iconItemId = 14342, iconFileDataId = 132895 },
             }, true),
             resource("money", "金币", "money", "normal", true,
                 { kind = "money" }, true, "FFD700"),

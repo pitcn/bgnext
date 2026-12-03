@@ -202,7 +202,7 @@ return function(test)
             end
         end
     end
-    -- Compact countdown formats follow the selected locale.
+    -- Locale tables still translate the old compact unit keys; the cell itself always uses ASCII d/h/m.
     test.eq(string.format(enUS.L["%d天"], 3), "3d", "English compact days")
     test.eq(string.format(enUS.L["%d时"], 5), "5h", "English compact hours")
     test.eq(string.format(enUS.L["%d分"], 5), "5m", "English compact minutes")
@@ -215,7 +215,9 @@ return function(test)
         local englishView = assert(loadfile("Core/BGNext/OwnCharactersView.lua"))("BGNext", enUS)
         BG = previousBG
         test.eq(englishView.formatCompactCountdown(0, 3 * 86400 + 5), "3d", "English client shows compact days")
+        test.eq(englishView.formatCompactCountdown(0, 3 * 86400 + 23 * 3600), "3d23h", "English client shows days and leftover hours")
         test.eq(englishView.formatCompactCountdown(0, 5 * 3600 + 5), "5h", "English client shows compact hours")
+        test.eq(englishView.formatCompactCountdown(0, 5 * 3600 + 20 * 60), "5h20m", "English client shows hours and leftover minutes")
         test.eq(englishView.formatCompactCountdown(0, 5 * 60 + 5), "5m", "English client shows compact minutes")
         test.eq(englishView.formatCompactCountdown(0, 30), "<1m", "English client shows the sub-minute form")
     end

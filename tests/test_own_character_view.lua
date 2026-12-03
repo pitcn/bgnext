@@ -534,7 +534,7 @@ return function(test)
     local coolingCell = cooldownCell("forever", snapshot({
         professions = { TAILORING }, professionCooldowns = { mooncloth = { endsAt = coolingEnd } } }))
     test.eq(coolingCell.entries[1].state, "cooldown", "a future end is a cooling entry")
-    test.eq(coolingCell.entries[1].text, "3天", "the compact remaining time drops the smaller unit")
+    test.eq(coolingCell.entries[1].text, "3d2h", "the compact remaining time keeps days and leftover hours")
     test.eq(coolingCell.entries[1].endsAt, coolingEnd, "the exact end time is passed through for the tooltip")
     test.eq(coolingCell.entries[1].remainingText, "3天2小时", "the precise countdown is kept for the tooltip")
 
@@ -635,12 +635,12 @@ return function(test)
     test.eq(#five.entries, 3, "five cooldowns collapse to three visible")
     test.eq(five.overflow, 2, "five cooldowns overflow by two")
 
-    -- Column width: max(narrow, header, slots*46 + (slots-1)*6 + 8), slots capped at 4.
-    test.eq(crowdedColumn.width, 4 * 46 + 3 * 6 + 8, "a four-slot column is 210px wide")
+    -- Column width: max(narrow, header, slots*62 + (slots-1)*6 + 8), slots capped at 4.
+    test.eq(crowdedColumn.width, 4 * 62 + 3 * 6 + 8, "a four-slot column fits four 62px slots")
     local oneSlotCell, oneSlotColumn = cooldownCell("forever", snapshot({
         professions = { TAILORING }, professionCooldowns = { mooncloth = { ready = true } } }))
     test.eq(oneSlotColumn.slots, 1, "a single cooldown reserves one slot")
-    test.eq(oneSlotColumn.width, 46 + 8, "a one-slot column is one slot plus padding")
+    test.eq(oneSlotColumn.width, 62 + 8, "a one-slot column is one slot plus padding")
     local _, emptyColumn = cooldownCell("forever", snapshot({ professions = {} }))
     test.eq(emptyColumn.slots, 1, "an all-empty column still reserves one slot")
     test.eq(emptyColumn.width >= View.metrics.columnWidths.narrow, true, "the column is never narrower than the minimum")
@@ -656,7 +656,7 @@ return function(test)
     for _, column in ipairs(widest.resource.columns) do
         if column.id == "professionCd" then
             test.eq(column.slots, 3, "the column slot count is the widest row")
-            test.eq(column.width, 3 * 46 + 2 * 6 + 8, "the width follows the widest row")
+            test.eq(column.width, 3 * 62 + 2 * 6 + 8, "the width follows the widest row")
         end
     end
     -- The column is positioned like every other column and the section grows with it.
@@ -719,16 +719,20 @@ return function(test)
     test.eq(storedVisible({ bogus = { ready = true } }), false, "an unknown key does not keep the column")
 
     -- Compact countdown boundaries.
-    test.eq(View.formatCompactCountdown(1000, 1000 + 30), "<1分", "under a minute")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 59), "<1分", "59 seconds is still under a minute")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 60), "1分", "one minute")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 60 + 59), "5分", "minutes are floored")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 3599), "59分", "just under an hour")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 3600), "1时", "one hour")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600 + 3599), "5时", "hours are floored")
-    test.eq(View.formatCompactCountdown(1000, 1000 + DAY - 1), "23时", "just under a day")
-    test.eq(View.formatCompactCountdown(1000, 1000 + DAY), "1天", "one day")
-    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY + 23 * 3600), "3天", "days are floored")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 30), "<1m", "under a minute")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 59), "<1m", "59 seconds is still under a minute")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 60), "1m", "one minute")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 60 + 59), "5m", "minutes are floored")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3599), "59m", "just under an hour")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3600), "1h", "one hour")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600), "5h", "whole hours drop the minutes")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600 + 20 * 60), "5h20m", "under a day shows hours and minutes")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 5 * 3600 + 3599), "5h59m", "minutes under an hour are floored")
+    test.eq(View.formatCompactCountdown(1000, 1000 + DAY - 1), "23h59m", "just under a day")
+    test.eq(View.formatCompactCountdown(1000, 1000 + DAY), "1d", "one exact day drops the hours")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY), "3d", "whole days drop the hours")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY + 23 * 3600), "3d23h", "a day or more shows days and leftover hours")
+    test.eq(View.formatCompactCountdown(1000, 1000 + 3 * DAY + 23 * 3600 + 59 * 60), "3d23h", "minutes are omitted once a day or more remains")
     test.eq(View.formatCompactCountdown(1000, 1000), nil, "a finished cooldown has no countdown")
     test.eq(View.formatCompactCountdown(1000, 500), nil, "a past end has no countdown")
     test.eq(View.formatCompactCountdown(nil, 500), nil, "a missing clock has no countdown")

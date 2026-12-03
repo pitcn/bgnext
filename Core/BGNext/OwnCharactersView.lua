@@ -32,12 +32,13 @@ M.metrics = {
     padding = 8,
     columnWidths = { narrow = 44, normal = 64, wide = 110 },
     -- Profession cooldown list cell: a fixed grid of slots, each a 16px icon,
-    -- a 2px gap and a 28px status area (ready check or compact time).
+    -- a 2px gap and a 44px status area (ready check or compact time such as
+    -- "3d23h" / "23h59m").
     cooldownSlot = {
         padding = 4,
         icon = 16,
         iconGap = 2,
-        status = 28,
+        status = 44,
         spacing = 6,
         maxSlots = 4,
         crowdedVisible = 3,
@@ -164,7 +165,7 @@ function M.headerTextWidth(text)
     return width
 end
 
--- slots * 46 + (slots - 1) * 6 + 8, with slots clamped to 1..4.
+-- slots * 62 + (slots - 1) * 6 + 8, with slots clamped to 1..4.
 function M.cooldownSlotsWidth(slots)
     local slot = M.metrics.cooldownSlot
     slots = math.max(1, math.min(slot.maxSlots, tonumber(slots) or 1))
@@ -391,17 +392,34 @@ function M.formatCountdown(now, resetsAt)
     return L["不足1分钟"]
 end
 
--- Compact remaining time for the cooldown list cell: the largest whole unit
--- only (days, hours, minutes), floored and never rounded up. The exact time is
--- left to the tooltip. Past or missing timestamps yield nil.
+-- Compact remaining time for the cooldown list cell, always in ASCII units so
+-- days and hours (or hours and minutes) can share the same narrow slot on
+-- every locale: 3d23h, 3d, 5h20m, 5h, 20m, <1m. Units are floored and never
+-- rounded up. The exact Chinese (or locale) ready time stays in the tooltip.
+-- Past or missing timestamps yield nil.
 function M.formatCompactCountdown(now, endsAt)
     if type(now) ~= "number" or type(endsAt) ~= "number" then return nil end
     local remaining = endsAt - now
     if remaining <= 0 then return nil end
-    if remaining >= 86400 then return string.format(L["%d天"], math.floor(remaining / 86400)) end
-    if remaining >= 3600 then return string.format(L["%d时"], math.floor(remaining / 3600)) end
-    if remaining >= 60 then return string.format(L["%d分"], math.floor(remaining / 60)) end
-    return L["<1分"]
+    local days = math.floor(remaining / 86400)
+    local hours = math.floor((remaining % 86400) / 3600)
+    local minutes = math.floor((remaining % 3600) / 60)
+    if days > 0 then
+        if hours > 0 then
+            return string.format("%dd%dh", days, hours)
+        end
+        return string.format("%dd", days)
+    end
+    if hours > 0 then
+        if minutes > 0 then
+            return string.format("%dh%dm", hours, minutes)
+        end
+        return string.format("%dh", hours)
+    end
+    if minutes > 0 then
+        return string.format("%dm", minutes)
+    end
+    return "<1m"
 end
 
 -- Spell lookups used only to prove which profession a stored cooldown belongs

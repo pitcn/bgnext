@@ -397,12 +397,12 @@ return function(test)
 
     -- Fixed slot grid: left padding 4, slot 46 (icon 16 + gap 2 + status 28), spacing 6.
     test.eq(UI.cooldownSlot(1).x, 4, "the first slot starts after the left padding")
-    test.eq(UI.cooldownSlot(2).x, 4 + 46 + 6, "slots are spaced on a fixed grid")
-    test.eq(UI.cooldownSlot(4).x, 4 + 3 * (46 + 6), "the fourth slot sits on the same grid")
+    test.eq(UI.cooldownSlot(2).x, 4 + 62 + 6, "slots are spaced on a fixed grid")
+    test.eq(UI.cooldownSlot(4).x, 4 + 3 * (62 + 6), "the fourth slot sits on the same grid")
     test.eq(UI.cooldownSlot(1).iconSize, 16, "the cooldown icon is 16px")
     test.eq(UI.cooldownSlot(1).statusX, 4 + 16 + 2, "the status area follows the icon with a 2px gap")
-    test.eq(UI.cooldownSlot(1).statusWidth, 28, "the status area is 28px wide")
-    test.eq(UI.cooldownSlot(4).x + 46 + 4 <= 4 * 46 + 3 * 6 + 8, true,
+    test.eq(UI.cooldownSlot(1).statusWidth, 44, "the status area fits 23h59m")
+    test.eq(UI.cooldownSlot(4).x + 62 + 4 <= 4 * 62 + 3 * 6 + 8, true,
         "four slots plus padding fit the four-slot column width")
 
     -- Tooltip rows: every owned cooldown, with exact time and remaining time.
@@ -463,6 +463,14 @@ return function(test)
     test.eq(third.texture, 5151, "the spell texture is used when no item icon resolves")
     test.eq(trail[1], "byId:14342", "item APIs are tried before spell APIs")
     test.eq(trail[2], "item:14342", "the legacy item API is tried second")
+    trail = {}
+    local zeroed = UI.resolveCooldownIcon({ key = "mooncloth", title = "月布", spellId = 18560, iconItemId = 14342, iconFileDataId = 132895 }, api({
+        itemIconById = function(id) trail[#trail + 1] = "byId:" .. id; return 0 end,
+        itemIcon = function(id) trail[#trail + 1] = "item:" .. id; return 0 end,
+    }))
+    test.eq(zeroed.texture, 132895, "a recorded file id is used when item APIs return 0 for an uncached item")
+    test.eq(trail[1], "byId:14342", "the modern item API is still tried first")
+    test.eq(trail[2], "item:14342", "the legacy item API is still tried second")
     trail = {}
     local fourth = UI.resolveCooldownIcon(entry, api({ spellTexture = false, cSpellTexture = function(id) return 6161, 99 end }))
     test.eq(fourth.texture, 6161, "C_Spell.GetSpellTexture is used when the global is gone")

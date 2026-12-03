@@ -321,7 +321,7 @@ end
 --------------------------------------------------------------------------
 
 local COOLDOWN_SLOT = M.metrics.cooldownSlot or {
-    padding = 4, icon = 16, iconGap = 2, status = 28, spacing = 6, maxSlots = 4, crowdedVisible = 3,
+    padding = 4, icon = 16, iconGap = 2, status = 44, spacing = 6, maxSlots = 4, crowdedVisible = 3,
 }
 
 -- Position of the Nth slot inside a cooldown cell, relative to the column's
@@ -350,7 +350,9 @@ local function firstCodepoint(text)
 end
 
 local function usableIcon(value)
-    if type(value) == "number" or (type(value) == "string" and value ~= "") then return value end
+    -- 0 is what some clients return when the item is not cached; treat it as a miss.
+    if type(value) == "number" and value > 0 then return value end
+    if type(value) == "string" and value ~= "" then return value end
 end
 
 local function liveIconApi()
@@ -364,11 +366,12 @@ local function liveIconApi()
     }
 end
 
--- Icon for one cooldown, never bundled: the item icon when the entry names one,
--- then the spell texture (the global was removed on newer clients, so the
--- C_Spell form is kept), and finally a placeholder made of the cooldown name's
--- first character. Every call is protected so a missing or failing API only
--- moves on to the next source.
+-- Icon for one cooldown, never bundled: the produced item's icon when the
+-- entry names one, then the pre-recorded Item DB2 file ID (works without the
+-- item being cached), then the spell texture (the global was removed on
+-- newer clients, so the C_Spell form is kept), and finally a placeholder
+-- made of the cooldown name's first character. Every API call is protected
+-- so a missing or failing lookup only moves on to the next source.
 function M.resolveCooldownIcon(entry, api)
     if type(entry) ~= "table" then return { placeholder = "?" } end
     api = type(api) == "table" and api or liveIconApi()
@@ -378,6 +381,7 @@ function M.resolveCooldownIcon(entry, api)
         if ok then return usableIcon(value) end
     end
     local texture = try(api.itemIconById, entry.iconItemId) or try(api.itemIcon, entry.iconItemId)
+        or usableIcon(entry.iconFileDataId)
         or try(api.spellTexture, entry.spellId) or try(api.cSpellTexture, entry.spellId)
     if texture ~= nil then return { texture = texture } end
     return { placeholder = firstCodepoint(L[entry.title or ""]) }
@@ -435,7 +439,7 @@ local function columnWidth(column)
         return slots * (M.metrics.iconSize + M.metrics.iconGap)
     end
     if column.width == "dynamic-cooldowns" then
-        return View and View.cooldownSlotsWidth and View.cooldownSlotsWidth(column.slots) or 54
+        return View and View.cooldownSlotsWidth and View.cooldownSlotsWidth(column.slots) or 70
     end
     return M.metrics.columnWidths[column.width] or M.metrics.columnWidths.normal
 end
@@ -879,7 +883,7 @@ function M.Draw(layout)
         return acquireValueButton(frame, valueButtonIndex)
     end
 
-    -- One profession cooldown cell: fixed slots of 16px icon + 28px status area
+    -- One profession cooldown cell: fixed slots of 16px icon + 44px status area
     -- (green check when ready, compact time and a grey icon while cooling), at
     -- most four slots with "+N" for the rest, or a grey dash when empty. One
     -- transparent button over the whole cell carries the tooltip.
