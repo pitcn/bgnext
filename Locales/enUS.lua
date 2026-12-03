@@ -238,8 +238,12 @@ do -- BGNext 0.8.10 release text
     L["待拍队列确认开拍、以及 Alt+右键按预设价直接开拍，现在也可以和其他拍卖同时进行（Alt+左键手动开拍本来就支持）；同时最多 10 个，达到上限时会提示「同时拍卖已达上限（10个）」。待拍队列仍然一次确认一件。"] = "Queue confirmation and Alt+right-click preset direct start can now run alongside other auctions (Alt+left-click manual start already could). At most 10 auctions can run at once, and a notice is shown when the limit is reached. The queue still confirms one item at a time."
     L["Alt+右键直接开拍被拒绝（如进战斗、达到上限、价格变了）后，窗口恢复成普通拍卖窗口，可以改价后手动点开始。"] = "If an Alt+right-click direct start is refused (for example in combat, at the limit, or after a price change), the window becomes a plain auction window so you can change the price and start it manually."
     L["修复待拍队列确认进行中时，另外用 Alt+左键打开的普通拍卖窗口也会被队列限制的问题。"] = "Fixed a plain auction window opened with Alt+left-click also being restricted by the queue gate while a queue confirmation was in progress."
+    L["角色总览里原来每种专业冷却（月布、转化、筛盐等）各占一列，没学对应专业的角色也可能显示绿勾。现在合并成一列「专业CD」：只显示该角色确实会的专业冷却，用物品图标加绿勾或剩余时间（如 3d23h、5h20m）；没有的不占位置，一个都没有就显示「—」。鼠标悬停可看到名称和准确就绪时间。"] = "The character overview used to give each profession cooldown (Mooncloth, transmutes, Salt Shaker, and so on) its own column, and a character who had not learned that profession could still show a green check. Those columns are now merged into one Profession CD column: it only lists cooldowns that character has actually learned, with the item icon plus a green check or remaining time (such as 3d23h or 5h20m). Cooldowns they do not have take no space, and a dash is shown when they have none. Hover to see the name and the exact time it will be ready."
+    L["角色总览的「武器」列不再显示魔杖、圣契、神像、图腾等；只有猎人才显示远程武器。以前登录过、但更新后还没再登录的猎人角色，需要再登录一次后才会出现远程武器。"] = "The Weapons column in the character overview no longer shows wands, librams, idols, totems, and similar slots. Only hunters show a ranged weapon. Hunters who logged in before this update need to log in once more before the ranged weapon appears."
     ns.updateText_now = {
-        "BGNext 0.8.28",
+        "BGNext 0.8.29",
+        L["角色总览里原来每种专业冷却（月布、转化、筛盐等）各占一列，没学对应专业的角色也可能显示绿勾。现在合并成一列「专业CD」：只显示该角色确实会的专业冷却，用物品图标加绿勾或剩余时间（如 3d23h、5h20m）；没有的不占位置，一个都没有就显示「—」。鼠标悬停可看到名称和准确就绪时间。"],
+        L["角色总览的「武器」列不再显示魔杖、圣契、神像、图腾等；只有猎人才显示远程武器。以前登录过、但更新后还没再登录的猎人角色，需要再登录一次后才会出现远程武器。"],
         L["待拍队列确认开拍、以及 Alt+右键按预设价直接开拍，现在也可以和其他拍卖同时进行（Alt+左键手动开拍本来就支持）；同时最多 10 个，达到上限时会提示「同时拍卖已达上限（10个）」。待拍队列仍然一次确认一件。"],
         L["Alt+右键直接开拍被拒绝（如进战斗、达到上限、价格变了）后，窗口恢复成普通拍卖窗口，可以改价后手动点开始。"],
         L["修复待拍队列确认进行中时，另外用 Alt+左键打开的普通拍卖窗口也会被队列限制的问题。"],
