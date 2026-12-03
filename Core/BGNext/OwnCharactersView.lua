@@ -549,6 +549,9 @@ function M.nearestReset(rows, now)
     return nearest
 end
 
+local RANGED_SLOT = 18
+local HUNTER_CLASS = "HUNTER"
+
 local function equipmentCell(column, snapshot)
     local cell = { columnId = column.id, state = "empty", items = {} }
     local equipment = type(snapshot.equipment) == "table" and snapshot.equipment or nil
@@ -563,9 +566,14 @@ local function equipmentCell(column, snapshot)
         if type(slot) == "number" and (not allowed or allowed[slot]) then slots[#slots + 1] = slot end
     end
     table.sort(slots)
+    -- A column that lists the ranged/relic slot explicitly (the weapons summary)
+    -- shows it for hunters only. Display-only: stored equipment is unchanged,
+    -- and a missing/unknown class token hides it as the safe fallback.
+    local hideRanged = allowed ~= nil and allowed[RANGED_SLOT] == true
+        and snapshot.class ~= HUNTER_CLASS
     for _, slot in ipairs(slots) do
         local item = equipment[slot]
-        if type(item) == "table" then
+        if type(item) == "table" and not (hideRanged and slot == RANGED_SLOT) then
             cell.items[#cell.items + 1] = {
                 slot = slot,
                 itemId = item.itemId,

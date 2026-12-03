@@ -417,6 +417,114 @@ return function(test)
         end
     end
 
+    -- Weapons column: slot 18 (ranged/relic) is shown for HUNTER only. Filtering
+    -- is projection-only; stored equipment and the details column keep slot 18.
+    local function weaponProjection(snapshots, family)
+        return View.project(input({
+            family = family or "titan",
+            catalog = Catalog.forFamily(family or "titan"),
+            snapshots = snapshots,
+            visibility = { resource = { equipmentDetails = true } },
+        }))
+    end
+    local function cellOf(projection, rowIndex, columnId)
+        for _, cell in ipairs(projection.resource.rows[rowIndex].cells) do
+            if cell.columnId == columnId then return cell end
+        end
+    end
+    local function columnOf(projection, columnId)
+        for _, column in ipairs(projection.resource.columns) do
+            if column.id == columnId then return column end
+        end
+    end
+    local function gear(slot18)
+        return {
+            [16] = { itemId = 2016, icon = 1 },
+            [17] = { itemId = 2017, icon = 2 },
+            [18] = slot18,
+        }
+    end
+    local function slotsOf(cell)
+        local out = {}
+        for index, item in ipairs(cell.items) do out[index] = item.slot end
+        return table.concat(out, ",")
+    end
+
+    local weaponTable = weaponProjection({
+        snapshot({ player = "HunterA", class = "HUNTER", equipment = gear({ itemId = 2018, icon = 3 }) }),
+        snapshot({ player = "PaladinA", class = "PALADIN", equipment = gear({ itemId = 2019, icon = 4 }) }),
+        snapshot({ player = "MageA", class = "MAGE", equipment = gear({ itemId = 2020, icon = 5 }) }),
+        snapshot({ player = "WarriorA", class = "WARRIOR", equipment = gear({ itemId = 2021, icon = 6 }) }),
+        (function()
+            -- A Lua table literal cannot override a default field with nil.
+            local row = snapshot({ player = "OldA", equipment = gear({ itemId = 2022, icon = 7 }) })
+            row.class = nil
+            return row
+        end)(),
+        snapshot({ player = "OldB", class = "", equipment = gear({ itemId = 2023, icon = 8 }) }),
+        snapshot({ player = "OldC", class = "NOTACLASS", equipment = gear({ itemId = 2024, icon = 9 }) }),
+    })
+    local function weaponsFor(rowIndex) return cellOf(weaponTable, rowIndex, "weapons") end
+    local function detailsFor(rowIndex) return cellOf(weaponTable, rowIndex, "equipmentDetails") end
+    local seen = {}
+    for index = 1, #weaponTable.resource.rows do
+        local w = weaponsFor(index)
+        seen[#seen + 1] = slotsOf(w)
+    end
+    local threeCount, twoCount = 0, 0
+    for _, text in ipairs(seen) do
+        if text == "16,17,18" then threeCount = threeCount + 1 end
+        if text == "16,17" then twoCount = twoCount + 1 end
+    end
+    test.eq(threeCount, 1, "only the hunter shows slot 18 in the weapons column")
+    test.eq(twoCount, #seen - 1, "paladin/mage/warrior/unknown classes show main/off hand only")
+    for index = 1, #weaponTable.resource.rows do
+        test.eq(slotsOf(detailsFor(index)), "16,17,18", "equipment details keep slot 18 for every class")
+        local w = weaponsFor(index)
+        for position, item in ipairs(w.items) do
+            test.eq(type(item.slot), "number", "weapon icon " .. position .. " is contiguous (no gap entries)")
+        end
+    end
+    test.eq(columnOf(weaponTable, "weapons").slots, 3, "mixed table sizes weapons to the widest row")
+
+    -- Hunter with an empty slot 18 leaves no hole; no hunter => width 2.
+    local hunterEmpty = weaponProjection({ snapshot({ class = "HUNTER", equipment = gear(nil) }) })
+    test.eq(slotsOf(cellOf(hunterEmpty, 1, "weapons")), "16,17", "empty hunter ranged slot leaves no icon")
+    local noHunter = weaponProjection({
+        snapshot({ player = "PaladinA", class = "PALADIN", equipment = gear({ itemId = 2019, icon = 4 }) }),
+        snapshot({ player = "MageA", class = "MAGE", equipment = gear({ itemId = 2020, icon = 5 }) }),
+    })
+    test.eq(columnOf(noHunter, "weapons").slots, 2, "no hunter visible: weapons width is two icons")
+    local nonHunterBow = weaponProjection({
+        snapshot({ class = "WARRIOR", equipment = gear({ itemId = 2030, icon = 10 }) }),
+    })
+    test.eq(slotsOf(cellOf(nonHunterBow, 1, "weapons")), "16,17", "non-hunter thrown/bow/gun is hidden")
+
+    -- Same rule on every family that declares a weapons column.
+    for _, family in ipairs({ "forever", "vanilla", "tbc", "titan", "mop", "retail", "wrath", "cata" }) do
+        local catalog = Catalog.forFamily(family)
+        local declared = false
+        for _, column in ipairs(catalog.resourceColumns or {}) do
+            if column.id == "weapons" then declared = true end
+        end
+        if declared then
+            local projection = View.project(input({
+                family = family, catalog = catalog,
+                visibility = { resource = { weapons = true } },
+                snapshots = {
+                    snapshot({ player = "HunterA", class = "HUNTER", equipment = gear({ itemId = 2018, icon = 3 }) }),
+                    snapshot({ player = "PaladinA", class = "PALADIN", equipment = gear({ itemId = 2019, icon = 4 }) }),
+                },
+            }))
+            local cellA, cellB = cellOf(projection, 1, "weapons"), cellOf(projection, 2, "weapons")
+            if cellA and cellB then
+                local joined = slotsOf(cellA) .. "|" .. slotsOf(cellB)
+                test.eq(joined == "16,17,18|16,17" or joined == "16,17|16,17,18", true,
+                    family .. " weapons column hides slot 18 for non-hunters only")
+            end
+        end
+    end
+
     -- Item identity reaches the renderer, and content-derived widths prevent
     -- item strips and adjacent large numeric values from colliding.
     local measured = View.project(input({
