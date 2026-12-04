@@ -283,6 +283,11 @@ do
                 { 3, 3, 3, 4, 5, 5, 7, 4, 4, 4, 4, 4, 5, 18, 5, }, 6)
             AddDB("ULDtitan", mainFrameWidth2, 920, 4, 16, { 0, 7, 13, 15 }, nil, nil,
                 { 5, 4, 5, 5, 6, 4, 5, 5, 6, 5, 6, 6, 6, 6, 56, 4, }, 35, 5)
+            -- P7: same table shapes as the anniversary TBC Karazhan / Gruul tables.
+            AddDB("KZtitan", mainFrameWidth, 830, 3, 13, { 0, 6, 12 }, nil, nil,
+                { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 12, 10, }, 6)
+            AddDB("GLtitan", mainFrameWidth, 830, 2, 5, { 0, 4, }, nil, nil,
+                { 8, 8, 8, 7, 18 })
         end
         if BG.IsCTM then
             AddDB("BOT", mainFrameWidth2, 830, 4, 15, { 0, 5, 10, 14 }, { "N", "H" }, nil,
@@ -527,6 +532,15 @@ do
             end
 
             AddDB("ULDtitan", 603, "P6", 25)
+
+            -- P7: Karazhan is a 25-player raid on Titan (the Map row still says
+            -- 10). Magtheridon's Lair shares the Gruul table as its third slot;
+            -- the Gruul map itself only owns slots 1-2.
+            AddDB("KZtitan", 532, "P7", 25, nil, { "KZtitan", "GLtitan" })
+            AddDB("GLtitan", 565, "P7", 25, nil, { "KZtitan", "GLtitan" }, { 1, 2 })
+            BG.FBIDtable[544] = "GLtitan" -- 玛瑟里顿的巢穴
+            BG.bossPositionStartEnd[544] = { 3, 3 }
+            BG.FBfromBossPosition["GLtitan"][3] = { name = "ML", localName = GetRealZoneText(544) }
         end
         if BG.IsCTM then
             BG.FB1 = "DS"

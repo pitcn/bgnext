@@ -528,6 +528,34 @@ do
     local FB = "ULDtitan"
     Addother(boss)
     AddDB(FB, boss)
+
+    -- P7: the same BGLite display names and colors as the TBC tables. Only
+    -- Titan declares these keys.
+    if BG.IsTitan then
+        local boss = {
+            { name = L["猎手阿图门"], color = "32CD32" },
+            { name = L["莫罗斯"], color = "87CEFA" },
+            { name = L["贞节圣女"], color = "FFFF00" },
+            { name = L["歌剧院"], color = "9932CC" },
+            { name = L["馆长"], color = "00BFFF" },
+            { name = L["邪蹄"], color = "CC6600" },
+            { name = L["埃兰之影"], color = "FF7F50" },
+            { name = L["虚空幽龙"], color = "D3D3D3" },
+            { name = L["国际象棋"], color = "7B68EE" },
+            { name = L["玛克扎尔王子"], color = "FF3300" },
+            { name = L["夜之魇"], color = "FF3300" },
+        }
+        Addother(boss)
+        AddDB("KZtitan", boss)
+
+        local boss = {
+            { name = L["莫加尔大王"], color = "CC6600" },
+            { name = L["屠龙者格鲁尔"], color = "CC6600" },
+            { name = L["玛瑟里顿"], color = "32CD32" },
+        }
+        Addother(boss)
+        AddDB("GLtitan", boss)
+    end
 end
 
 -- CTM
