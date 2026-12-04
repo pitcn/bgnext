@@ -2,16 +2,17 @@
 -- own-character lockout columns.
 --
 -- Facts used here come from the Titan client's own DB2 rows (map IDs 532, 565,
--- 544; DungeonEncounter IDs 652-662, 649-650, 651). The official notice calls
--- Karazhan a 25-player raid although the Map row still says 10, so the ledger
--- uses 25 and the own-character columns deliberately carry NO maxPlayers
--- filter: the lockout size the server reports is unconfirmed, and a wrong
--- filter would leave the column empty forever. Both points are still pending
--- in-game acceptance.
+-- 544; DungeonEncounter IDs 652-662, 649-650, 651). Pit confirmed on
+-- 2026-12-04 that Karazhan is a 25-player raid, so the ledger uses 25. The
+-- own-character columns still carry NO maxPlayers filter: the lockout size
+-- the server actually reports is unconfirmed (the Map row still says 10), and
+-- a wrong filter would leave the column empty forever. That last point is
+-- still pending in-game acceptance.
 --
--- No Titan drop table exists in client data or in an authorized source, so the
--- new catalogs are deliberately empty. The anniversary TBC drops must never be
--- loaded on Titan.
+-- Basic drops follow the anniversary TBC boss assignment, keeping only IDs
+-- that exist in the Titan client (Pit: basic drops will not change).
+-- Legendary upgrade items are not assigned to any boss. The anniversary TBC
+-- loot file must never be loaded on Titan.
 return function(test)
     local function read(path)
         local f = assert(io.open(path, "rb")); local s = f:read("*a"); f:close(); return s
@@ -212,61 +213,142 @@ return function(test)
     test.eq(tbcIds.GL[3][1], 651, "TBC mapping is unchanged")
 
     ----------------------------------------------------------------------
-    -- Loot: Titan catalogs are empty, TBC drops never load on Titan
+    -- Loot: Titan basic drops follow TBC assignment; TBC file never loads
     ----------------------------------------------------------------------
     local function freshLoot(fbs)
-        local loot = {}
+        local loot = { zaXiangItems = {} }
         for _, fb in ipairs(fbs) do loot[fb] = { N = { Quest = {} }, ExchangeItems = {} } end
         return loot
+    end
+    local function attachLootHelpers(b)
+        -- Same helpers as Core/DB/Init.lua, so set/exchange lists are real.
+        function b.InsertExLoot(FB, tbl)
+            for exItem, loot in pairs(tbl) do
+                b.Loot[FB].ExchangeItems[exItem] = b.Loot[FB].ExchangeItems[exItem] or {}
+                for _, itemID in pairs(loot.items) do
+                    table.insert(b.Loot[FB].ExchangeItems[exItem], itemID)
+                    for _, bossInfo in pairs(loot.boss) do
+                        local boss, hard = bossInfo:match("([^-]+)-(.+)")
+                        b.Loot[FB][hard]["boss" .. boss .. "other"] =
+                            b.Loot[FB][hard]["boss" .. boss .. "other"] or {}
+                        table.insert(b.Loot[FB][hard]["boss" .. boss .. "other"], itemID)
+                    end
+                end
+            end
+        end
+        function b.InsertSetLoot(FB, tbl)
+            for boss, loot in pairs(tbl) do
+                for hard, _loot in pairs(loot) do
+                    b.Loot[FB][hard]["boss" .. boss .. "other"] =
+                        b.Loot[FB][hard]["boss" .. boss .. "other"] or {}
+                    for exItemID, items in pairs(_loot) do
+                        b.Loot[FB].ExchangeItems[exItemID] = items
+                        for _, itemID in pairs(items) do
+                            table.insert(b.Loot[FB][hard]["boss" .. boss .. "other"], itemID)
+                        end
+                    end
+                end
+            end
+        end
+        b.STC_y1 = function(text) return text end
     end
     local function loadLoot(path, flags, fbs)
         local e, b = newEnv(flags)
         b.Loot = freshLoot(fbs)
         b.Loot.encounterID = {}
-        -- Helpers the real TBC loot file calls; their output is not under test.
-        b.InsertExLoot = function() end
-        b.InsertSetLoot = function() end
-        b.STC_y1 = function(text) return text end
+        attachLootHelpers(b)
         local fn = assert(loadfile(path))
-        setfenv(fn, setmetatable({ BG = b, QUESTS_LABEL = "Quests" }, { __index = _G }))
+        setfenv(fn, setmetatable({ BG = b, QUESTS_LABEL = "Quests", tinsert = table.insert }, { __index = _G }))
         fn("BGNext", { L = e.L, LibBG = {} })
         return b.Loot
+    end
+    local function has(list, id)
+        if type(list) ~= "table" then return false end
+        for _, v in ipairs(list) do if v == id then return true end end
+        return false
     end
     local titanLoot = loadLoot("Core/DB/DB_Loot_TBC.lua", { IsWLK = true, IsTitan = true },
         { "KZtitan", "GLtitan" })
     for b = 1, 12 do test.eq(titanLoot.KZtitan.N["boss" .. b], nil, "TBC drops are not loaded on Titan") end
-    local p7 = loadLoot("Core/DB/DB_Loot_Titan_P7.lua", { IsWLK = true, IsTitan = true },
-        { "KZtitan", "GLtitan" })
-    for b = 1, 12 do
-        test.eq(type(p7.KZtitan.N["boss" .. b]), "table", "Karazhan slot " .. b .. " is an explicit empty list")
-        test.eq(#p7.KZtitan.N["boss" .. b], 0, "no invented Karazhan drops")
-    end
-    for b = 1, 4 do
-        test.eq(type(p7.GLtitan.N["boss" .. b]), "table", "Gruul slot " .. b .. " is an explicit empty list")
-        test.eq(#p7.GLtitan.N["boss" .. b], 0, "no invented Gruul drops")
-    end
-    test.eq(next(p7.KZtitan.ExchangeItems), nil, "no exchange items")
-    local other = loadLoot("Core/DB/DB_Loot_Titan_P7.lua", { IsTBC = true }, { "KZtitan" })
-    test.eq(other.KZtitan.N.boss1, nil, "other families do not load the Titan P7 file")
     local tbcLoot = loadLoot("Core/DB/DB_Loot_TBC.lua", { IsTBC = true }, { "KZ", "GL", "SSC", "BT" })
     test.eq(#tbcLoot.KZ.N.boss1 > 0, true, "TBC keeps its Karazhan drops")
     test.eq(#tbcLoot.GL.N.boss1 > 0, true, "TBC keeps its Gruul drops")
+    local p7 = loadLoot("Core/DB/DB_Loot_Titan_P7.lua", { IsWLK = true, IsTitan = true },
+        { "KZtitan", "GLtitan" })
+    local legendary = { 270908, 270907, 270906, 270902, 270904, 270903, 270905 }
+    local function sameBasic(a, b, skip)
+        skip = skip or {}
+        local na, nb = 0, 0
+        for _, id in ipairs(a or {}) do if not skip[id] then na = na + 1 end end
+        for _, id in ipairs(b or {}) do if not skip[id] then nb = nb + 1 end end
+        if na ~= nb then return false end
+        local seen = {}
+        for _, id in ipairs(a or {}) do
+            if not skip[id] then seen[id] = (seen[id] or 0) + 1 end
+        end
+        for _, id in ipairs(b or {}) do
+            if not skip[id] then
+                if not seen[id] or seen[id] < 1 then return false end
+                seen[id] = seen[id] - 1
+            end
+        end
+        return true
+    end
+    local skipLeg = {}
+    for _, id in ipairs(legendary) do skipLeg[id] = true end
+    for b = 1, 11 do
+        test.eq(sameBasic(p7.KZtitan.N["boss" .. b], tbcLoot.KZ.N["boss" .. b]), true,
+            "Karazhan boss " .. b .. " matches anniversary assignment")
+    end
+    test.eq(sameBasic(p7.KZtitan.N.boss12, tbcLoot.KZ.N.boss12, skipLeg), true,
+        "Karazhan misc keeps anniversary items")
+    for b = 1, 3 do
+        test.eq(sameBasic(p7.GLtitan.N["boss" .. b], tbcLoot.GL.N["boss" .. b]), true,
+            "Gruul-table boss " .. b .. " matches anniversary assignment")
+    end
+    test.eq(sameBasic(p7.GLtitan.N.boss4, tbcLoot.GL.N.boss4, skipLeg), true,
+        "Gruul misc keeps anniversary items")
+    -- Renamed Titan items stay in their anniversary slots (client supplies the new name).
+    test.eq(has(p7.KZtitan.N.boss3, 28515), true, "renamed Maiden bracer stays on boss 3")
+    test.eq(has(p7.KZtitan.N.boss10, 28765), true, "renamed Prince cloak stays on boss 10")
+    test.eq(has(p7.KZtitan.N.boss12, 21903), true, "renamed pattern stays in Karazhan misc")
+    test.eq(has(p7.KZtitan.N.boss12, 21904), true, "renamed pattern 2 stays in Karazhan misc")
+    test.eq(has(p7.GLtitan.N.boss3, 32385), true, "Magtheridon token stays on boss 3")
+    for _, id in ipairs(legendary) do
+        test.eq(p7.zaXiangItems[id], true, "upgrade " .. id .. " is flagged as misc-on-loot")
+        test.eq(has(p7.KZtitan.N.boss12, id), true, "upgrade " .. id .. " is on Karazhan misc")
+        test.eq(has(p7.GLtitan.N.boss4, id), true, "upgrade " .. id .. " is on Gruul misc")
+        for b = 1, 11 do
+            test.eq(has(p7.KZtitan.N["boss" .. b], id), false, "upgrade " .. id .. " is not on Karazhan boss " .. b)
+        end
+        for b = 1, 3 do
+            test.eq(has(p7.GLtitan.N["boss" .. b], id), false, "upgrade " .. id .. " is not on Gruul-table boss " .. b)
+        end
+    end
+    test.eq(has(p7.GLtitan.ExchangeItems[32385] or {}, 28792), true, "Magtheridon token still exchanges")
+    test.eq(has(p7.KZtitan.N.boss5other, 29065), true, "Curator set pieces land in other")
+    test.eq(has(p7.GLtitan.N.boss1other, 29037), true, "Maulgar set pieces land in other")
+    local other = loadLoot("Core/DB/DB_Loot_Titan_P7.lua", { IsTBC = true }, { "KZtitan" })
+    test.eq(other.KZtitan.N.boss1, nil, "other families do not load the Titan P7 file")
 
     local xml = read("Core/DB/DB.xml")
     local p6 = assert(xml:find("DB_Loot_Titan_P6.lua", 1, true))
     local p7at = assert(xml:find("DB_Loot_Titan_P7.lua", 1, true), "P7 file is loaded")
     test.eq(p7at > p6, true, "P7 loads after the earlier Titan data")
 
-    -- Empty catalogs are accepted by the real wishlist/price modules.
+    -- Filled catalogs are accepted by the real wishlist/price modules.
     local Wishlist = dofile("Core/BGNext/Wishlist.lua")
     local Price = dofile("Core/BGNext/AuctionPriceCatalog.lua")
     local bosses = {}
     for b = 1, 11 do bosses[b] = { id = "boss" .. b, name = "b" .. b } end
     local prices = Price.build({ raidId = "KZtitan", difficulties = { "N" },
         bosses = bosses, loot = p7.KZtitan })
-    test.eq(next(prices.byItem), nil, "price catalog is empty without drops")
+    test.eq(prices.byItem[28477] ~= nil, true, "price catalog includes an Attumen item")
+    test.eq(prices.byItem[270905] ~= nil, true, "upgrade materials appear in the catalog only via the misc row")
+    test.eq(Wishlist.resolveDrop(28477, { "N" }, p7.KZtitan, 12,
+        function(a, c) return a == c end, 1, 1) ~= nil, true, "wishlist resolves an Attumen drop")
     test.eq(Wishlist.resolveDrop(12345, { "N" }, p7.KZtitan, 12,
-        function(a, c) return a == c end, 1, 1), nil, "wishlist finds nothing, without an error")
+        function(a, c) return a == c end, 1, 1), nil, "wishlist still returns nothing for an unknown id")
 
     ----------------------------------------------------------------------
     -- Bill clearing: Titan P7 uses the 25-player split

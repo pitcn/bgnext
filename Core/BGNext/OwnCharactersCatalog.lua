@@ -227,9 +227,10 @@ local CATALOG = {
     titan = {
         status = "tested-in-game",
         raidColumns = {
-            -- P7. No maxPlayers filter: the Map row says 10 for Karazhan while the
-            -- official notice says 25, and the lockout size the server reports is
-            -- unconfirmed. A wrong filter would leave the column empty forever.
+            -- P7. Pit confirmed 2026-12-04 that Karazhan is 25-player. Still no
+            -- maxPlayers filter: the Map row says 10 and the lockout size the
+            -- server reports is unconfirmed. A wrong filter would leave the
+            -- column empty forever.
             raid("KZtitan", 532, "卡拉赞", "卡拉赞", nil, { 532 }, true, "00BFFF"),
             raid("GLtitan", 565, "格鲁尔", "格鲁尔的巢穴", nil, { 565 }, true, "00BFFF"),
             raid("MLtitan", 544, "玛胖", "玛瑟里顿的巢穴", nil, { 544 }, true, "00BFFF"),

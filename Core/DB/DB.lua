@@ -533,9 +533,9 @@ do
 
             AddDB("ULDtitan", 603, "P6", 25)
 
-            -- P7: Karazhan is a 25-player raid on Titan (the Map row still says
-            -- 10). Magtheridon's Lair shares the Gruul table as its third slot;
-            -- the Gruul map itself only owns slots 1-2.
+            -- P7: Pit confirmed 2026-12-04 that Karazhan is a 25-player raid
+            -- (the Map row still says 10). Magtheridon's Lair shares the Gruul
+            -- table as its third slot; the Gruul map itself only owns slots 1-2.
             AddDB("KZtitan", 532, "P7", 25, nil, { "KZtitan", "GLtitan" })
             AddDB("GLtitan", 565, "P7", 25, nil, { "KZtitan", "GLtitan" }, { 1, 2 })
             BG.FBIDtable[544] = "GLtitan" -- 玛瑟里顿的巢穴
