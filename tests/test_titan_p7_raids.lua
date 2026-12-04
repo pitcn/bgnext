@@ -382,4 +382,22 @@ return function(test)
     states = read({ { lock(603, 25, 14, 7) } })
     test.eq(states.ULDtitan.progress, 7, "P6 reading is unchanged")
     test.eq(states.KZtitan, nil, "other raids do not fill the new columns")
+
+    -- The existing snapshot model keeps the new keys with the existing fields only.
+    local Model = dofile("Core/BGNext/OwnCharacters.lua")
+    local root = {}
+    Model.upsert(root, "titan", {
+        player = "Fixture", realmId = 1, level = 80,
+        raidStates = {
+            KZtitan = { total = 11, progress = 4, resetsAt = 20000, extra = "dropped" },
+            MLtitan = { completed = true, resetsAt = 20000 },
+        },
+    })
+    local saved = Model.get(root, "titan", 1, "Fixture")
+    test.eq(saved.raidStates.KZtitan.progress, 4, "Karazhan progress is stored")
+    test.eq(saved.raidStates.KZtitan.extra, nil, "only the existing raid-state fields are stored")
+    test.eq(saved.raidStates.MLtitan.completed, true, "Magtheridon completion is stored")
+    Model.expireRaidStates(root, 20000)
+    saved = Model.get(root, "titan", 1, "Fixture")
+    test.eq(saved.raidStates.KZtitan, nil, "an expired lockout is dropped as before")
 end
