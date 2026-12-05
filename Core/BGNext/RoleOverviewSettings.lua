@@ -184,7 +184,28 @@ end
 -- Returns a predicate saying whether this client can actually read a column.
 -- Both the settings page and the projection use it, so a field with no
 -- verified reader is neither offered as a checkbox nor rendered with a guess.
-function M.availableColumns(family, catalog, api)
+--
+-- `snapshots` (optional) are this client's stored character snapshots. A
+-- profession cooldown list stays offered while any stored snapshot already
+-- holds one of its cooldowns, exactly as the overview keeps showing it, so the
+-- checkbox does not depend on which character happens to be logged in.
+local function hasStoredCooldown(column, snapshots)
+    local source = type(column.source) == "table" and column.source or nil
+    if not source or source.kind ~= "profession-cooldown-list" or type(source.entries) ~= "table" then
+        return false
+    end
+    for _, snapshot in pairs(type(snapshots) == "table" and snapshots or {}) do
+        local map = type(snapshot) == "table" and snapshot.professionCooldowns or nil
+        if type(map) == "table" then
+            for _, entry in ipairs(source.entries) do
+                if type(entry) == "table" and type(map[entry.key]) == "table" then return true end
+            end
+        end
+    end
+    return false
+end
+
+function M.availableColumns(family, catalog, api, snapshots)
     local adapters = BG.BGNext.OwnCharactersAdapters
     api = api or _G
 
@@ -202,6 +223,7 @@ function M.availableColumns(family, catalog, api)
         local column = index[section] and index[section][columnId] or nil
         if not column then return false end
 
+        if hasStoredCooldown(column, snapshots) then return true end
         return adapters ~= nil and adapters.canReadColumn(family, api, column) == true
     end
 end
@@ -323,7 +345,8 @@ function M.BuildPanel(parent)
 
         local root = BG.BGNext.DB
         local Model = BG.BGNext.OwnCharacters
-        local isAvailable = M.availableColumns(family, catalog)
+        local isAvailable = M.availableColumns(family, catalog, nil,
+            Model and type(Model.list) == "function" and Model.list(root, family) or nil)
         local y = -10
 
         local function refresh()

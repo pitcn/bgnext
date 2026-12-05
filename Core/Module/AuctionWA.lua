@@ -102,6 +102,15 @@ BG.Init(function()
   wa.HIDEFRAME_TIME = 1
   -- 结束后结果停留的有界可读时间；之后按 UpdateFrame 淡出并释放，不永久保留卡片。
   wa.END_DISPLAY_TIME = 15
+  -- 玩家可在设置里选择的固定档位（秒）；其他任何值都回到 END_DISPLAY_TIME。
+  wa.END_DISPLAY_CHOICES = { 5, 10, 15 }
+  function wa.GetEndDisplayTime()
+   local value = BiaoGe and BiaoGe.options and BiaoGe.options.auctionEndDisplayTime
+   for _, choice in ipairs(wa.END_DISPLAY_CHOICES) do
+    if value == choice then return choice end
+   end
+   return wa.END_DISPLAY_TIME
+  end
   wa.edgeSize = 2.5
   wa.backdropColor = { 0, 0, 0, .6 }
   wa.backdropBorderColor = { 1, 1, 0, 1 }
@@ -357,6 +366,7 @@ BG.Init(function()
     bidFrame.currentMoneyText:SetText(L["|cffFFD100当前价格：|r"] .. wa.FormatNumber(bidFrame.money))
    end
    bidFrame.currentMoneyText:SetJustifyH("LEFT")
+   if bidFrame.IsEnd then wa.ApplyEndText(bidFrame) end
   end
   function wa.collapseFrame(bidFrame)
    if not bidFrame.hide:IsEnabled() then return end
@@ -390,6 +400,7 @@ BG.Init(function()
     bidFrame.currentMoneyText:SetText(wa.FormatNumber(bidFrame.money))
    end
    bidFrame.currentMoneyText:SetJustifyH("RIGHT")
+   if bidFrame.IsEnd then wa.ApplyEndText(bidFrame) end
   end
   function wa.Hide_OnClick(self, button)
    local bidFrame = self.owner
@@ -929,6 +940,9 @@ BG.Init(function()
    end
   end
   function wa.UpdateFrame(bidFrame)
+   -- 只淡出一次：点击关闭与到期计时器同时存在时，后到者直接忽略。
+   if bidFrame.isClosing then return end
+   bidFrame.isClosing = true
    local alpha = 1
    bidFrame:SetScript("OnUpdate", function(self, elapsed)
     alpha = alpha - elapsed
@@ -936,7 +950,10 @@ BG.Init(function()
      bidFrame:SetAlpha(alpha)
     else
      bidFrame:SetScript("OnUpdate", nil)
-     BGA.Frames[bidFrame.num] = nil
+     -- 位置可能已被后来的新拍卖占用，只释放仍属于本卡片的槽位。
+     if BGA.Frames[bidFrame.num] == bidFrame then
+      BGA.Frames[bidFrame.num] = nil
+     end
      bidFrame:Hide()
      BGA.AuctionMainFrame:StopMovingOrSizing()
      if BG and BG.options and BiaoGe.options.autoAuctionUp == 1 then
@@ -1224,42 +1241,72 @@ BG.Init(function()
   end
   bidFrame.myMoneyEdit:Hide()
   bidFrame.cancelButton:Hide()
-  bidFrame.hide:Disable()
+  -- 结束后折叠/展开仍可用（自动出价期间被禁用的状态也在此解除）。
+  bidFrame.hide:Enable()
   wa.UpdateButtonState(bidFrame)
   return bidFrame.endText
  end
  function wa.EndAuction(bidFrame, kind)
   if bidFrame.IsEnd then return end
-  local wasSmallWindow = bidFrame.IsSmallWindow
   -- 结束立即解除倒计时，成交/流拍/取消三路一致；自然到期重复解除安全。
   bidFrame.bar:SetScript("OnUpdate", nil)
   if kind == "cancel" then
    wa.SetEndState(bidFrame, L["拍卖取消"], 1, 0, 0)
-   bidFrame.currentMoneyText:SetText(L["|cffFF0000拍卖取消"])
+   bidFrame.endKind = "cancel"
    bidFrame.topMoneyText:SetText("")
   elseif kind == "flow" then
    wa.SetEndState(bidFrame, L["流拍"], 1, 0, 0)
-   bidFrame.currentMoneyText:SetText(L["|cffFF0000流拍：|r"] .. wa.FormatNumber(bidFrame.money))
+   bidFrame.endKind = "flow"
    bidFrame.topMoneyText:SetText("")
   else
    wa.SetEndState(bidFrame, L["拍卖成功"], 0, 1, 0)
-   local winnerText
+   bidFrame.endKind = "success"
    if wa.IsMe(bidFrame) then
-    winnerText = "|cff" .. wa.GREEN1 .. L[">> 你 <<"]
-    else
-    winnerText = bidFrame.colorplayer
+    bidFrame.endWinnerText = "|cff" .. wa.GREEN1 .. L[">> 你 <<"]
+   else
+    bidFrame.endWinnerText = bidFrame.colorplayer
    end
-   bidFrame.topMoneyText:SetText(L["|cff00FF00买家：|r"] .. winnerText)
-   if wasSmallWindow then
-    -- 尊重玩家主动折叠的状态；在单行摘要里仍保留成交人和金额。
-    bidFrame.currentMoneyText:SetText(winnerText .. "|r · " .. wa.FormatNumber(bidFrame.money))
+   bidFrame.topMoneyText:SetText(L["|cff00FF00买家：|r"] .. bidFrame.endWinnerText)
+  end
+  -- 尊重玩家主动折叠的状态；折叠时单行摘要里仍保留成交人和金额。
+  wa.ApplyEndText(bidFrame)
+  After(wa.GetEndDisplayTime(), function()
+   -- 点击关闭后计时器仍会触发，此时不得再次淡出。
+   if bidFrame.isClosing then return end
+   wa.UpdateFrame(bidFrame)
+  end)
+ end
+ -- 结果摘要随折叠/展开状态重绘，折叠后再展开也不会丢失成交/流拍信息。
+ function wa.ApplyEndText(bidFrame)
+  local kind = bidFrame.endKind
+  if kind == "cancel" then
+   bidFrame.currentMoneyText:SetText(L["|cffFF0000拍卖取消"])
+  elseif kind == "flow" then
+   bidFrame.currentMoneyText:SetText(L["|cffFF0000流拍：|r"] .. wa.FormatNumber(bidFrame.money))
+  elseif kind == "success" then
+   if bidFrame.IsSmallWindow then
+    bidFrame.currentMoneyText:SetText(bidFrame.endWinnerText .. "|r · " .. wa.FormatNumber(bidFrame.money))
    else
     bidFrame.currentMoneyText:SetText(L["|cff00FF00成交价：|r"] .. wa.FormatNumber(bidFrame.money))
    end
   end
-  After(wa.END_DISPLAY_TIME, function()
-   wa.UpdateFrame(bidFrame)
-  end)
+ end
+ -- 结束后的卡片：点击（不是拖动）即可关闭。按下时记录位置，抬起时位置不变才算点击。
+ function wa.CardPressed(bidFrame)
+  local mainFrame = BGA.AuctionMainFrame
+  bidFrame.pressed = true
+  bidFrame.pressLeft = mainFrame:GetLeft()
+  bidFrame.pressTop = mainFrame:GetTop()
+ end
+ function wa.CardReleased(bidFrame)
+  if not bidFrame.pressed then return false end
+  bidFrame.pressed = nil
+  if not bidFrame.IsEnd or bidFrame.isClosing then return false end
+  if (IsShiftKeyDown and IsShiftKeyDown()) or (IsControlKeyDown and IsControlKeyDown()) then return false end
+  local mainFrame = BGA.AuctionMainFrame
+  if mainFrame:GetLeft() ~= bidFrame.pressLeft or mainFrame:GetTop() ~= bidFrame.pressTop then return false end
+  wa.UpdateFrame(bidFrame)
+  return true
  end
  local function updateEndState(bidFrame)
   if bidFrame.IsEnd then return end
