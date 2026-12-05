@@ -2126,7 +2126,57 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
             end)
         end
 
-        h = h + 50
+        -- 拍卖结束后结果卡片的停留时间（固定档位，默认 15 秒）
+        -- The scale slider's Low/High labels and value edit sit below the bar
+        -- (see O.CreateSlider). A +50 step left this title overlapping 0.5 / 0.9 / 1.5.
+        -- +80 clears that row on every flavor (this block has no client branch).
+        -- The title is a wrapping FontString so the longer enUS wording stays on
+        -- this row instead of running into the slider or the controls beside it.
+        do
+            h = h + 80
+            local name = "auctionEndDisplayTime"
+            local choices = BGA.aura_env.END_DISPLAY_CHOICES
+            local function current()
+                for _, choice in ipairs(choices) do
+                    if BiaoGe.options[name] == choice then return choice end
+                end
+                return BGA.aura_env.END_DISPLAY_TIME
+            end
+            local function label(seconds) return format(L["%d秒"], seconds) end
+
+            local title = autoAuction:CreateFontString()
+            title:SetPoint("TOPLEFT", autoAuction, 15, height - h)
+            title:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
+            title:SetTextColor(1, 1, 1)
+            title:SetJustifyH("LEFT")
+            title:SetWidth(520)
+            title:SetWordWrap(true)
+            title:SetText(L["拍卖结果停留时间（点击结果卡片可立即关闭）"])
+
+            local dropDown = LibBG:Create_UIDropDownMenu(nil, autoAuction)
+            dropDown:SetPoint("TOPLEFT", title, "BOTTOMLEFT", -5, -4)
+            LibBG:UIDropDownMenu_SetWidth(dropDown, 120)
+            LibBG:UIDropDownMenu_SetText(dropDown, label(current()))
+            LibBG:UIDropDownMenu_SetAnchor(dropDown, 0, 0, "TOP", dropDown, "BOTTOM")
+            BG.dropDownToggle(dropDown)
+            BG.options["button" .. name] = dropDown
+
+            LibBG:UIDropDownMenu_Initialize(dropDown, function(self, level)
+                local info = LibBG:UIDropDownMenu_CreateInfo()
+                for _, seconds in ipairs(choices) do
+                    info.text = label(seconds)
+                    info.func = function()
+                        BiaoGe.options[name] = seconds
+                        LibBG:UIDropDownMenu_SetText(dropDown, label(seconds))
+                    end
+                    info.checked = current() == seconds
+                    LibBG:UIDropDownMenu_AddButton(info)
+                end
+            end)
+        end
+
+        -- Wrapped English title (up to two lines) + dropdown (~32px) + padding.
+        h = h + 80
 
         O.CreateLine(autoAuction, height - h)
         h = h + 20

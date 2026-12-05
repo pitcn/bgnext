@@ -208,7 +208,7 @@ return function(test)
         test.eq(f1.currentMoneyText.text:find("买家乙", 1, true) ~= nil, true, "winner is visible in the compact result")
         test.eq(f1.myMoneyEdit.shown, false, "the bid edit box stays hidden")
         test.eq(f1.cancelButton.shown, false, "the cancel button stays hidden")
-        test.eq(f1.hide:IsEnabled(), false, "the collapse/expand button is disabled")
+        test.eq(f1.hide:IsEnabled(), true, "the collapse/expand button stays usable after the end")
         test.eq(f1.autoTextButton.shown, false, "the auto-bid toggle is not re-shown")
         test.eq(f1Timer.cancelled, true, "the auto-bid ticker is cancelled at end")
         test.eq(f1.autoTimer, nil, "the auto-bid ticker handle is cleared")
@@ -224,7 +224,7 @@ return function(test)
         test.eq(f2.currentMoneyText.text:find("成交价", 1, true) ~= nil, true, "expanded price label")
         test.eq(f2.topMoneyText.text:find("买家丙", 1, true) ~= nil, true, "expanded winner name")
         test.eq(f2.autoTextButton.shown, false, "expanded card hides the auto-bid toggle too")
-        test.eq(f2.hide:IsEnabled(), false, "expanded card disable button is disabled")
+        test.eq(f2.hide:IsEnabled(), true, "expanded card collapse button stays usable after the end")
 
         -- (3) The player winning is labelled "you", not a fabricated name.
         local f3 = newBidFrame(3, "玩家甲", true)
@@ -247,7 +247,7 @@ return function(test)
         test.eq(f5.IsEnd, true, "cancel marks the card ended")
         test.eq(f5.currentMoneyText.text:find("拍卖取消", 1, true) ~= nil, true, "cancel shows the cancelled status")
         test.eq(f5.topMoneyText.text, "", "cancel clears any stale bidder")
-        test.eq(f5.hide:IsEnabled(), false, "cancel disables the toggle button")
+        test.eq(f5.hide:IsEnabled(), true, "a cancelled card can still be collapsed")
 
         -- (6) A long winner name is preserved in full.
         local longName = "这是一个非常长的买家名字超过二十个字来测试边界情况甲乙丙丁戊"
@@ -342,6 +342,86 @@ return function(test)
         wa.SetFrameColor = originalSetFrameColor
         wa.myMoney_OnTextChanged = originalMoneyChanged
         wa.Auto_OnTextChanged = originalAutoChanged
+
+        -- Issue (time-server feedback): an ended card (sold or unsold) must be
+        -- closable by clicking it, collapsible, and its display time selectable.
+        local function press(frame) wa.CardPressed(frame) end
+        local function release(frame) return wa.CardReleased(frame) end
+
+        -- (13) Clicking an ended card closes it, once; the stale display timer
+        -- must neither re-arm the fade nor free a slot a newer card now owns.
+        local unsold = newBidFrame(30, nil, false)
+        local timersBefore = #afters
+        driveEnd(unsold, 20)
+        test.eq(afters[timersBefore + 1].delay, 15, "an unsold card keeps the default 15 second display time")
+        test.eq(unsold.hide:IsEnabled(), true, "an ended card can be collapsed or expanded")
+        press(unsold)
+        test.eq(release(unsold), true, "clicking an ended unsold card closes it")
+        test.eq(unsold.scripts.OnUpdate ~= nil, true, "the click starts the normal fade")
+        unsold.scripts.OnUpdate(unsold, 2)
+        test.eq(unsold.shown, false, "the clicked card is hidden after the fade")
+        test.eq(BGA.Frames[30], nil, "the clicked card releases its slot")
+        local newer = newBidFrame(30, "新买家", true)
+        afters[timersBefore + 1].callback()
+        test.eq(unsold.scripts.OnUpdate, nil, "the stale display timer does not re-arm the fade")
+        test.eq(BGA.Frames[30], newer, "the stale display timer does not free the newer card's slot")
+        test.eq(newer.shown, true, "the stale display timer does not hide the newer card")
+        press(unsold)
+        test.eq(release(unsold), false, "a second click on the same card does nothing")
+
+        -- (14) A running auction is never closed by a click, and a drag is not a click.
+        local running = newBidFrame(31, "买家", false)
+        wa.Auctioning(running, 20)
+        press(running)
+        test.eq(release(running), false, "a running auction ignores the dismiss click")
+        test.eq(running.shown, true, "a running auction stays visible")
+        local dragged = newBidFrame(32, "买家", true)
+        driveEnd(dragged, 20)
+        local mainFrame = BGA.AuctionMainFrame
+        local originalGetLeft = mainFrame.GetLeft
+        local left = 0
+        mainFrame.GetLeft = function() return left end
+        press(dragged)
+        left = 40
+        test.eq(release(dragged), false, "dragging the stack is not a dismiss click")
+        mainFrame.GetLeft = originalGetLeft
+        test.eq(dragged.shown, true, "a dragged card stays visible")
+        test.eq(release(dragged), false, "a release without a press is ignored")
+
+        -- (15) Collapse and expand keep working after the end, and keep the result text.
+        local sold = newBidFrame(33, "买家庚", false)
+        driveEnd(sold, 20)
+        wa.collapseFrame(sold)
+        test.eq(sold.IsSmallWindow, true, "an ended card can be collapsed")
+        test.eq(sold.currentMoneyText.text:find("买家庚", 1, true) ~= nil, true, "collapsed result still shows the buyer")
+        test.eq(sold.currentMoneyText.text:find("5000", 1, true) ~= nil, true, "collapsed result still shows the price")
+        test.eq(sold.myMoneyEdit.shown, false, "collapsing an ended card does not re-show bidding")
+        wa.expandFrame(sold)
+        test.eq(sold.IsSmallWindow, false, "an ended card can be expanded again")
+        test.eq(sold.currentMoneyText.text:find("成交价", 1, true) ~= nil, true, "expanded result shows the sold price label")
+        test.eq(sold.myMoneyEdit.shown, false, "expanding an ended card does not re-show bidding")
+        local flowCard = newBidFrame(34, nil, false)
+        driveEnd(flowCard, 20)
+        wa.collapseFrame(flowCard)
+        test.eq(flowCard.currentMoneyText.text:find("流拍", 1, true) ~= nil, true, "collapsed unsold card keeps the unsold label")
+        wa.expandFrame(flowCard)
+        test.eq(flowCard.currentMoneyText.text:find("流拍", 1, true) ~= nil, true, "expanded unsold card keeps the unsold label")
+
+        -- (16) Display time is a fixed-choice setting; anything else falls back to 15.
+        local function delayFor(value)
+            BiaoGe.options.auctionEndDisplayTime = value
+            local before = #afters
+            local card = newBidFrame(35, nil, true)
+            driveEnd(card, 20)
+            return afters[before + 1].delay
+        end
+        test.eq(delayFor(5), 5, "the 5 second choice is honoured")
+        test.eq(delayFor(10), 10, "the 10 second choice is honoured")
+        test.eq(delayFor(15), 15, "the 15 second choice is honoured")
+        test.eq(delayFor(7), 15, "an unknown number falls back to the default")
+        test.eq(delayFor("x"), 15, "a non-number falls back to the default")
+        test.eq(delayFor(nil), 15, "an unset value keeps the default")
+        BiaoGe.options.auctionEndDisplayTime = nil
     end)
 
     for _, name in ipairs(watchedGlobals) do

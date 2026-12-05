@@ -440,6 +440,27 @@ if BG.IsTitan then
         { 757, 1130, },
     }
 
+    -- P7: DungeonEncounter IDs of the Titan client (same values as the TBC
+    -- tables above; the keys are Titan-only).
+    BG.Loot.encounterID.KZtitan = {
+        { 652, },
+        { 653, },
+        { 654, },
+        { 655, },
+        { 656, },
+        { 657, },
+        { 658, },
+        { 659, },
+        { 660, },
+        { 661, },
+        { 662, },
+    }
+    BG.Loot.encounterID.GLtitan = {
+        { 649, },
+        { 650, },
+        { 651, },
+    }
+
     local t1 = L["提醒：等团长拾取装备后再传送，否则表格无法记录此掉落"]
     local t2 = L["提醒：等团长拾取装备后再出本，否则表格无法记录此掉落"]
     BG.notLootBossIDs[1116] = t1
