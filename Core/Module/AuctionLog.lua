@@ -532,9 +532,47 @@ BG.Init(function()
                 end
             end)
 
+            -- Decide which table row each sold auction would fill before touching
+            -- the bill. Rows are matched in the same order the writer uses, and a
+            -- row is claimed once so duplicate items fill separate rows.
+            local function PlanBillFromAuctionLog(FB)
+                local plan, claimed = {}, {}
+                for index = #BiaoGe[FB].auctionLog, 1, -1 do
+                    local v = BiaoGe[FB].auctionLog[index]
+                    local itemID = v.type == 1 and GetItemID(v.zhuangbei) or nil
+                    if itemID then
+                        for b = 1, Maxb[FB] - 1 do
+                            local found
+                            for i = 1, BG.GetMaxi(FB, b) do
+                                local zhuangbei = BG.Frame[FB]["boss" .. b]["zhuangbei" .. i]
+                                if zhuangbei and not claimed[b .. ":" .. i]
+                                    and GetItemID(zhuangbei:GetText()) == itemID
+                                then
+                                    claimed[b .. ":" .. i] = true
+                                    plan[#plan + 1] = { record = v, b = b, i = i }
+                                    found = true
+                                    break
+                                end
+                            end
+                            if found then break end
+                        end
+                    end
+                end
+                return plan
+            end
+
+            -- Returns true when the bill was rewritten, false when the auction log
+            -- had nothing that fits the table (the bill is then left untouched).
             function BG.CreateBillByAuctionLog(FB)
-                FB = FB or BG.FB2 or BG.FB1
-                if not BiaoGe[FB].auctionLog then return end
+                FB = FB or BG.FB1
+                if not BiaoGe[FB].auctionLog then return false end
+                local plan = PlanBillFromAuctionLog(FB)
+                if #plan == 0 then
+                    if BG.SendSystemMessage then
+                        BG.SendSystemMessage(L["没有可写入表格的拍卖成交记录，表格账单未改动。"])
+                    end
+                    return false
+                end
                 for b = 1, Maxb[FB] - 1 do
                     for i = 1, BG.GetMaxi(FB, b) do
                         local zhuangbei = BG.Frame[FB]["boss" .. b]["zhuangbei" .. i]
@@ -554,38 +592,24 @@ BG.Init(function()
                 end
                 BiaoGe[FB].tradeTbl = {}
 
-                for index = #BiaoGe[FB].auctionLog, 1, -1 do
-                    local v = BiaoGe[FB].auctionLog[index]
-                    if v.type == 1 then
-                        local itemID = GetItemID(v.zhuangbei)
-                        for b = 1, Maxb[FB] - 1 do
-                            local yes
-                            for i = 1, BG.GetMaxi(FB, b) do
-                                local zhuangbei = BG.Frame[FB]["boss" .. b]["zhuangbei" .. i]
-                                local maijia = BG.Frame[FB]["boss" .. b]["maijia" .. i]
-                                local jine = BG.Frame[FB]["boss" .. b]["jine" .. i]
-                                if zhuangbei and GetItemID(zhuangbei:GetText()) == itemID and
-                                    maijia:GetText() == "" and jine:GetText() == ""
-                                then
-                                    yes = true
-                                    local r, g, b = BillBuyer.color(v, GetClassColor)
-                                    BillBuyer.set(maijia, v.maijia, r, g, b)
-                                    for k in pairs(BG.playerClass) do
-                                        BiaoGe[FB]["boss" .. b][k .. i] = v[k]
-                                    end
-
-                                    jine:SetText(v.jine or "")
-                                    BiaoGe[FB]["boss" .. b]["jine" .. i] = v.jine
-                                    AuctionTradeAccounting.linkBillRow(v, b, i)
-                                    break
-                                end
-                            end
-                            if yes then break end
-                        end
+                for _, step in ipairs(plan) do
+                    local v, b, i = step.record, step.b, step.i
+                    local maijia = BG.Frame[FB]["boss" .. b]["maijia" .. i]
+                    local jine = BG.Frame[FB]["boss" .. b]["jine" .. i]
+                    -- The colour channels must not reuse the boss index name `b`.
+                    local red, green, blue = BillBuyer.color(v, GetClassColor)
+                    BillBuyer.set(maijia, v.maijia, red, green, blue)
+                    for k in pairs(BG.playerClass) do
+                        BiaoGe[FB]["boss" .. b][k .. i] = v[k]
                     end
+
+                    jine:SetText(v.jine or "")
+                    BiaoGe[FB]["boss" .. b]["jine" .. i] = v.jine
+                    AuctionTradeAccounting.linkBillRow(v, b, i)
                 end
 
                 -- 已移除 CP 货币结算挂载点（第三方付费模块 BGV 提供）
+                return true
             end
 
             -- Auction completion must not rebuild (and clear) the entire bill.

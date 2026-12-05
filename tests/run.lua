@@ -128,6 +128,7 @@ local suites = {
     "tests/test_auction_options_nil_text.lua",
     "tests/test_auction_end_result.lua",
     "tests/test_auto_create_bill_policy.lua",
+    "tests/test_create_bill_by_auction_log.lua",
     "tests/test_auction_cancel_event.lua",
     "tests/test_auction_log_sender_args.lua",
     "tests/test_trade_announcement.lua",

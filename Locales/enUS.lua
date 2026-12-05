@@ -1253,6 +1253,7 @@ do
     L["流拍"] = "Fail"
     L["拍重"] = "Dup"
     L["生成表格账单"] = "Generate Form Billing"
+    L["没有可写入表格的拍卖成交记录，表格账单未改动。"] = "No sold auctions match the table, so the table bill was left unchanged."
     L["根据自动拍卖记录，直接覆盖表格里每件装备所对应的买家和金额。"] = "Overwrite the buyer and amount for each Gear in the table directly from the automated auction records."
     L["生成对账单"] = "Generate Statement"
     L["根据自动拍卖记录，生成一个对账单。"] = "Generates a statement based on the Auto Auction records."
