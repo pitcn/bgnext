@@ -127,6 +127,7 @@ local suites = {
     "tests/test_bill_reset_prompt_wiring.lua",
     "tests/test_auction_options_nil_text.lua",
     "tests/test_auction_end_result.lua",
+    "tests/test_auction_end_display_time_layout.lua",
     "tests/test_auto_create_bill_policy.lua",
     "tests/test_create_bill_by_auction_log.lua",
     "tests/test_role_overview_stored_cooldown_setting.lua",
