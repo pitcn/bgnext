@@ -224,3 +224,11 @@ Forever currency columns (2026-11-15): `currencies.undermineReal` reads public c
 | `BiaoGe.options.autoMasterLoot` | Explicit user checkbox (0/1), default 0 | When the user is the raid leader and enters a raid instance, call the client's own loot-method API once to set Master Looter to the user's own character | Local SavedVariables (existing `BiaoGe.options` table) until changed or cleared | None; the only effect is the standard client loot-method change visible to the group | Settings checkbox / reset | Low |
 
 Runtime state (the identity of the instance already handled, and a "deferred until combat ends" flag) is memory-only, never saved, transmitted or linked across sessions. No addon message, chat message to others, or other-player data is involved; the only output is one local system-message line.
+
+## Auction result display time (auction result card)
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `BiaoGe.options.auctionEndDisplayTime` | Explicit user dropdown choice: `5`, `10` or `15` seconds. Any other or missing value is treated as 15 | How long the local auction result card (sold, unsold or cancelled) stays on screen before it fades; clicking the card closes it earlier | Local SavedVariables (existing `BiaoGe.options` table) until changed or cleared; one number, no history | None; never sent, shared or linked to players | Settings dropdown (Auto Auction page) | Low |
+
+The click-to-close state (`isClosing`, press position) lives only on the in-memory card frame and is discarded with it. No addon message, chat message or other-player data is involved.

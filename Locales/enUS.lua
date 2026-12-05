@@ -828,6 +828,8 @@ do
     L["拍卖语音提醒"] = "Auction Voice Alerts"
     L["自动出价结束后，语音提醒你，防止你错过装备。"] = "A voice reminder at the end of an automatic bid to prevent you from missing a Gear."
     L["UI层级"] = "UI Layers"
+    L["%d秒"] = "%d s"
+    L["拍卖结果停留时间（点击结果卡片可立即关闭）"] = "Auction result display time (click a result card to close it now)"
     L["只能在非团队状态使用调试模式。"] = "Debug Mode can only be used in non-team state."
     L["调试模式"] = "Debug Mode"
     L["你可以在该模式，调整拍卖UI的位置，预览UI缩放和层级效果。只能在非团队状态下使用。"] = "Use this mode outside a group to reposition the auction UI and preview its scale and frame level."

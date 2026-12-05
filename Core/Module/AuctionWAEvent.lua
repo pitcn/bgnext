@@ -136,8 +136,11 @@ BG.Init(function()
      BiaoGe.point.Auction = { mainFrame:GetPoint(1) }
     end
     mainFrame:SetScript("OnUpdate", nil)
+    -- 结束后的卡片：点击（未拖动）即关闭。
+    wa.CardReleased(auctionFrame)
    end)
    frame:SetScript("OnMouseDown", function(self)
+    wa.CardPressed(auctionFrame)
     if wa.lastFocus then
      wa.lastFocus:ClearFocus()
     end
