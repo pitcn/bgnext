@@ -18,4 +18,5 @@
     <Script file="Core\DB\DB_Loot_Forever.lua"/>
     <Script file="Core\DB\DB_Loot_BlackWhiteList.lua"/>
     <Script file="Core\DB\DB_Loot_Titan_P6.lua"/>
+    <Script file="Core\DB\DB_Loot_Titan_P7.lua"/>
 </Ui>
