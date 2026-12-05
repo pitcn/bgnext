@@ -165,7 +165,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.29", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.30", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -176,7 +176,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["角色总览里原来每种专业冷却（月布、转化、筛盐等）各占一列，没学对应专业的角色也可能显示绿勾。现在合并成一列「专业CD」：只显示该角色确实会的专业冷却，用物品图标加绿勾或剩余时间（如 3d23h、5h20m）；没有的不占位置，一个都没有就显示「—」。鼠标悬停可看到名称和准确就绪时间。"],
+        test.eq(releaseInfo.changelog[1], localized.L["修复「拍卖记录」里点「生成表格账单」后账单被清空的问题：以前有买家名字带职业颜色时，会先清空表格、写入又出错，结果什么都没写进去。现在先算好再写入，没有可写入的成交记录时不改动表格；按钮改的是窗口里正在显示的那张表。"],
             "in-game release notes use the selected locale")
         BG = previousBG
     end
