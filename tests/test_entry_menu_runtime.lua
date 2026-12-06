@@ -284,7 +284,7 @@ return function(test)
     end
     local menuTextureCount = #entryMenu.textures
 
-    -- Preview theme: tokens, gold hover row with onAccent text and icon.
+    -- Preview theme: tokens, a soft hover band with a 2px gold left marker.
     BG.BGNext.DB.settings.uiTheme = "preview"
     local Style = BG.BGNext.UIStyle
     local function near(a, b) return math.abs(a - b) < 1e-6 end
@@ -305,13 +305,20 @@ return function(test)
     isToken(mainRow.label.color or mainRow.fontStrings[1].color, "text", "preview row text uses the text token")
     test.eq(mainRow.nativeHighlight.alpha, 0, "preview hides the native row highlight")
     test.eq(mainRow.hoverBg ~= nil and mainRow.hoverBg.shown == false, true, "preview hover row starts hidden")
-    isToken(mainRow.hoverBg.colorTexture, "accent", "preview hover row is full gold")
+    local overlays = BG.BGNext.UITheme.tokens.preview.overlays
+    local band = mainRow.hoverBg.colorTexture
+    test.eq(band[1] == 1 and band[2] == 1 and band[3] == 1 and near(band[4], overlays.selected), true,
+        "preview hover is a soft white band, not a full gold row")
+    test.eq(mainRow.hoverMark ~= nil and mainRow.hoverMark.shown == false, true, "gold marker starts hidden")
+    isToken(mainRow.hoverMark.colorTexture, "accent", "hover marker is gold")
     mainRow.scripts.OnEnter()
-    test.eq(mainRow.hoverBg.shown, true, "hovering shows the gold row")
-    isToken(mainRow.fontStrings[1].color, "onAccent", "hover text is onAccent")
-    isToken(mainRow.icon.vertex, "onAccent", "hover icon is onAccent")
+    test.eq(mainRow.hoverBg.shown, true, "hovering shows the band")
+    test.eq(mainRow.hoverMark.shown, true, "hovering shows the gold left marker")
+    isToken(mainRow.fontStrings[1].color, "text", "hover text stays primary")
+    isToken(mainRow.icon.vertex, "accent", "hover icon turns gold")
     mainRow.scripts.OnLeave()
-    test.eq(mainRow.hoverBg.shown, false, "leaving hides the gold row")
+    test.eq(mainRow.hoverBg.shown, false, "leaving hides the band")
+    test.eq(mainRow.hoverMark.shown, false, "leaving hides the marker")
     isToken(mainRow.icon.vertex, "textDim", "leaving restores the dim icon")
     local rowTextures = #mainRow.textures
     entryMenu:Hide()
@@ -333,6 +340,7 @@ return function(test)
     test.eq(mainRow.nativeHighlight.alpha, 1, "classic restores the native row highlight")
     mainRow.scripts.OnEnter()
     test.eq(mainRow.hoverBg.shown, false, "classic never shows the preview hover row")
+    test.eq(mainRow.hoverMark.shown, false, "classic never shows the gold marker")
     test.eq(mainRow.fontStrings[1].color[2], 0.82, "classic hover text stays gold")
     mainRow.scripts.OnLeave()
     entryMenu:Hide()

@@ -122,6 +122,13 @@ local function render()
             line:SetText("• " .. value)
             if Style then
                 Style.styleText(line, "secondary", "E6E6E6")
+                -- Airy preview line spacing; classic issues no extra call unless a
+                -- pooled line was spaced by an earlier preview render.
+                if Style.isPreviewActive() then
+                    line:SetSpacing(3); line.bgnextSpaced = true
+                elseif line.bgnextSpaced then
+                    line:SetSpacing(0); line.bgnextSpaced = nil
+                end
                 if Style.isPreviewActive() then
                     line:SetFont(Style.fontPath(BIAOGE_TEXT_FONT), Style.fontSize("body"), "")
                 end

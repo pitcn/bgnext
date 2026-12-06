@@ -35,6 +35,18 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 ## Typography
 
 - Type ladder: window title 18, section title 15, heading 14, body and control 13, table and caption 12. Buttons never outgrow classic: 13px, no outline, restored on switching back. Long-form reading (About, guide text) may stay at 14.
+- Preview typography table (use these roles with `applyLabel`, `applyInk` or `applyText`, never a literal size or colour):
+
+  | Role | Size | Colour token | Used for |
+  | --- | --- | --- | --- |
+  | windowTitle | 18 | text | Title band |
+  | sectionTitle | 15 | text in panels and popups, accent on settings pages that also draw a section rule | Section headings, status line of a window |
+  | heading | 14 | textDim (muted on tinted rows) | Group headers inside lists, long-form About body |
+  | body / control | 13 | textDim for prose, text for values the user acts on, accent for gold numbers | Rows, cells, guide text, buttons, inputs |
+  | table / caption | 12 | textMuted | Column headers, hints, scope notes, small section headers |
+  | Numbers | 13 | accent for money and keys, text for names, success or danger only for state | Amounts, totals |
+  | Exception | 10-11 | owner colour | Item-level badges drawn on item icons |
+  State colours (success, warning, danger) are kept only where the state carries meaning; the owner's own colour is kept with `color = false`.
 - Opacity tokens: windows 94% (`UIStyle.alpha("window")`), popups and menus 97% (`UIStyle.alpha("popup")`). Any ground that carries body text is floored at 85% (`alphaRole` or `body` on `applyPanel`); user transparency sliders (the ledger) are not floored.
 - Tooltips: every line has a role (title, body, hint, warn, danger) through `UIStyle.tooltipLine`; preview paints it from the tokens, classic keeps the colour the caller passes. Hint text is always muted.
 - Focus: a focused input shows a gold edge (the existing hairline recoloured, no extra texture). Esc closes every top-level BGNext window; inner panels of the ledger close with the ledger.
@@ -42,6 +54,9 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 - Overview rows: a single shared 11% white wash follows the pointer across the whole row. Sliders: a gold filled segment runs from the left end to the thumb centre, anchored to the thumb.
 - Use one font voice. Hierarchy comes from size and color, not a different color per section.
 - Avoid repeating labels inside every row when a column or mode already explains the meaning.
+
+- Spacing rhythm: 4, 8, 12 and 16 px steps for padding between a panel edge and its content, between rows and between a heading and its first row. Existing geometry is not moved in preview; only new BGNext surfaces follow the rhythm. Guide lines gain 3 px of line spacing in preview (restored in classic).
+- Minimap menu: square, rows get a soft 11% white band and a 2px gold marker on the left edge on hover; text stays primary and the icon turns gold. Still 尚待游戏内验收.
 
 ## Controls
 

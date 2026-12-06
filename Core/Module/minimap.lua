@@ -60,7 +60,8 @@ local function setIconTint(icon, hover)
 end
 
 -- Row colours for one hover state under the active theme. Preview hover is a
--- full gold row with onAccent text and icon; classic keeps the gold text tint.
+-- soft band with a 2px gold marker on the left edge, primary text and a gold
+-- icon; classic keeps the gold text tint.
 local activeMenu
 
 local function applyRowColors(button, hovered)
@@ -71,13 +72,17 @@ local function applyRowColors(button, hovered)
         if button.hoverBg then
             if hovered then button.hoverBg:Show() else button.hoverBg:Hide() end
         end
-        label:SetTextColor(Style.rgba(hovered and "onAccent" or "text"))
-        if icon.SetVertexColor then icon:SetVertexColor(Style.rgba(hovered and "onAccent" or "textDim")) end
+        if button.hoverMark then
+            if hovered then button.hoverMark:Show() else button.hoverMark:Hide() end
+        end
+        label:SetTextColor(Style.rgba("text"))
+        if icon.SetVertexColor then icon:SetVertexColor(Style.rgba(hovered and "accent" or "textDim")) end
         if button.check and button.check.SetVertexColor then
-            button.check:SetVertexColor(Style.rgba(hovered and "onAccent" or "accent"))
+            button.check:SetVertexColor(Style.rgba("accent"))
         end
     else
         if button.hoverBg then button.hoverBg:Hide() end
+        if button.hoverMark then button.hoverMark:Hide() end
         label:SetTextColor(1, hovered and 0.82 or 1, hovered and 0 or 1)
         setIconTint(icon, hovered)
         if button.check and button.check.SetVertexColor then button.check:SetVertexColor(0.2, 1, 0.2) end
@@ -134,6 +139,7 @@ local function previewMenu()
         ground = { Style.rgba("panel", Style.alpha("popup")) },
         line = { Style.rgba("white", overlays.edge) },
         divider = { Style.rgba("white", overlays.hairline) },
+        band = { Style.rgba("white", overlays.selected) },
     }
 end
 
@@ -342,9 +348,18 @@ local function applyEntryMenuTheme()
             -- Created once, on the first preview open; classic never allocates it.
             local hoverBg = button:CreateTexture(nil, "HIGHLIGHT")
             hoverBg:SetAllPoints(button)
-            hoverBg:SetColorTexture(theme.style.rgba("accent"))
             hoverBg:Hide()
             button.hoverBg = hoverBg
+            local hoverMark = button:CreateTexture(nil, "HIGHLIGHT")
+            hoverMark:SetWidth(2)
+            hoverMark:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
+            hoverMark:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
+            hoverMark:Hide()
+            button.hoverMark = hoverMark
+        end
+        if theme then
+            button.hoverBg:SetColorTexture(unpack(theme.band))
+            button.hoverMark:SetColorTexture(theme.style.rgba("accent"))
         end
         local classicHighlight = button.GetHighlightTexture and button:GetHighlightTexture()
         if classicHighlight and classicHighlight.SetAlpha then classicHighlight:SetAlpha(theme and 0 or 1) end
