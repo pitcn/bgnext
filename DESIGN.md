@@ -71,12 +71,14 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 - Show a red clear icon when no explicit value exists.
 - add visual objects in proportion to the number of items when a pooled or shared treatment is possible.
 
-## Phase 2 (deferred)
+## Phase 2 (in progress, preview only)
 
-Not part of phase 1; do not leave these half-wired:
+Done behind 外观预览: settings page skin (text tabs, capsule toggles, thin sliders, hairlines), 22px title bands on the bill window, auction queue and settlement windows (`UIStyle.applyTitleBand`), auction price page, settlement filters, equipment filter, wishlist, leader tools, thin scroll bars on the bill boss lists. White-overlay alphas (hairline, hover, selected) always come from `UITheme.tokens.preview.overlays` through `UIStyle.overlay`; never write a literal alpha.
 
-- Settings page restyle (the toggle applier `applyToggle` is built and tested but unused).
-- Header band usage (the sky header band exists in the panel applier but no surface requests it).
-- Login update popup in `Core/BiaoGe.lua`.
+Still open; do not leave these half-wired:
+
+- Settings left rail (phase 3).
+- Login update popup in `Core/BiaoGe.lua` (upstream file).
+- Bill table rows (per-cell hover): only after an in-game check.
 - Rule: `textMuted` is not used on the sky band (4.29:1, below the 4.5:1 contrast floor).
-
+- Every phase 2 change is unverified in the game client until accepted.
