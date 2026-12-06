@@ -477,8 +477,9 @@ kinds.tab = {
         local selected = call(frame, "IsEnabled") == false
         call(call(frame, "GetHighlightTexture"), "SetAlpha", 0)
         call(fontOf(frame), "SetTextColor", M.rgba((selected or entry.hovered) and "text" or "textDim"))
-        paint(entry.parts.bar, "accent", 1)
-        entry.parts.bar:SetShown(selected)
+        -- Selected: gold bar. Hovered but not selected: a quiet hint line.
+        paint(entry.parts.bar, selected and "accent" or "controlEdge", 1)
+        entry.parts.bar:SetShown(selected or entry.hovered == true)
     end,
     restore = function(frame, entry, saved)
         entry.parts.bar:Hide()
@@ -523,7 +524,7 @@ kinds.slider = {
             fill = {call(frame, "GetBackdropColor")}, edge = {call(frame, "GetBackdropBorderColor")} }
     end,
     preview = function(frame, entry)
-        paint(entry.parts.track, "control", 1); entry.parts.track:Show()
+        paint(entry.parts.track, "controlEdge", 1); entry.parts.track:Show()
         local thumb = frame:GetThumbTexture()
         paint(thumb, "accent", 1); call(thumb, "SetSize", 10, 16)
         setAlphas(entry.saved.cover, 0)
@@ -602,13 +603,16 @@ kinds.optionsToggle = {
         end
         setAlphas(buttonArt(frame), 0); call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
         call(frame, "SetAlpha", (saved.alpha or 1) * (call(frame, "IsEnabled") == false and 0.45 or 1))
-        for _, strip in ipairs(entry.parts.edge) do paint(strip, on and "accent" or "white", on and 1 or 0.10); strip:Show() end
+        -- Off keeps a 3:1 outline; hover brightens it (not while disabled).
+        local lit = entry.hovered and call(frame, "IsEnabled") ~= false
+        local edgeKey = lit and "text" or (on and "accent" or "controlEdge")
+        for _, strip in ipairs(entry.parts.edge) do paint(strip, edgeKey, 1); strip:Show() end
         for _, strip in ipairs(entry.parts.track) do paint(strip, on and "accent" or "control", 1); strip:Show() end
         for i, strip in ipairs(entry.parts.knob) do
             local radius, dy = 7, i - 0.5 - 7
             local cut = radius - math.sqrt(radius * radius - dy * dy)
             strip:ClearAllPoints(); strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (on and 20 or 2) + cut, -2 - (i-1))
-            paint(strip, "text", 1); strip:Show()
+            paint(strip, on and "onAccent" or "textDim", 1); strip:Show()
         end
     end,
     restore = function(frame, entry, saved)
@@ -951,6 +955,12 @@ function M.applyToggle(checkButton, opts)
             entry.hooked = true
             for _, event in ipairs({"OnClick", "OnShow", "OnEnable", "OnDisable"}) do
                 checkButton:HookScript(event, function() if M.isPreviewActive() then pcall(sync, checkButton, entry) end end)
+            end
+            for _, event in ipairs({"OnEnter", "OnLeave"}) do
+                checkButton:HookScript(event, function()
+                    entry.hovered = event == "OnEnter"
+                    if M.isPreviewActive() then pcall(sync, checkButton, entry) end
+                end)
             end
         end
         return result
