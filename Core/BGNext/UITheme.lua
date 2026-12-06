@@ -6,10 +6,31 @@ M.tokens = {
     classic = { id = "classic" },
     preview = {
         id = "preview",
+        -- Surface ladder (darkest to lightest), one gold accent, three text
+        -- levels and status colours. Cyan is retired as an accent.
         colors = {
-            window = "010F23", surface = "07182A", raised = "0C2033",
-            gold = "F5B230", cyan = "00E6FF", text = "E8F1F8",
-            secondaryText = "8EA6BA", border = "24445E",
+            side = "0B1220", window = "101A2C", panel = "15223A",
+            control = "1C2B47", sky = "22345A",
+            accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
+            text = "F2F6FB", textDim = "BAC6D8", textMuted = "8C99B0",
+            success = "38C878", warning = "FF9F5A", danger = "FF8098",
+            -- Aliases consumed by the legacy ledger skin.
+            surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",
+            border = "24445E",
+        },
+        -- White overlays expressed as alpha over the surface below.
+        overlays = { hairline = 0.10, hover = 0.06, selected = 0.11 },
+        defaultAlpha = 0.94,
+        type = {
+            windowTitle = 18, sectionTitle = 15, heading = 14, body = 13,
+            control = 13, table = 12, caption = 12,
+        },
+        spacing = {
+            xs = 4, sm = 8, md = 12, lg = 16,
+            windowPadding = 16, cardGap = 24, listRow = 28, settingRow = 36,
+            button = 28, header = 28, accentBar = 2, hairline = 1,
+            toggleWidth = 36, toggleHeight = 18, toggleKnob = 14,
+            scrollTrack = 4,
         },
         localAlphaLift = 0.14,
     },

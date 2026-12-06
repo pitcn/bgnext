@@ -11,37 +11,41 @@ BGNext uses a dense, translucent, dark interface designed to remain readable whi
 
 ## Semantic colors
 
+The classic theme is the default and looks as it always has. The new looks below live behind the appearance theme (settings tab 外观预览, ids `classic` / `preview`) and are drawn from `UITheme.tokens.preview`.
+
 | Role | Hex | Use |
 | --- | --- | --- |
-| Brand | `#00E6FF` | Selected navigation, focus, section identity |
-| Primary text | `#E8F1F8` | Emphasized labels and values |
-| Secondary text | `#8EA6BA` | Boss names, hints, metadata |
-| Tertiary text | `#626F7C` | Disabled and inherited values |
-| Canvas | `#050B13` | Main translucent scrim |
-| Surface 1 | `#07182A` | Ordinary controls and list rows |
-| Surface 2 | `#0C2033` | Raised controls |
-| Surface 3 | `#10314A` | Hovered controls |
-| Hairline | `#24445E` | Default 1px border |
+| Brand / accent | `#F5B230` | The only accent: selection, focus, hover rows in menus. Cyan is retired |
+| On accent | `#0A0D14` | Text and icons on a gold fill |
+| Primary text | `#F2F6FB` | Emphasized labels and values |
+| Secondary text | `#BAC6D8` | Boss names, hints, metadata |
+| Tertiary text | `#8C99B0` | Disabled and inherited values |
+| Side | `#0B1220` | Darkest surface, navigation rail |
+| Window | `#101A2C` | Window ground |
+| Panel | `#15223A` | Cards, popups, menus, list rows |
+| Control | `#1C2B47` | Buttons, toggle tracks |
+| Sky | `#22345A` | Headers, hovered and selected controls |
 | Danger | `#FF8098` | Destructive actions and missing-ledger warning |
 | Success | `#38C878` | Confirmed completion only |
+
+White overlays express emphasis over any surface: hairline 10%, hover 6%, selected 11%.
 
 Equipment quality colors and Blizzard class colors remain authoritative data colors. They must never be reused for navigation, Boss grouping, decoration or arbitrary headings.
 
 ## Typography
 
-- Main/module navigation: 15px.
-- Button label and section heading: 14px.
-- Table body: 12–13px according to existing density.
-- Caption, hint and metadata: 12px.
+- Type ladder: window title 18, section title 15, heading 14, body and control 13, table and caption 12.
 - Use one font voice. Hierarchy comes from size and color, not a different color per section.
 - Avoid repeating labels inside every row when a column or mode already explains the meaning.
 
 ## Controls
 
-- Ordinary button: Surface 2, hairline border, primary or restrained gold text where legacy affordance requires it.
-- Hover: Surface 3, brighter hairline, primary text.
-- Selected: lifted dark-cyan surface with one brand-cyan hairline.
-- Disabled/inherited: Surface 1, secondary or tertiary text.
+- Corners are square everywhere, with 1px hairlines. The only capsules are toggle tracks (36x18).
+- Ordinary button: Control surface, hairline border, primary or restrained gold text where legacy affordance requires it.
+- Hover: Sky surface (or a 6% white wash on rows), brighter hairline, primary text.
+- Selected: a 2px gold bar on the row edge plus an 11% white wash; buttons use a gold hairline.
+- Menu hover: full gold row with on-accent text and icon.
+- Disabled/inherited: Panel surface, secondary or tertiary text.
 - Destructive action: danger color only when the action is currently available; hide inactive row-level delete controls.
 - List navigation: no prominent box around every row. Normal rows use a nearly invisible hairline; only hover and selected rows gain emphasis.
 
@@ -57,7 +61,8 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 - Let item quality and class colors communicate game data.
 - Keep ordinary Boss names and structural labels neutral.
 - Make selection obvious through one accent and surface lift.
-- Keep focus and hover states reversible on classic and preview themes.
+- Keep focus and hover states reversible on classic and preview themes. Classic is the default; new looks stay behind 外观预览 and change visuals only.
+- Draw with solid colour textures; the minimap right-click menu is square in both themes.
 
 ## Do not
 

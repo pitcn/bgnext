@@ -11,20 +11,32 @@ return function(test)
     end
 
     local selected = Style.palette("selected")
-    test.eq(selected.fill, "073044", "selected fill")
-    test.eq(selected.border, "00E6FF", "selected cyan border")
-    test.eq(selected.text, "E8F1F8", "selected primary text")
+    test.eq(selected.fill, "22345A", "selected fill is the lifted sky surface")
+    test.eq(selected.border, "F5B230", "selected border is the gold accent")
+    test.eq(selected.text, "F2F6FB", "selected primary text")
+    test.eq(Style.palette("normal").fill, "1C2B47", "normal fill is the control surface")
+    test.eq(Style.palette("normal").text, "F5B230", "normal buttons keep the legacy gold label")
+    test.eq(Style.palette("disabled").text, "8C99B0", "disabled text is muted")
     test.eq(Style.palette("future").id, "normal", "unknown state is normal")
     test.eq(Style.objectBudget(), 4, "price decoration budget is bounded")
-    test.eq(Style.textColor("brand"), "00E6FF", "brand text is cyan")
-    test.eq(Style.textColor("primary"), "E8F1F8", "primary text is neutral")
-    test.eq(Style.textColor("secondary"), "A6B8C8", "secondary text stays readable over the game world")
+    test.eq(Style.textColor("brand"), "F5B230", "brand text is gold")
+    test.eq(Style.textColor("primary"), "F2F6FB", "primary text is neutral")
+    test.eq(Style.textColor("secondary"), "BAC6D8", "secondary text stays readable over the game world")
+    test.eq(Style.textColor("muted"), "8C99B0", "muted text role")
+    test.eq(Style.textColor("onAccent"), "0A0D14", "text on gold is near-black")
+    test.eq(Style.textColor("success"), "38C878", "success text role")
+    test.eq(Style.textColor("warning"), "FF9F5A", "warning text role")
     test.eq(Style.BOSS_LABEL_FONT_SIZE, 15, "boss labels keep the readable baseline size")
     test.eq(Style.textColor("danger"), "FF8098", "danger text is restrained pink")
-    test.eq(Style.textColor("unknown"), "E8F1F8", "unknown text role is primary")
+    test.eq(Style.textColor("unknown"), "F2F6FB", "unknown text role is primary")
     test.eq(Style.palette("listNormal").borderAlpha < Style.palette("normal").borderAlpha, true,
         "ordinary list rows have a quieter border")
-    test.eq(Style.palette("listSelected").border, "00E6FF", "selected list row keeps brand cyan")
+    test.eq(Style.palette("listSelected").border, "F5B230", "selected list row uses the gold accent")
+    for _, state in ipairs({ "normal", "hover", "selected", "disabled", "danger", "listNormal", "listSelected" }) do
+        local p = Style.palette(state)
+        test.eq(p.fill ~= "00E6FF" and p.border ~= "00E6FF" and p.text ~= "00E6FF", true,
+            state .. " palette no longer uses retired cyan")
+    end
 
     local function fakeButton(enabled)
         local font = { color = {} }
@@ -80,13 +92,27 @@ return function(test)
     test.eq(utility.normalFont, classicFont, "classic refresh restores utility font")
 
     local source = read("Core/BGNext/UIStyle.lua")
+    local marker = source:find("-- BGNext shared appliers", 1, true)
+    test.eq(marker ~= nil, true, "shared appliers live in a marked section of UIStyle")
+    -- The ledger-facing part (palettes, buttons, refresh) never touches geometry.
+    local ledgerPart = source:sub(1, (marker or #source + 1) - 1)
+    for _, token in ipairs({ "SetPoint", "SetSize", "SetWidth", "SetHeight" }) do
+        test.eq(ledgerPart:find(token, 1, true), nil, "ledger style section forbids " .. token)
+    end
+    -- The whole module: no scripts, timers, reparenting, messaging, gradients,
+    -- masks or texture files (solid colours only).
     for _, token in ipairs({
-        "SetPoint", "SetSize", "SetWidth", "SetHeight", "SetParent",
-        "SetScript", "HookScript", "OnUpdate", "C_Timer",
+        "SetParent", "SetScript", "HookScript", "OnUpdate", "C_Timer",
         "SendAddonMessage", "SendChatMessage", "BiaoGe.BGNext.settings =",
+        "SetMask", "AddMaskTexture", ".tga", ".blp", "SetRotation",
     }) do
         test.eq(source:find(token, 1, true), nil, "style source forbids " .. token)
     end
+    local applierPart = source:sub(marker or #source)
+    test.eq(applierPart:find("SetGradient", 1, true), nil, "shared appliers never use gradients")
+    test.eq(applierPart:find("SetBackdrop(", 1, true), nil,
+        "shared appliers only recolour an existing backdrop, never replace it")
+    test.eq(applierPart:find("SetColorTexture", 1, true) ~= nil, true, "shared appliers paint solid colours")
 
     local helpers = read("Core/function2.lua")
     local main = read("Core/BiaoGe.lua")

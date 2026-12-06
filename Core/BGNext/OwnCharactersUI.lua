@@ -50,6 +50,40 @@ M.colors = {
     text = { r = 0.91, g = 0.95, b = 0.97, a = 1 },
 }
 
+-- Preview theme: the same colour keys are re-pointed at the shared tokens on
+-- every Draw and restored to the values above under the classic theme. Only
+-- colours change; metrics, pools and layout are untouched.
+local classicColors = {}
+for key, color in pairs(M.colors) do
+    classicColors[key] = { r = color.r, g = color.g, b = color.b, a = color.a }
+end
+local previewColorKeys = {
+    title = "text", complete = "success", header = "textMuted", hint = "textMuted", text = "textDim",
+}
+
+local function syncPalette()
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    local preview = Style and type(Style.isPreviewActive) == "function" and Style.isPreviewActive()
+    for key, color in pairs(M.colors) do
+        local source = classicColors[key]
+        if source then
+            local r, g, b, a = source.r, source.g, source.b, source.a
+            if preview then
+                if key == "stripeDark" then
+                    r, g, b, a = Style.rgba("white", 0)
+                elseif key == "stripeLight" then
+                    r, g, b, a = Style.rgba("white", 0.06)
+                elseif key == "line" then
+                    r, g, b, a = Style.rgba("white", 0.10)
+                elseif previewColorKeys[key] then
+                    r, g, b, a = Style.rgba(previewColorKeys[key], 1)
+                end
+            end
+            color.r, color.g, color.b, color.a = r, g, b, a
+        end
+    end
+end
+
 M.controls = { "settings", "refresh", "close" }
 
 function M.headerControls(mode, hideable)
@@ -847,6 +881,7 @@ end
 function M.Draw(layout)
     if not frame or type(layout) ~= "table" then return end
     drawRevision = drawRevision + 1
+    syncPalette()
     resetPool()
 
     frame:SetSize(layout.width, layout.height)

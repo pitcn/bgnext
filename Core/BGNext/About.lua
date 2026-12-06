@@ -93,6 +93,14 @@ local function createPanel(info)
     body:SetFont(BIAOGE_TEXT_FONT, 14, "")
     body:SetTextColor(0.92, 0.92, 0.92)
 
+    -- Preview look only; classic keeps the colours set above.
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(panel, { surface = "window", alpha = 0.97, title = title, closeButton = close })
+        Style.styleText(body, "secondary", "EBEBEB")
+        Style.applyScrollBar(scroll)
+    end
+
     panel:SetScript("OnSizeChanged", function(_, width)
         content:SetWidth(math.max(1, width - 68))
         body:SetWidth(math.max(1, width - 68))

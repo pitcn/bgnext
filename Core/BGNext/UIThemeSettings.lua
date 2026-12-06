@@ -106,7 +106,7 @@ function M.buildPanel()
     classicButton:SetScript("OnClick", function()
         local ok = M.choose(BG.BGNext.DB, "classic", function(id)
             local applied, err = Skin.apply(id, Skin.buildRuntimeRegistry(), BiaoGe.options.alpha)
-            if applied and UIStyle then UIStyle.refreshButtons(id, BiaoGe.options.alpha) end
+            if applied and UIStyle then UIStyle.refreshAll(id, BiaoGe.options.alpha) end
             return applied, err
         end)
         if ok then
@@ -121,7 +121,7 @@ function M.buildPanel()
     previewButton:SetScript("OnClick", function()
         local ok = M.choose(BG.BGNext.DB, "preview", function(id)
             local applied, err = Skin.apply(id, Skin.buildRuntimeRegistry(), BiaoGe.options.alpha)
-            if applied and UIStyle then UIStyle.refreshButtons(id, BiaoGe.options.alpha) end
+            if applied and UIStyle then UIStyle.refreshAll(id, BiaoGe.options.alpha) end
             return applied, err
         end)
         if ok then

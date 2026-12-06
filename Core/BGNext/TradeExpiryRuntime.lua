@@ -328,6 +328,19 @@ local function createFrame(L)
     frame.buttons = {}
     for i = 1, 12 do frame.buttons[i] = makeRow(frame, i) end
     frame.tbl = {}
+    -- Preview look only (classic is untouched): panel ground + hairline, glyph
+    -- close button, hover wash on the fixed pool of twelve rows.
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(frame, {
+            surface = "window", alpha = 0.96, title = frame.title, titleRole = "sectionTitle", closeButton = frame.close,
+        })
+        Style.styleText(frame.empty, "muted", "808080")
+        for _, row in ipairs(frame.buttons) do
+            Style.applyRow(row)
+            Style.styleText(row.timeText, "secondary", "FFFFFF")
+        end
+    end
     frame:Hide()
     return frame
 end

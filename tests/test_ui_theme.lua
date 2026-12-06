@@ -11,12 +11,45 @@ return function(test)
     test.eq(Theme.clampAlpha(nil), 0.8, "missing alpha uses legacy default")
 
     local p = Theme.tokens.preview
-    test.eq(p.colors.window, "010F23", "brand navy")
-    test.eq(p.colors.surface, "07182A", "brand surface")
-    test.eq(p.colors.raised, "0C2033", "brand raised surface")
-    test.eq(p.colors.gold, "F5B230", "brand gold")
-    test.eq(p.colors.cyan, "00E6FF", "brand cyan")
-    test.eq(p.colors.text, "E8F1F8", "brand text")
+    local expected = {
+        side = "0B1220", window = "101A2C", panel = "15223A", control = "1C2B47", sky = "22345A",
+        accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
+        text = "F2F6FB", textDim = "BAC6D8", textMuted = "8C99B0",
+        success = "38C878", warning = "FF9F5A", danger = "FF8098",
+        -- Legacy ledger-skin aliases follow the new surface ladder.
+        surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",
+    }
+    for key, value in pairs(expected) do
+        test.eq(p.colors[key], value, "preview colour " .. key)
+    end
+    test.eq(p.colors.cyan, nil, "cyan is retired as an accent")
+    test.eq(p.overlays.hairline, 0.10, "hairline is white at 10%")
+    test.eq(p.overlays.hover, 0.06, "hover wash is white at 6%")
+    test.eq(p.overlays.selected, 0.11, "selected wash is white at 11%")
+    test.eq(p.defaultAlpha, 0.94, "preview window alpha defaults to 94%")
+
+    local type_ = p.type
+    test.eq(type_.windowTitle, 18, "window title size")
+    test.eq(type_.sectionTitle, 15, "section title size")
+    test.eq(type_.heading, 14, "heading size")
+    test.eq(type_.body, 13, "body size")
+    test.eq(type_.control, 13, "control size")
+    test.eq(type_.table, 12, "table size")
+    test.eq(type_.caption, 12, "caption size is the 12px minimum")
+
+    local s = p.spacing
+    test.eq(table.concat({ s.xs, s.sm, s.md, s.lg }, ","), "4,8,12,16", "spacing ladder")
+    test.eq(s.windowPadding, 16, "window padding")
+    test.eq(s.cardGap, 24, "card gap")
+    test.eq(s.listRow, 28, "list row height")
+    test.eq(s.settingRow, 36, "setting row height")
+    test.eq(s.button, 28, "button height")
+    test.eq(s.accentBar, 2, "accent bar width")
+    test.eq(s.toggleWidth, 36, "toggle width")
+    test.eq(s.toggleHeight, 18, "toggle height")
+    test.eq(s.hairline, 1, "hairline width")
+
+    test.eq(Theme.tokens.classic.colors, nil, "classic theme owns no palette")
 
     local frame = {
         GetParent = function() return "parent" end,

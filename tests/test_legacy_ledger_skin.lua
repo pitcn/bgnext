@@ -189,7 +189,7 @@ return function(test)
 
     test.eq(Skin.apply("preview", registry, 0.58), true, "preview applies")
     local afterFirst = registry.visualState()
-    test.eq(afterFirst.background.color[1] < before.background.color[1], true,
+    test.eq(afterFirst.background.color[1] ~= before.background.color[1], true,
         "preview changes a background even without GetColorTexture")
     test.eq(afterFirst.background.color[4], 1,
         "preview color texture stays opaque before region alpha")

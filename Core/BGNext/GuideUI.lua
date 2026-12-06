@@ -82,6 +82,7 @@ local function render()
     releaseLines()
     local root, family = BG.BGNext.DB, familyFromGlobals()
     if not root or not family then return end
+    local Style = BG.BGNext.UIStyle
     local y, index = -8, 0
     for _, section in ipairs(M.sections(root, family)) do
         index = index + 1
@@ -96,6 +97,7 @@ local function render()
         heading:SetFont(BIAOGE_TEXT_FONT, 16, "OUTLINE")
         heading:SetTextColor(0, 0.75, 1)
         heading:SetText(section.title)
+        if Style then Style.styleText(heading, "primary", "00BFFF") end
         y = y - 28
         for _, value in ipairs(section.lines) do
             index = index + 1
@@ -111,6 +113,7 @@ local function render()
             line:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
             line:SetTextColor(0.9, 0.9, 0.9)
             line:SetText("• " .. value)
+            if Style then Style.styleText(line, "secondary", "E6E6E6") end
             local height = math.max(18, line:GetStringHeight())
             y = y - height - 8
         end
@@ -135,6 +138,16 @@ local function createWindow()
     scroll:SetPoint("TOPLEFT", frame, 12, -30)
     window = { frame = frame, scroll = scroll, child = child, contentWidth = width - 55,
         scrollHeight = scrollHeight, pool = {}, active = {} }
+    -- Preview look only; classic keeps the shared main-frame chrome as is.
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(frame, {
+            surface = "window", alpha = 0.96, title = frame.titleText, titleRole = "sectionTitle",
+            closeButton = frame.CloseButton, cover = { frame.Bg, frame.titleBg },
+        })
+        Style.applyCard(scroll, { surface = "window" })
+        Style.applyScrollBar(scroll.scroll or scroll)
+    end
     frame:SetScript("OnShow", render)
     frame:SetScript("OnHide", releaseLines)
     return window

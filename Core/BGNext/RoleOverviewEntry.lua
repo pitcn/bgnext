@@ -364,6 +364,11 @@ local function ensureWindow()
     })
     window:SetBackdropColor(0, 0, 0, 0.85)
     window:SetBackdropBorderColor(0, 0, 0, 1)
+    -- Preview look only (classic keeps the black backdrop above).
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(window, { surface = "window", alpha = 0.96 })
+    end
     window:SetSize(480, 200)
     window:SetMovable(true)
     if window.SetClampedToScreen then window:SetClampedToScreen(true) end

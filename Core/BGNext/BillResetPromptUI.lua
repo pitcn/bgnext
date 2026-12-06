@@ -55,6 +55,13 @@ local function ensureFrame()
     frame.keepButton = BG.CreateButton(frame)
     frame.keepButton:SetScript("OnClick", function() decide("keep") end)
 
+    -- Preview look only; the classic theme keeps the backdrop above untouched.
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(frame, { surface = "window", alpha = 0.96, title = frame.title, titleRole = "sectionTitle" })
+        Style.styleText(frame.message, "secondary", "FFFFFF")
+    end
+
     frame:SetScript("OnHide", function() decide("keep") end)
     if type(UISpecialFrames) == "table" then
         table.insert(UISpecialFrames, "BGNextBillResetPromptFrame")
