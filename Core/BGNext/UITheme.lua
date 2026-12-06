@@ -56,6 +56,45 @@ function M.clampAlpha(value)
     return value
 end
 
+-- The shipped classic slider default. Preview uses tokens.preview.defaultAlpha
+-- (0.94) only when the options default mechanism fills in a missing value.
+M.CLASSIC_SLIDER_ALPHA = 0.8
+
+-- defaultSliderAlpha(root): first-time / right-click-restore value of
+-- 背景材质透明度. An unset theme is preview; classic stays 0.8. A saved alpha
+-- is never decided here; the caller must leave any stored number alone.
+function M.defaultSliderAlpha(root)
+    local theme
+    if type(root) == "table" and type(root.settings) == "table" then
+        theme = root.settings.uiTheme
+    end
+    if M.normalize(theme) ~= "preview" then return M.CLASSIC_SLIDER_ALPHA end
+    local feature = BG.BGNext and BG.BGNext.FeatureSettings
+    if feature and type(feature.isCurrentEnabled) == "function"
+        and not feature.isCurrentEnabled("appearance", BG, root) then
+        return M.CLASSIC_SLIDER_ALPHA
+    end
+    return M.tokens.preview.defaultAlpha
+end
+
+-- ensureOptionsAlpha(options, legacyAlpha, themeRoot): the existing
+-- "if not set, write the default" path. A number already on options.alpha is
+-- returned unchanged (including a saved 0.8). A legacy BiaoGe.Alpha is treated
+-- as an explicit saved value when options.alpha is missing. Otherwise the
+-- theme-aware slider default is written. Returns (alpha, reset).
+function M.ensureOptionsAlpha(options, legacyAlpha, themeRoot)
+    if type(options) ~= "table" then options = {} end
+    local reset = M.defaultSliderAlpha(themeRoot)
+    if type(options.alpha) == "number" then return options.alpha, reset end
+    local legacy = tonumber(legacyAlpha)
+    if legacy ~= nil then
+        options.alpha = legacy
+        return options.alpha, reset
+    end
+    options.alpha = reset
+    return options.alpha, reset
+end
+
 local function pointSnapshot(frame)
     local points = {}
     local count = tonumber(frame:GetNumPoints()) or 0
