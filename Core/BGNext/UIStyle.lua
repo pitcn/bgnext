@@ -615,16 +615,31 @@ kinds.line = {
     end,
 }
 
--- Capsules made from solid scan lines: no imported art or recurring work.
+-- Capsules made from solid bands: consecutive rows with the same pixel-snapped
+-- end cut share one texture (36x18 -> 11, 34x16 -> 9, 14x14 -> 9 instead of one
+-- per row). No imported art or recurring work. bandOf remembers each band's
+-- first row and cut so the knob can be moved without rebuilding it.
+local bandOf = setmetatable({}, { __mode = "k" })
+
 local function capsule(frame, width, height, layer, inset)
-    local strips = {}
-    for y = 0, height - 1 do
-        local radius, dy = height / 2, y + 0.5 - height / 2
-        local cut = radius - math.sqrt(radius * radius - dy * dy)
+    local strips, radius = {}, height / 2
+    local y = 0
+    while y < height do
+        local dy = y + 0.5 - radius
+        local cut = math.floor(radius - math.sqrt(radius * radius - dy * dy) + 0.5)
+        local rows = 1
+        while y + rows < height do
+            local nextDy = y + rows + 0.5 - radius
+            local nextCut = math.floor(radius - math.sqrt(radius * radius - nextDy * nextDy) + 0.5)
+            if nextCut ~= cut then break end
+            rows = rows + 1
+        end
         local strip = newTexture(frame, layer, 1)
         strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (inset or 0) + cut, -(inset or 0) - y)
-        strip:SetSize(width - cut * 2, 1)
+        strip:SetSize(width - cut * 2, rows)
+        bandOf[strip] = { row = y, cut = cut }
         strips[#strips + 1] = strip
+        y = y + rows
     end
     return strips
 end
@@ -661,10 +676,10 @@ kinds.optionsToggle = {
         local edgeKey = lit and "text" or (on and "accent" or "controlEdge")
         for _, strip in ipairs(entry.parts.edge) do paint(strip, edgeKey, 1); strip:Show() end
         for _, strip in ipairs(entry.parts.track) do paint(strip, on and "accent" or "control", 1); strip:Show() end
-        for i, strip in ipairs(entry.parts.knob) do
-            local radius, dy = 7, i - 0.5 - 7
-            local cut = radius - math.sqrt(radius * radius - dy * dy)
-            strip:ClearAllPoints(); strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (on and 20 or 2) + cut, -2 - (i-1))
+        for _, strip in ipairs(entry.parts.knob) do
+            local band = bandOf[strip]
+            strip:ClearAllPoints()
+            strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (on and 20 or 2) + band.cut, -2 - band.row)
             paint(strip, on and "onAccent" or "textDim", 1); strip:Show()
         end
     end,

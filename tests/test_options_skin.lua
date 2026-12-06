@@ -123,8 +123,20 @@ return function(test)
     end
     local off, on = checks[2], checks[1]
     test.eq(sameColor(off.textures[1], "controlEdge", 1), true, "off toggle outline uses the control edge token")
-    test.eq(sameColor(off.textures[35], "textDim", 1), true, "off knob is secondary text")
-    test.eq(sameColor(on.textures[35], "onAccent", 1), true, "on knob is dark on the gold track")
+    test.eq(sameColor(off.textures[21], "textDim", 1), true, "off knob is secondary text")
+    test.eq(sameColor(on.textures[21], "onAccent", 1), true, "on knob is dark on the gold track")
+    -- Object budget: capsules are drawn as merged bands (11 + 9 + 9), not one strip per row.
+    test.eq(#off.textures, 29, "each toggle owns 29 textures instead of 48")
+    local function heightOf(first, last)
+        local sum = 0
+        for i = first, last do sum = sum + off.textures[i]:GetHeight() end
+        return sum
+    end
+    test.eq(heightOf(1, 11), 18, "edge bands cover the full 18px")
+    test.eq(heightOf(12, 20), 16, "track bands cover the full 16px")
+    test.eq(heightOf(21, 29), 14, "knob bands cover the full 14px")
+    test.eq(off.textures[6]:GetWidth(), 36, "the middle edge band is the full 36px wide")
+    test.eq(off.textures[21]:GetWidth() < off.textures[25]:GetWidth(), true, "knob ends are narrower than its middle")
     off.scripts.OnEnter()
     test.eq(sameColor(off.textures[1], "text", 1), true, "hovered toggle outline brightens")
     off.scripts.OnLeave()
