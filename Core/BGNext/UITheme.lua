@@ -14,7 +14,7 @@ M.tokens = {
             -- Non-text edge of off-state controls and tracks: 3:1 on window/panel.
             controlEdge = "5A7099",
             accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
-            text = "F2F6FB", textDim = "BAC6D8", textMuted = "8C99B0",
+            text = "F2F6FB", textDim = "BAC6D8", textMuted = "9AA7BD",
             success = "38C878", warning = "FF9F5A", danger = "FF8098",
             -- Aliases consumed by the legacy ledger skin.
             surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",

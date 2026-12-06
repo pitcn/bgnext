@@ -19,7 +19,7 @@ The classic theme is the default and looks as it always has. The new looks below
 | On accent | `#0A0D14` | Text and icons on a gold fill |
 | Primary text | `#F2F6FB` | Emphasized labels and values |
 | Secondary text | `#BAC6D8` | Boss names, hints, metadata |
-| Tertiary text | `#8C99B0` | Disabled and inherited values |
+| Tertiary text | `#9AA7BD` | Disabled and inherited values |
 | Side | `#0B1220` | Darkest surface, navigation rail |
 | Window | `#101A2C` | Window ground |
 | Panel | `#15223A` | Cards, popups, menus, list rows |
@@ -80,5 +80,5 @@ Still open; do not leave these half-wired:
 - Settings left rail (phase 3).
 - Login update popup in `Core/BiaoGe.lua` (upstream file).
 - Bill table rows (per-cell hover): only after an in-game check.
-- Rule: `textMuted` is not used on the sky band (4.29:1, below the 4.5:1 contrast floor).
+- Rule: `textMuted` (#9AA7BD) clears the 4.5:1 floor on every surface including the sky band (5.06:1) and a selected row (4.69:1).
 - Every phase 2 change is unverified in the game client until accepted.

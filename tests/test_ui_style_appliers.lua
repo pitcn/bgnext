@@ -241,7 +241,7 @@ return function(test)
     local layers = {}
     for _, t in ipairs(check.textures) do layers[t.layer] = t end
     isColor(layers.BACKGROUND.color, "1C2B47", 1, "toggle track uses the control token")
-    isColor(layers.BORDER.color, "8C99B0", 1, "off knob is muted")
+    isColor(layers.BORDER.color, "9AA7BD", 1, "off knob is muted")
     isColor(layers.OVERLAY.color, "0A0D14", 1, "on knob is near-black on gold")
     test.eq(layers.BORDER.width, 14, "knob is 14px")
     Style.refreshAll("classic")
@@ -268,7 +268,7 @@ return function(test)
     test.eq(Style.applyScrollBar(frame()), false, "a frame without a thumb texture is left alone")
     test.eq(Style.applyScrollBar(scroll), true, "scroll frames resolve their scroll bar")
     Style.refreshAll("preview")
-    isColor(thumb.color, "8C99B0", 1, "thumb uses muted text colour")
+    isColor(thumb.color, "9AA7BD", 1, "thumb uses muted text colour")
     test.eq(thumb.width, 4, "thumb is 4px wide")
     test.eq(up.alpha, 0, "arrow buttons are hidden in preview")
     local track, thumbHover

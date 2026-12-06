@@ -23,7 +23,7 @@ local palettes = {
         id = "selected", fill = "22345A", border = "F5B230", text = "F2F6FB", alphaLift = 0.30, borderAlpha = 0.95,
     },
     disabled = {
-        id = "disabled", fill = "15223A", border = "2E4366", text = "8C99B0", alphaLift = -0.16, borderAlpha = 0.72,
+        id = "disabled", fill = "15223A", border = "2E4366", text = "9AA7BD", alphaLift = -0.16, borderAlpha = 0.72,
     },
     danger = {
         id = "danger", fill = "2A1018", border = "8F3347", text = "FF8098", alphaLift = 0.20, borderAlpha = 0.88,
@@ -40,7 +40,7 @@ local textColors = {
     brand = "F5B230",
     primary = "F2F6FB",
     secondary = "BAC6D8",
-    muted = "8C99B0",
+    muted = "9AA7BD",
     onAccent = "0A0D14",
     success = "38C878",
     warning = "FF9F5A",

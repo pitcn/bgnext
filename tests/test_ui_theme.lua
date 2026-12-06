@@ -14,7 +14,7 @@ return function(test)
     local expected = {
         side = "0B1220", window = "101A2C", panel = "15223A", control = "1C2B47", sky = "22345A",
         accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
-        text = "F2F6FB", textDim = "BAC6D8", textMuted = "8C99B0",
+        text = "F2F6FB", textDim = "BAC6D8", textMuted = "9AA7BD",
         success = "38C878", warning = "FF9F5A", danger = "FF8098",
         -- Legacy ledger-skin aliases follow the new surface ladder.
         surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",
@@ -76,6 +76,23 @@ return function(test)
         test.eq(contrast("textDim", ground) >= 7, true, "secondary text keeps 7:1 on " .. ground)
     end
     test.eq(contrast("onAccent", "accent") >= 7, true, "text on the gold fill keeps 7:1")
+    -- Muted text must also clear 4.5:1 on the sky band and on a selected row wash.
+    test.eq(contrast("textMuted", "sky") >= 4.5, true, "muted text keeps 4.5:1 on the sky band")
+    local function blendHex(fg, bg, a)
+        local out = {}
+        for i = 1, 3 do
+            local f, b = tonumber(fg:sub(i * 2 - 1, i * 2), 16), tonumber(bg:sub(i * 2 - 1, i * 2), 16)
+            out[i] = string.format("%02X", math.floor(f * a + b * (1 - a) + 0.5))
+        end
+        return table.concat(out)
+    end
+    local selectedRow = blendHex("FFFFFF", p.colors.panel, p.overlays.selected)
+    local function contrastOn(fgKey, hex)
+        local x, y = lum(p.colors[fgKey]), lum(hex)
+        if x < y then x, y = y, x end
+        return (x + 0.05) / (y + 0.05)
+    end
+    test.eq(contrastOn("textMuted", selectedRow) >= 4.5, true, "muted text keeps 4.5:1 on a selected row")
 
     local frame = {
         GetParent = function() return "parent" end,
