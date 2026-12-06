@@ -434,9 +434,16 @@ end
 -- markup rather than assuming that classic was white.
 kinds.label = {
     build = function() return {} end,
-    capture = function(frame)
-        return { font = captureFont(frame), text = call(frame, "GetText"), alpha = call(frame, "GetAlpha"),
-            width = call(frame, "GetWidth"), wrap = call(frame, "CanWordWrap"), points = pointsOf(frame) }
+    -- Only properties the preview actually changes are captured, so live
+    -- counters and layout updated while preview is on survive a switch back.
+    capture = function(frame, entry)
+        local opts = entry and entry.opts or {}
+        local saved = { font = captureFont(frame) }
+        if opts.text or opts.stripMarkup then saved.text = call(frame, "GetText") end
+        if opts.alpha then saved.alpha = call(frame, "GetAlpha") end
+        if opts.width then saved.width = call(frame, "GetWidth"); saved.wrap = call(frame, "CanWordWrap") end
+        if opts.after then saved.points = pointsOf(frame) end
+        return saved
     end,
     preview = function(frame, entry)
         local opts = entry.opts
@@ -458,7 +465,7 @@ kinds.label = {
         if saved.alpha then call(frame, "SetAlpha", saved.alpha) end
         if saved.width then call(frame, "SetWidth", saved.width) end
         if saved.wrap ~= nil then call(frame, "SetWordWrap", saved.wrap) end
-        restorePoints(frame, saved.points)
+        if saved.points then restorePoints(frame, saved.points) end
     end,
 }
 
@@ -483,7 +490,19 @@ kinds.tab = {
     restore = function(frame, entry, saved)
         entry.parts.bar:Hide()
         restoreAlphas({call(frame, "GetHighlightTexture")}, saved.highlight)
-        restoreFont(fontOf(frame), saved.font)
+        -- Classic tabs take their look from the per-state font objects, so the
+        -- current selection decides the font rather than the captured one.
+        local fs = fontOf(frame)
+        local object = call(frame, call(frame, "IsEnabled") == false and "GetDisabledFontObject" or "GetNormalFontObject")
+        if fs and object and type(object.GetFont) == "function" then
+            call(fs, "SetFontObject", object)
+            local path, size, flags = object:GetFont()
+            if path then fs:SetFont(path, size, flags or "") end
+            local r, g, b, a = call(object, "GetTextColor")
+            if r then call(fs, "SetTextColor", r, g, b, a or 1) end
+        else
+            restoreFont(fs, saved.font)
+        end
     end,
 }
 
@@ -545,17 +564,46 @@ kinds.slider = {
     end,
 }
 
+-- Native lines are often solid colours (SetColorTexture), which cannot be read
+-- back. Preview hides the native line and draws its own hairline on the same
+-- endpoints, so classic is restored by simply showing the original again.
+local function copyLinePoint(source, target, getter, setter, parent)
+    local point, relativeTo, x, y = call(source, getter)
+    if point then target[setter](target, point, relativeTo or parent, x or 0, y or 0) end
+end
+
 kinds.line = {
-    build = function() return {} end,
+    build = function(frame)
+        local parent = call(frame, "GetParent")
+        if not parent or type(parent.CreateLine) ~= "function" then return {} end
+        local ok, overlay = pcall(parent.CreateLine, parent, nil, call(frame, "GetDrawLayer") or "ARTWORK")
+        if not ok or not overlay then return {} end
+        copyLinePoint(frame, overlay, "GetStartPoint", "SetStartPoint", parent)
+        copyLinePoint(frame, overlay, "GetEndPoint", "SetEndPoint", parent)
+        overlay:Hide()
+        return { overlay = overlay }
+    end,
     capture = function(frame)
-        return { texture = captureTexture(frame), thickness = call(frame, "GetThickness") }
+        return { alpha = call(frame, "GetAlpha"), texture = captureTexture(frame), thickness = call(frame, "GetThickness") }
     end,
-    preview = function(frame)
-        paint(frame, "white", 0.10); call(frame, "SetThickness", 1)
+    preview = function(frame, entry)
+        local overlay = entry.parts.overlay
+        if overlay then
+            paint(overlay, "white", 0.10); call(overlay, "SetThickness", 1)
+            overlay:SetShown(call(frame, "IsShown") ~= false)
+            call(frame, "SetAlpha", 0)
+        else
+            paint(frame, "white", 0.10); call(frame, "SetThickness", 1)
+        end
     end,
-    restore = function(frame, _, saved)
+    restore = function(frame, entry, saved)
+        local overlay = entry.parts.overlay
+        if overlay then
+            overlay:Hide(); call(frame, "SetAlpha", saved.alpha or 1)
+            return
+        end
         -- Line endpoints are independent of Texture anchors and never move.
-        call(frame, "SetTexture", saved.texture.file)
+        if saved.texture.file then call(frame, "SetTexture", saved.texture.file) end
         if #saved.texture.vertex >= 3 then call(frame, "SetVertexColor", unpack(saved.texture.vertex)) end
         call(frame, "SetThickness", saved.thickness)
     end,
@@ -1080,7 +1128,8 @@ function M.findTitleLine(frame)
     if not frame or type(frame.GetRegions) ~= "function" then return end
     for _, region in ipairs({frame:GetRegions()}) do
         if call(region, "GetObjectType") == "Line" then
-            local _, _, y = call(region, "GetStartPoint")
+            -- GetStartPoint returns point, relativeTo, offsetX, offsetY.
+            local _, _, _, y = call(region, "GetStartPoint")
             if y == -21 then return region end
         end
     end

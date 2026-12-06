@@ -150,5 +150,60 @@ return function(test)
     test.eq(ledger:find("UIStyle.BOSS_LABEL_FONT_SIZE", 1, true) ~= nil, true,
         "ledger boss labels use the shared readable font size")
 
+    -- Regressions from the phase-2 review: live text and solid native lines.
+    local function fakeText(text)
+        local fs = { text = text, font = { "Fonts\\X.ttf", 13, "OUTLINE" }, color = { 1, 1, 1, 1 } }
+        function fs:GetText() return self.text end
+        function fs:SetText(value) self.text = value end
+        function fs:GetFont() return unpack(self.font) end
+        function fs:SetFont(a, b, c) self.font = { a, b, c } end
+        function fs:GetTextColor() return unpack(self.color) end
+        function fs:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
+        return fs
+    end
+    local counter = fakeText("1 / 100")
+    Style.applyLabel(counter, { role = "caption", color = "textDim" })
+    Style.refreshAll("preview")
+    counter:SetText("2 / 100")
+    Style.refreshAll("classic")
+    test.eq(counter.text, "2 / 100", "switching back keeps a counter updated during preview")
+    test.eq(counter.font[2], 13, "switching back restores the classic font size")
+
+    local overlays = {}
+    local parent = {}
+    function parent:CreateLine()
+        local line = { shown = true, points = {} }
+        function line:SetStartPoint(...) self.points.start = { ... } end
+        function line:SetEndPoint(...) self.points.finish = { ... } end
+        function line:SetColorTexture(...) self.color = { ... } end
+        function line:SetThickness(value) self.thickness = value end
+        function line:Show() self.shown = true end
+        function line:Hide() self.shown = false end
+        function line:SetShown(value) self.shown = value and true or false end
+        overlays[#overlays + 1] = line
+        return line
+    end
+    local native = { alpha = 1, colorCalls = 0 }
+    function native:GetParent() return parent end
+    function native:GetObjectType() return "Line" end
+    function native:GetStartPoint() return "TOPLEFT", parent, 5, -40 end
+    function native:GetEndPoint() return "TOPLEFT", parent, 600, -40 end
+    function native:GetAlpha() return self.alpha end
+    function native:SetAlpha(value) self.alpha = value end
+    function native:IsShown() return true end
+    function native:SetColorTexture() self.colorCalls = self.colorCalls + 1 end
+    function native:SetTexture() self.colorCalls = self.colorCalls + 1 end
+    Style.applyHairline(native)
+    Style.refreshAll("preview")
+    test.eq(native.alpha, 0, "preview hides the native solid line")
+    test.eq(overlays[1] and overlays[1].shown, true, "preview draws its own hairline")
+    test.eq(overlays[1].points.start[4], -40, "hairline follows the native endpoints")
+    Style.refreshAll("classic")
+    test.eq(native.alpha, 1, "classic shows the native line again")
+    test.eq(native.colorCalls, 0, "the native solid colour is never overwritten")
+    test.eq(overlays[1].shown, false, "classic hides the preview hairline")
+    Style.refreshAll("preview"); Style.refreshAll("classic")
+    test.eq(#overlays, 1, "repeated switches reuse one hairline")
+
     BG = nil
 end

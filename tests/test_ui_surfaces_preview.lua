@@ -294,7 +294,7 @@ return function(test)
             frame.titleBg:SetGradient("VERTICAL", {r=.3,g=.6,b=.9,a=.2}, {r=.3,g=.6,b=.9,a=0})
             local line = newObject("texture")
             line.kind = "Line"
-            line.GetStartPoint = function() return "TOPLEFT",1,-21 end
+            line.GetStartPoint = function() return "TOPLEFT",nil,1,-21 end
             line:SetColorTexture(.3,.6,.9,.5)
             frame.regions = {frame.titleBg,line}
             frame.titleLine = line
