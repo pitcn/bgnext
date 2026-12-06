@@ -178,22 +178,27 @@ function M.attach(parent,options)
     hint:SetWidth(math.max(100,main:GetWidth()-240))
     hint:SetWordWrap(true)
     hint:SetText(L['左键加入心愿，右键取消；未缓存装备保留在待分类。'])
+    local Style=BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyLabel then Style.applyLabel(hint,{role='caption',color='textDim'}) end
     local menu=CreateFrame('Frame',nil,panel,'BackdropTemplate')
     menu:SetPoint('TOPLEFT',groupButton,'BOTTOMLEFT',0,-3)
     menu:SetSize(180,#groups*23+10)
     menu:SetFrameLevel(panel:GetFrameLevel()+30)
     menu:SetBackdrop({bgFile='Interface/ChatFrame/ChatFrameBackground'})
     menu:SetBackdropColor(0.05,0.05,0.05,1);menu:Hide()
+    if Style and Style.applyPanel then Style.applyPanel(menu,{surface='panel',alpha=1}) end
     local rows={}
     local previous=button(panel,L['上一页'],100)
     previous:SetPoint('BOTTOMLEFT',main,'BOTTOMLEFT',25,75)
     local pageText=text(panel,13)
     pageText:SetPoint('LEFT',previous,'RIGHT',15,0)
+    if Style and Style.applyInk then Style.applyInk(pageText,{role='body',color='textDim'}) end
     local nextPage=button(panel,L['下一页'],100)
     nextPage:SetPoint('LEFT',pageText,'RIGHT',15,0)
     local empty=text(panel,14)
     empty:SetPoint('TOPLEFT',main,'TOPLEFT',30,-112)
     empty:SetText(L['该部位没有可添加的直接掉落。'])
+    if Style and Style.applyInk then Style.applyInk(empty,{role='body',color='textMuted'}) end
     local controller
     local function active()
         return view.mode=='slots' and panel:IsVisible() and options.enabled()
@@ -226,6 +231,14 @@ function M.attach(parent,options)
                     bt:SetHighlightTexture('Interface/QuestFrame/UI-QuestTitleHighlight')
                     bt.label=text(bt,14);bt.label:SetPoint('TOPLEFT',bt,'TOPLEFT',0,-1)
                     bt.source=text(bt,11);bt.source:SetPoint('TOPLEFT',bt.label,'BOTTOMLEFT',0,-2)
+                    -- Preview only (pooled rows): row hover wash replaces the native highlight,
+                    -- chosen items get the gold edge bar, source text is secondary.
+                    if Style and Style.applyRow then
+                        local native=type(bt.GetHighlightTexture)=='function' and bt:GetHighlightTexture() or nil
+                        Style.applyRow(bt,{cover={native}})
+                        Style.applyInk(bt.label,{role='body',color='text'})
+                        Style.applyInk(bt.source,{role='caption',color='textMuted'})
+                    end
                     bt:SetScript('OnMouseDown',function(self) self.pressed=self.entry end)
                     bt:SetScript('OnClick',function(self,mouseButton)
                         local pressed=self.pressed;self.pressed=nil
@@ -246,6 +259,7 @@ function M.attach(parent,options)
                 bt.entry=entry;bt:SetShown(entry~=nil)
                 if entry then
                     local selected=options.contains(entry.itemId,context.raidId)
+                    if Style and Style.setRowSelected then Style.setRowSelected(bt,selected) end
                     bt.label:SetText((selected and '|cff00ff00'..L['已选']..'|r  ' or '')..(entry.link or entry.name))
                     bt.label:SetWidth(math.max(180,main:GetWidth()-90))
                     local sources={}
