@@ -447,7 +447,7 @@ local function createUI()
     title:SetText(L["< 装备过滤 >"])
     local Style = BG.BGNext and BG.BGNext.UIStyle
     if Style and Style.applyPanel then
-        Style.applyPanel(main, { surface = "window", alpha = 0.97, title = title, titleRole = "sectionTitle" })
+        Style.applyPanel(main, { surface = "window", alphaRole = "window", title = title, titleRole = "sectionTitle" })
     end
 
     local profileRow = CreateFrame("Frame", nil, main)
@@ -498,7 +498,7 @@ local function createUI()
     edit.Title = edit:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     edit.Title:SetPoint("TOP", 0, -15)
     if Style and Style.applyPanel then
-        Style.applyPanel(edit, { surface = "panel", alpha = 0.98, title = edit.Title, titleRole = "sectionTitle" })
+        Style.applyPanel(edit, { surface = "panel", alphaRole = "popup", title = edit.Title, titleRole = "sectionTitle" })
     end
     local nameLabel = edit:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", 25, -45)

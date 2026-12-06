@@ -139,6 +139,15 @@ return function(test)
     test.eq(sameColor(off.textures[1], "text", 1), false, "disabled toggle gives no hover feedback")
     off.scripts.OnLeave(); off.enabled = true; off.scripts.OnEnable()
     test.eq(sameColor(slider.textures[1], "controlEdge", 1), true, "slider track is visible against the window")
+    -- The filled segment runs from the left end to the thumb centre; anchoring it
+    -- to the thumb keeps it correct with no script or value maths.
+    local fill = slider.textures[2]
+    test.eq(sameColor(fill, "accent", 1), true, "slider fill is the accent")
+    test.eq(fill:GetHeight(), 4, "slider fill matches the track height")
+    test.eq(fill:IsShown(), true, "slider fill is visible in the preview")
+    test.eq(fill.points[1][1] == "LEFT" and fill.points[1][2] == slider, true, "slider fill starts at the left end")
+    test.eq(fill.points[2][1] == "RIGHT" and fill.points[2][2] == thumb and fill.points[2][3] == "CENTER", true,
+        "slider fill ends at the thumb centre")
     tabs[2].scripts.OnEnter()
     test.eq(tabs[2].textures[1]:IsShown(), true, "hovered tab shows a hint underline")
     test.eq(sameColor(tabs[2].textures[1], "controlEdge", 1), true, "hint underline is not the gold selection bar")
@@ -163,6 +172,7 @@ return function(test)
     tabs[2]:SetEnabled(true)
     test.eq(thumb:GetTexture(), "nativeThumb", "classic restores slider thumb")
     test.eq(thumb:GetWidth(), 18, "classic restores slider thumb size")
+    test.eq(fill:IsShown(), false, "classic hides the slider fill")
     test.eq(select(2, slider.Low:GetFont()), 11, "classic restores slider captions")
     test.eq(line:GetThickness(), 1.5, "classic restores divider thickness")
     test.eq(line:GetTexture(), "nativeLine", "classic restores divider art")

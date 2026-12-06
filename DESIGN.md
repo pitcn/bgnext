@@ -34,7 +34,9 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 
 ## Typography
 
-- Type ladder: window title 18, section title 15, heading 14, body and control 13, table and caption 12.
+- Type ladder: window title 18, section title 15, heading 14, body and control 13, table and caption 12. Buttons never outgrow classic: 13px, no outline, restored on switching back. Long-form reading (About, guide text) may stay at 14.
+- Opacity tokens: windows 94% (`UIStyle.alpha("window")`), popups and menus 97% (`UIStyle.alpha("popup")`). Any ground that carries body text is floored at 85% (`alphaRole` or `body` on `applyPanel`); user transparency sliders (the ledger) are not floored.
+- Overview rows: a single shared 11% white wash follows the pointer across the whole row. Sliders: a gold filled segment runs from the left end to the thumb centre, anchored to the thumb.
 - Use one font voice. Hierarchy comes from size and color, not a different color per section.
 - Avoid repeating labels inside every row when a column or mode already explains the meaning.
 

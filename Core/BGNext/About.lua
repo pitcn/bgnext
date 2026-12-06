@@ -96,7 +96,7 @@ local function createPanel(info)
     -- Preview look only; classic keeps the colours set above.
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyPanel then
-        Style.applyPanel(panel, { surface = "window", alpha = 0.97, title = title, closeButton = close })
+        Style.applyPanel(panel, { surface = "window", alphaRole = "popup", title = title, closeButton = close })
         Style.styleText(body, "secondary", "EBEBEB")
         Style.applyScrollBar(scroll)
     end

@@ -63,7 +63,12 @@ return function(test)
         function w:GetStringWidth() return 40 end
         return w
     end
-    CreateFrame = function(kind) return widget(kind) end
+    local checkButtons = {}
+    CreateFrame = function(kind)
+        local w = widget(kind)
+        if kind == "CheckButton" then checkButtons[#checkButtons + 1] = w end
+        return w
+    end
     local buttons = {}
     BG.OptionsCreateTab = function() return widget("panel") end
     BG.CreateButton = function() local b = widget("Button"); buttons[#buttons + 1] = b; return b end
@@ -74,6 +79,16 @@ return function(test)
     local afterFirst = created
     for _ = 1, 5 do buttons[1].scripts.OnClick(); buttons[2].scripts.OnClick() end
     test.eq(created, afterFirst, "mode clicks create no new widgets")
+    -- A toggle click flips the saved feature and re-renders into the same widgets.
+    local firstCheck = checkButtons[1]
+    test.eq(firstCheck ~= nil, true, "optional rows own a check button")
+    local beforeCount = created
+    local wasEnabled = firstCheck.checked
+    firstCheck.checked = not wasEnabled
+    firstCheck.scripts.OnClick(firstCheck)
+    firstCheck.checked = wasEnabled
+    firstCheck.scripts.OnClick(firstCheck)
+    test.eq(created, beforeCount, "toggle clicks create no new widgets")
     local before = ui.viewModel(BG.BGNext.DB, "titan").mode
     test.eq(before, "basic", "last mode click applied")
     CreateFrame, BG.OptionsCreateTab, BG.CreateButton, BG.IsTitan = nil, nil, nil, nil

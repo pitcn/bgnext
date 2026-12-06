@@ -98,6 +98,7 @@ function M.buildPanel()
     -- Headings and rows are pooled by position: a refresh after a toggle or a
     -- mode click reuses the same widgets instead of creating new ones.
     local headingPool, rowPool = {}, {}
+    local render -- assigned below; the row checks call it after a toggle
 
     local function heading(index)
         local text = headingPool[index]
@@ -125,7 +126,7 @@ function M.buildPanel()
             if not line.rowId then return end
             M.toggleFeature(BG.BGNext.DB, family, line.rowId, self:GetChecked() and true or false)
             refreshRuntimes()
-            M.render()
+            render()
         end)
         line.name = line:CreateFontString()
         line.name:SetPoint("TOPLEFT", line, 24, 0)
@@ -144,7 +145,7 @@ function M.buildPanel()
         return line
     end
 
-    local function render()
+    render = function()
         for _, widget in ipairs(widgets) do
             widget:Hide()
             if Style then Style.hideSectionRule(widget) end
@@ -191,7 +192,6 @@ function M.buildPanel()
         end
         panel:SetSize(650, math.max(1, -y + 20))
     end
-    M.render = render
     fullButton:SetScript("OnClick", function() M.applyMode(BG.BGNext.DB, family, "full"); refreshRuntimes(); render() end)
     basicButton:SetScript("OnClick", function() M.applyMode(BG.BGNext.DB, family, "basic"); refreshRuntimes(); render() end)
     render()

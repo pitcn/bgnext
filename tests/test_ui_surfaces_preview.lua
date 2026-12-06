@@ -422,7 +422,7 @@ return function(test)
             test.eq(#s.frame.textures, 0, "bill: classic creates no textures")
         end,
         preview = function(s)
-            hasGround(s.frame, "101A2C", 0.96, "bill: preview ground is the window token")
+            hasGround(s.frame, "101A2C", 0.97, "bill: preview ground is the popup token")
             test.eq(s.frame.bdColor[4], 0, "bill: backdrop fill hidden under the panel")
             test.eq(s.frame.bdBorder[4], 0, "bill: backdrop border hidden under the hairline")
             isColor(s.title.color, TOKEN_TEXT, 1, "bill: preview title uses the text token")
@@ -457,7 +457,7 @@ return function(test)
             test.eq(s.close.normal.alpha, 1, "trade: classic close art unchanged")
         end,
         preview = function(s)
-            hasGround(s.frame, "101A2C", 0.96, "trade: preview ground is the window token")
+            hasGround(s.frame, "101A2C", 0.97, "trade: preview ground is the popup token")
             test.eq(s.frame.bdBorder[4], 0, "trade: cyan border hidden in preview")
             isColor(s.frame.title.color or s.frame.fonts[1].color, TOKEN_TEXT, 1, "trade: preview title uses the text token")
             test.eq(s.close.normal.alpha, 0, "trade: native close art hidden")
@@ -523,7 +523,7 @@ return function(test)
             test.eq(s.frame.Bg.alpha, 0, "guide: classic ground is covered in preview")
             test.eq(s.frame.titleBg.alpha, 0, "guide: classic title band is covered in preview")
             test.eq(s.frame.divider.alpha, 0, "guide: classic title divider is covered in preview")
-            hasGround(s.frame, "101A2C", 0.96, "guide: preview ground is the window token")
+            hasGround(s.frame, "101A2C", 0.94, "guide: preview ground is the window token")
             isColor(s.frame.titleText.color, TOKEN_TEXT, 1, "guide: preview title uses the text token")
             test.eq(s.frame.titleText.font[2], 18, "guide: preview title is the 18 window title")
             test.eq(s.scroll.bdColor[4], 0, "guide: content backdrop hidden under the card")
@@ -619,7 +619,7 @@ return function(test)
             test.eq(#s.frame.textures, 0, "overview: classic window gains no textures")
         end,
         preview = function(s)
-            hasGround(s.frame, "101A2C", 0.96, "overview: preview ground is the window token")
+            hasGround(s.frame, "101A2C", 0.94, "overview: preview ground is the window token")
             test.eq(s.frame.bdBorder[4], 0, "overview: black border hidden under the hairline")
             test.eq(s.frame.bdColor[4], 0, "overview: backdrop fill hidden under the panel")
             local glyph
@@ -685,6 +685,60 @@ return function(test)
         test.eq(colors.stripeDark.a, 0, "own characters: preview dark stripe is transparent")
         test.eq(UI.metrics.rowHeight, 20, "own characters: metrics are untouched")
 
+        -- Full-row hover: one shared 11% wash that follows the pointer (preview only).
+        do
+            local rowLayout = { width = 400, height = 120, sections = { { key = "raid", title = "t", titleY = -8,
+                headerY = -30, addX = 0, nameHeader = "n", columns = {}, rows = { { y = -50, stripe = "light",
+                class = "WARRIOR", cells = {}, name = "A" } } } } }
+            local realCreateFrame = CreateFrame
+            CreateFrame = function(kind, name, parent)
+                local o = realCreateFrame(kind, name, parent)
+                o.RegisterForClicks = function() end
+                return o
+            end
+            local hoverHost = CreateFrame("Frame", nil, UIParent)
+            UI.SetFrame(hoverHost)
+            UI.SetRowHandler(function() end)
+            local function hoverWash()
+                for _, t in ipairs(hoverHost.textures) do
+                    local c = t.color
+                    if t.shown and c and c[1] == 1 and c[2] == 1 and c[3] == 1 and near(c[4], 0.11) then return t end
+                end
+            end
+            local function rowButton()
+                for _, o in ipairs(created) do
+                    if o.kind == "Button" and o.parent == hoverHost and o.__row and not o.__cell then return o end
+                end
+            end
+            Style.refreshAll("classic")
+            UI.Draw(rowLayout)
+            local classicButton = rowButton()
+            test.eq(classicButton ~= nil, true, "own characters: rows keep their hit button")
+            local texturesBefore = #hoverHost.textures
+            classicButton.scripts.OnEnter(classicButton)
+            test.eq(hoverWash(), nil, "own characters: classic shows no row hover wash")
+            test.eq(#hoverHost.textures, texturesBefore, "own characters: classic hover creates no texture")
+            Style.refreshAll("preview")
+            UI.Draw(rowLayout)
+            local previewButton = rowButton()
+            previewButton.scripts.OnEnter(previewButton)
+            local wash = hoverWash()
+            test.eq(wash ~= nil, true, "own characters: preview hover paints a row wash")
+            test.eq(wash.points[1][3], 8, "own characters: the wash starts at the window padding")
+            test.eq(wash.points[1][4], -50, "own characters: the wash sits on the hovered row")
+            test.eq(wash.width, 384, "own characters: the wash spans the row width")
+            local washCount = #hoverHost.textures
+            previewButton.scripts.OnLeave(previewButton)
+            test.eq(hoverWash(), nil, "own characters: the wash leaves with the pointer")
+            previewButton.scripts.OnEnter(previewButton)
+            test.eq(#hoverHost.textures, washCount, "own characters: repeated hover reuses one texture")
+            UI.Draw(rowLayout)
+            test.eq(hoverWash(), nil, "own characters: a redraw clears a stale wash")
+            CreateFrame = realCreateFrame
+            UI.SetFrame(host)
+            UI.SetRowHandler(nil)
+            Style.refreshAll("preview")
+        end
         -- A live switch redraws the overview only while it is visible.
         local redraws = 0
         UI.Refresh = function() redraws = redraws + 1 end

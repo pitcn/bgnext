@@ -31,7 +31,7 @@ function M.skinPass()
     local theme = Style.isPreviewActive() and "preview" or "classic"
     if done[main] == theme then return end
     done[main] = theme
-    Style.applyPanel(ground, {surface = "window", alpha = 0.94})
+    Style.applyPanel(ground, {surface = "window", alphaRole = "window"})
     local first = true
     for _, region in ipairs(regions(main)) do
         if call(region, "GetObjectType") == "FontString" then

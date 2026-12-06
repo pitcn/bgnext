@@ -367,7 +367,7 @@ local function ensureWindow()
     -- Preview look only (classic keeps the black backdrop above).
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyPanel then
-        Style.applyPanel(window, { surface = "window", alpha = 0.96 })
+        Style.applyPanel(window, { surface = "window", alphaRole = "window" })
     end
     window:SetSize(480, 200)
     window:SetMovable(true)
