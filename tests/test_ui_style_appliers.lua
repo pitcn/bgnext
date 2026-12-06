@@ -195,7 +195,8 @@ return function(test)
     Style.setRowSelected(rows[2], true)
     test.eq(#rows[2].textures, 0, "classic rows stay untouched even when selected")
     Style.refreshAll("preview")
-    test.eq(#rows[1].textures, 3, "a row owns exactly three preview textures")
+    test.eq(#rows[1].textures, 1, "an unselected row owns one preview texture")
+    test.eq(#rows[2].textures, 3, "a selected row adds its wash and gold bar lazily")
     local hover, wash, bar
     for _, t in ipairs(rows[2].textures) do
         if t.layer == "HIGHLIGHT" then hover = t elseif t.width == 2 then bar = t else wash = t end
@@ -205,7 +206,7 @@ return function(test)
     isColor(bar.color, "F5B230", 1, "selected row bar is gold")
     test.eq(bar.shown and bar.width == 2, true, "selected bar is 2px wide")
     isColor(wash.color, "FFFFFF", 0.11, "selected wash is 11% white")
-    test.eq(rows[1].textures[3].shown or rows[1].textures[2].shown, false, "unselected rows hide wash and bar")
+    test.eq(#rows[1].textures, 1, "unselected rows never build wash and bar")
     Style.setRowSelected(rows[2], false)
     test.eq(bar.shown, false, "deselecting hides the bar")
     Style.setRowSelected(rows[2], true)

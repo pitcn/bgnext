@@ -460,7 +460,7 @@ return function(test)
             isColor(s.frame.title.color or s.frame.fonts[1].color, TOKEN_TEXT, 1, "trade: preview title uses the text token")
             test.eq(s.close.normal.alpha, 0, "trade: native close art hidden")
             test.eq(s.close.fonts[1].text, "×", "trade: close uses the glyph")
-            test.eq(#s.last.textures, 3, "trade: each pooled row gets its three hover/selected textures once")
+            test.eq(#s.last.textures, 1, "trade: each pooled row gets one hover texture (selected parts are lazy)")
             isColor(s.row.timeText.color, TOKEN_DIM, 1, "trade: remaining time uses textDim")
             isColor(s.frame.empty.color, TOKEN_MUTED, 1, "trade: empty text uses textMuted")
         end,

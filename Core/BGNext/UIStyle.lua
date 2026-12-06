@@ -47,10 +47,16 @@ local textColors = {
     danger = "FF8098",
 }
 
+-- Hex strings are parsed once; hover and refresh paths reuse the numbers.
+local rgbCache = {}
 local function hexRGB(hex)
-    return tonumber(hex:sub(1, 2), 16) / 255,
-        tonumber(hex:sub(3, 4), 16) / 255,
-        tonumber(hex:sub(5, 6), 16) / 255
+    local rgb = rgbCache[hex]
+    if not rgb then
+        rgb = { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
+            tonumber(hex:sub(5, 6), 16) / 255 }
+        rgbCache[hex] = rgb
+    end
+    return rgb[1], rgb[2], rgb[3]
 end
 
 local function boundedAlpha(alpha, lift)
@@ -112,30 +118,32 @@ function M.isPreviewEnabled(root)
         and root.settings.uiTheme == "preview"
 end
 
-function M.applyButton(button, state, alpha)
-    if not button or not button.bg then return false end
+-- Named (not a closure) so hovering a button allocates nothing.
+local function paintButton(button, state, alpha)
     local palette = M.palette(state)
     local fillR, fillG, fillB = hexRGB(palette.fill)
     local borderR, borderG, borderB = hexRGB(palette.border)
     local textR, textG, textB = hexRGB(palette.text)
-    local ok = pcall(function()
-        if type(button.bg.SetColorTexture) == "function" then
-            button.bg:SetColorTexture(fillR, fillG, fillB, 1)
-        end
-        if type(button.bg.SetAlpha) == "function" then
-            button.bg:SetAlpha(boundedAlpha(alpha, palette.alphaLift))
-        end
-        if type(button.SetBackdropBorderColor) == "function" then
-            button:SetBackdropBorderColor(borderR, borderG, borderB, palette.borderAlpha)
-        end
-        local font = fontOf(button)
-        if font and type(font.SetTextColor) == "function" then
-            font:SetTextColor(textR, textG, textB, 1)
-        end
-        button._BGNextVisualState = palette.id
-        if repaintSegment then repaintSegment(button, state) end
-    end)
-    return ok
+    if type(button.bg.SetColorTexture) == "function" then
+        button.bg:SetColorTexture(fillR, fillG, fillB, 1)
+    end
+    if type(button.bg.SetAlpha) == "function" then
+        button.bg:SetAlpha(boundedAlpha(alpha, palette.alphaLift))
+    end
+    if type(button.SetBackdropBorderColor) == "function" then
+        button:SetBackdropBorderColor(borderR, borderG, borderB, palette.borderAlpha)
+    end
+    local font = fontOf(button)
+    if font and type(font.SetTextColor) == "function" then
+        font:SetTextColor(textR, textG, textB, 1)
+    end
+    button._BGNextVisualState = palette.id
+    if repaintSegment then repaintSegment(button, state) end
+end
+
+function M.applyButton(button, state, alpha)
+    if type(button) ~= "table" or not button.bg then return false end
+    return (pcall(paintButton, button, state, alpha))
 end
 
 function M.setButtonState(button, state, alpha)
@@ -245,6 +253,8 @@ end
 
 local registries = {}
 local activeTheme
+-- Bumped by every theme refresh so cached per-row paints are redone once.
+local paintGeneration = 0
 
 local function previewTokens()
     return UITheme.tokens.preview
@@ -561,18 +571,51 @@ kinds.line = {
     end,
 }
 
--- Capsules made from solid scan lines: no imported art or recurring work.
+-- Capsules made from a few solid blocks (a centre block plus two stepped
+-- ends), not one texture per scan line: a 36x18 capsule is five textures
+-- instead of eighteen. No imported art, no recurring work.
+local CAPSULE_STEPS = 2
+
+local function capsuleSpecs(width, height)
+    local radius = height / 2
+    local specs = { { x = radius, y = 0, w = width - radius * 2, h = height } }
+    local column = radius / CAPSULE_STEPS
+    for step = 1, CAPSULE_STEPS do
+        local rise = radius - (step - 0.5) * column
+        local tall = 2 * math.sqrt(radius * radius - rise * rise)
+        local y = (height - tall) / 2
+        specs[#specs + 1] = { x = (step - 1) * column, y = y, w = column, h = tall }
+        specs[#specs + 1] = { x = width - step * column, y = y, w = column, h = tall }
+    end
+    return specs
+end
+
+local function placeCapsule(frame, strips, x, y)
+    for _, strip in ipairs(strips) do
+        strip.tex:ClearAllPoints()
+        strip.tex:SetPoint("TOPLEFT", frame, "TOPLEFT", x + strip.x, -(y + strip.y))
+        strip.tex:SetSize(strip.w, strip.h)
+    end
+end
+
 local function capsule(frame, width, height, layer, inset)
     local strips = {}
-    for y = 0, height - 1 do
-        local radius, dy = height / 2, y + 0.5 - height / 2
-        local cut = radius - math.sqrt(radius * radius - dy * dy)
-        local strip = newTexture(frame, layer, 1)
-        strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (inset or 0) + cut, -(inset or 0) - y)
-        strip:SetSize(width - cut * 2, 1)
-        strips[#strips + 1] = strip
+    for _, spec in ipairs(capsuleSpecs(width, height)) do
+        strips[#strips + 1] = { tex = newTexture(frame, layer, 1), x = spec.x, y = spec.y, w = spec.w, h = spec.h }
     end
+    placeCapsule(frame, strips, inset or 0, inset or 0)
     return strips
+end
+
+local function paintCapsule(strips, key, alpha, shown)
+    for _, strip in ipairs(strips) do
+        paint(strip.tex, key, alpha)
+        strip.tex:SetShown(shown ~= false)
+    end
+end
+
+local function hideCapsule(strips)
+    for _, strip in ipairs(strips) do strip.tex:Hide() end
 end
 
 kinds.optionsToggle = {
@@ -602,17 +645,13 @@ kinds.optionsToggle = {
         end
         setAlphas(buttonArt(frame), 0); call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
         call(frame, "SetAlpha", (saved.alpha or 1) * (call(frame, "IsEnabled") == false and 0.45 or 1))
-        for _, strip in ipairs(entry.parts.edge) do paint(strip, on and "accent" or "white", on and 1 or 0.10); strip:Show() end
-        for _, strip in ipairs(entry.parts.track) do paint(strip, on and "accent" or "control", 1); strip:Show() end
-        for i, strip in ipairs(entry.parts.knob) do
-            local radius, dy = 7, i - 0.5 - 7
-            local cut = radius - math.sqrt(radius * radius - dy * dy)
-            strip:ClearAllPoints(); strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (on and 20 or 2) + cut, -2 - (i-1))
-            paint(strip, "text", 1); strip:Show()
-        end
+        paintCapsule(entry.parts.edge, on and "accent" or "white", on and 1 or 0.10)
+        paintCapsule(entry.parts.track, on and "accent" or "control", 1)
+        placeCapsule(frame, entry.parts.knob, on and 20 or 2, 2)
+        paintCapsule(entry.parts.knob, "text", 1)
     end,
     restore = function(frame, entry, saved)
-        for _, list in pairs(entry.parts) do showAll(list, false) end
+        for _, strips in pairs(entry.parts) do hideCapsule(strips) end
         restorePoints(frame, saved.points); call(frame, "SetSize", saved.width, saved.height)
         if #saved.hit == 4 then call(frame, "SetHitRectInsets", unpack(saved.hit)) end
         call(frame, "SetAlpha", saved.alpha)
@@ -626,8 +665,9 @@ kinds.panel = {
     build = function(frame, entry)
         local parts = { ground = newTexture(frame, "BACKGROUND", -8) }
         parts.ground:SetAllPoints(frame)
-        parts.lines = hairlineBox(frame)
-        if entry.opts.header then
+        -- opts.lite: ground only, for pooled list rows (one texture each).
+        if not entry.opts.lite then parts.lines = hairlineBox(frame) end
+        if entry.opts.header and not entry.opts.lite then
             local height = M.space("header")
             parts.band = newTexture(frame, "BACKGROUND", -7)
             parts.band:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
@@ -651,7 +691,7 @@ kinds.panel = {
         local hairline = previewTokens().overlays.hairline
         paint(parts.ground, opts.surface or "panel", opts.alpha or previewTokens().defaultAlpha)
         parts.ground:Show()
-        for _, line in ipairs(parts.lines) do paint(line, "white", hairline); line:Show() end
+        for _, line in ipairs(parts.lines or {}) do paint(line, "white", hairline); line:Show() end
         if parts.band then
             paint(parts.band, "sky", 1)
             paint(parts.bandLine, "white", hairline)
@@ -670,7 +710,7 @@ kinds.panel = {
     restore = function(frame, entry, saved)
         local parts = entry.parts
         parts.ground:Hide()
-        showAll(parts.lines, false)
+        showAll(parts.lines or {}, false)
         if parts.band then parts.band:Hide(); parts.bandLine:Hide() end
         if saved.fill and saved.fill[1] then frame:SetBackdropColor(unpack(saved.fill)) end
         if saved.edge and saved.edge[1] then frame:SetBackdropBorderColor(unpack(saved.edge)) end
@@ -685,36 +725,48 @@ kinds.panel = {
 kinds.row = {
     build = function(frame)
         local buttonLike = type(frame.SetHighlightTexture) == "function"
+        -- One texture per row up front; the selected wash and gold bar are
+        -- created only the first time a row is actually selected.
         local parts = {
             hover = buttonLike and newTexture(frame, "HIGHLIGHT") or newTexture(frame, "BACKGROUND", 2),
-            wash = newTexture(frame, "BACKGROUND", 1),
-            bar = newTexture(frame, "BORDER", 1),
             buttonLike = buttonLike,
         }
         parts.hover:SetAllPoints(frame)
-        parts.wash:SetAllPoints(frame)
-        parts.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-        parts.bar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-        parts.bar:SetWidth(M.space("accentBar"))
         return parts
     end,
     capture = function(_, entry) return { cover = captureAlphas(entry.opts.cover or {}) } end,
-    preview = function(_, entry)
+    preview = function(frame, entry)
         local parts, overlays = entry.parts, previewTokens().overlays
+        -- Hover fires constantly: an unchanged state in the same theme pass is a no-op.
+        local key = paintGeneration * 4 + (entry.hovered and 1 or 0) + (entry.selected and 2 or 0)
+        if entry.paintKey == key then return end
+        entry.paintKey = key
         setAlphas(entry.opts.cover or {}, 0)
         if entry.opts.hover == "accent" then
             paint(parts.hover, "accent", 1)
         else
             paint(parts.hover, "white", overlays.hover)
         end
-        paint(parts.wash, "white", overlays.selected)
-        paint(parts.bar, "accent", 1)
+        if entry.selected and not parts.wash then
+            parts.wash = newTexture(frame, "BACKGROUND", 1)
+            parts.wash:SetAllPoints(frame)
+            parts.bar = newTexture(frame, "BORDER", 1)
+            parts.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+            parts.bar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+            parts.bar:SetWidth(M.space("accentBar"))
+        end
+        if parts.wash then
+            paint(parts.wash, "white", overlays.selected)
+            paint(parts.bar, "accent", 1)
+            if entry.selected then parts.wash:Show(); parts.bar:Show() else parts.wash:Hide(); parts.bar:Hide() end
+        end
         if parts.buttonLike or entry.hovered then parts.hover:Show() else parts.hover:Hide() end
-        if entry.selected then parts.wash:Show(); parts.bar:Show() else parts.wash:Hide(); parts.bar:Hide() end
     end,
     restore = function(_, entry, saved)
         local parts = entry.parts
-        parts.hover:Hide(); parts.wash:Hide(); parts.bar:Hide()
+        entry.paintKey = nil
+        parts.hover:Hide()
+        if parts.wash then parts.wash:Hide(); parts.bar:Hide() end
         restoreAlphas(entry.opts.cover or {}, saved and saved.cover or {})
     end,
 }
@@ -867,9 +919,32 @@ kinds.scroll = {
     end,
 }
 
+-- Protected frames cannot be restyled in combat without taint risk. Addon
+-- frames are never protected, but a surface may sit on a secure parent: such
+-- frames are skipped and caught up on PLAYER_REGEN_ENABLED.
+local deferred = {}
+local deferFrame, resync
+local function protectedInCombat(frame)
+    return type(InCombatLockdown) == "function" and InCombatLockdown() and call(frame, "IsProtected") == true
+end
+
+local function defer(frame, entry)
+    deferred[frame] = entry
+    if deferFrame or type(CreateFrame) ~= "function" then return end
+    deferFrame = CreateFrame("Frame")
+    deferFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    deferFrame:HookScript("OnEvent", function()
+        for held, heldEntry in pairs(deferred) do
+            deferred[held] = nil
+            pcall(resync, held, heldEntry)
+        end
+    end)
+end
+
 local function sync(frame, entry)
     local spec = kinds[entry.kind]
     if entry.broken then return end
+    if protectedInCombat(frame) then return defer(frame, entry) end
     if M.isPreviewActive() then
         if not entry.parts then
             entry.broken = true -- set first: a build that throws is never retried
@@ -884,6 +959,8 @@ local function sync(frame, entry)
     end
 end
 
+resync = sync
+
 local function entryOf(kind, frame)
     local registry = registries[kind]
     return registry and registry[frame]
@@ -897,7 +974,7 @@ local function register(kind, frame, opts)
         entry = { kind = kind, opts = {} }
         registries[kind][frame] = entry
     end
-    if opts then entry.opts = opts end
+    if opts then entry.opts = opts; entry.paintKey = nil end
     return (pcall(sync, frame, entry))
 end
 
@@ -1079,7 +1156,8 @@ end
 
 -- Only the native 22px title strip is painted; no content anchors change.
 function M.findTitleLine(frame)
-    if not frame or type(frame.GetRegions) ~= "function" then return end
+    if type(frame) ~= "table" and type(frame) ~= "userdata" then return end
+    if type(frame.GetRegions) ~= "function" then return end
     for _, region in ipairs({frame:GetRegions()}) do
         if call(region, "GetObjectType") == "Line" then
             local _, _, y = call(region, "GetStartPoint")
@@ -1207,26 +1285,39 @@ end
 -- input: template edit-box art hidden, square Control ground and hairline,
 -- 4px text insets so typed text clears the line. Geometry is unchanged.
 kinds.input = {
-    build = function() return {} end,
+    build = function(frame, entry)
+        -- opts.lite (pooled rows): one ground texture, no hairline box.
+        if entry.opts.lite then
+            local ground = newTexture(frame, "BACKGROUND", -8)
+            ground:SetAllPoints(frame)
+            return {ground = ground}
+        end
+        return {}
+    end,
     capture = function(frame, entry)
         return {art = captureAlphas(entry.opts.cover), insets = {call(frame, "GetTextInsets")}}
     end,
     preview = function(frame, entry)
-        M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", previewTokens().overlays.hairline)})
-        local box = squareBoxes[frame]
-        if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
+        if entry.parts.ground then
+            paint(entry.parts.ground, "control", 1); entry.parts.ground:Show()
+        else
+            M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", previewTokens().overlays.hairline)})
+            local box = squareBoxes[frame]
+            if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
+        end
         setAlphas(entry.opts.cover, 0)
         local i = entry.saved.insets
         if #i == 4 then call(frame, "SetTextInsets", math.max(i[1], 4), math.max(i[2], 4), i[3], i[4]) end
     end,
     restore = function(frame, entry, saved)
+        if entry.parts.ground then entry.parts.ground:Hide() end
         local box = squareBoxes[frame]
         if box and box.lines then box.ground:Hide(); showAll(box.lines, false) end
         restoreAlphas(entry.opts.cover, saved.art)
         if #saved.insets == 4 then call(frame, "SetTextInsets", unpack(saved.insets)) end
     end,
 }
-function M.applyInput(edit)
+function M.applyInput(edit, opts)
     if type(edit) ~= "table" then return false end
     local entry = entryOf("input", edit)
     local cover = entry and entry.opts.cover
@@ -1237,7 +1328,7 @@ function M.applyInput(edit)
             if call(region, "GetObjectType") == "Texture" then cover[#cover + 1] = region end
         end
     end
-    return register("input", edit, {cover = cover})
+    return register("input", edit, {cover = cover, lite = type(opts) == "table" and opts.lite or nil})
 end
 
 -- ink: preview size and colour for a font string whose text the surface
@@ -1319,6 +1410,7 @@ end
 -- refreshAll switches every registered button, text and applier live.
 function M.refreshAll(themeId, alpha)
     activeTheme = UITheme.normalize(themeId)
+    paintGeneration = paintGeneration + 1
     M.refreshButtons(activeTheme, alpha)
     for _, registry in pairs(registries) do
         for frame, entry in pairs(registry) do pcall(sync, frame, entry) end

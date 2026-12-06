@@ -89,7 +89,7 @@ return function(test)
         test.eq(checks[i].points[1][5] - checks[i]:GetHeight()/2, -50*i-15, "toggle centre preserved")
     end
     checks[1]:SetChecked(true); checks[1].scripts.OnClick()
-    test.eq(checks[1].textures[19].color[1], 245/255, "checked capsule track is gold")
+    test.eq(checks[1].textures[6].color[1], 245/255, "checked capsule track is gold")
     checks[1].enabled = false; checks[1].scripts.OnDisable()
     test.eq(checks[1]:GetAlpha(), 0.45, "disabled toggle fades to 45 percent")
     checks[1].enabled = true; checks[1].scripts.OnEnable()
