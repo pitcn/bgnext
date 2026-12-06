@@ -91,6 +91,39 @@ return function(test)
     Style.refreshButtons("classic", 0.58)
     test.eq(utility.normalFont, classicFont, "classic refresh restores utility font")
 
+    -- Preview buttons use the 13px control size without an outline; classic keeps
+    -- the native font, and a button never grows past its own classic size.
+    BIAOGE_TEXT_FONT = "Fonts\\BGN.TTF"
+    local function fontButton(size, flags)
+        local b, _, f = fakeButton(true)
+        f.fontData = { "Fonts\\BGN.TTF", size, flags }
+        function f:GetFont() return unpack(self.fontData) end
+        function f:SetFont(path, s, fl) self.fontData = { path, s, fl } end
+        Style.registerButton(b)
+        return b, f
+    end
+    local big, bigFont = fontButton(15, "OUTLINE")
+    Style.refreshButtons("classic", 0.58)
+    test.eq(table.concat(bigFont.fontData, "|"), "Fonts\\BGN.TTF|15|OUTLINE", "classic leaves the native button font")
+    Style.applyButton(big, "normal", 0.58)
+    test.eq(bigFont.fontData[2], 13, "preview button font is the 13px control size")
+    test.eq(bigFont.fontData[3], "", "preview button font has no outline")
+    Style.applyButton(big, "hover", 0.58)
+    test.eq(bigFont.fontData[2], 13, "hover keeps the control size")
+    Style.refreshButtons("classic", 0.58)
+    test.eq(table.concat(bigFont.fontData, "|"), "Fonts\\BGN.TTF|15|OUTLINE", "classic restores the native button font")
+    local small, smallFont = fontButton(11, "OUTLINE")
+    Style.applyButton(small, "normal", 0.58)
+    test.eq(smallFont.fontData[2], 11, "a small button never grows in preview")
+    Style.refreshButtons("classic", 0.58)
+    test.eq(table.concat(smallFont.fontData, "|"), "Fonts\\BGN.TTF|11|OUTLINE", "classic restores the small button font")
+    Style.applyButton(big, "normal", 0.58)
+    bigFont:SetFont("Fonts\\BGN.TTF", 12, "OUTLINE")
+    Style.applyButton(big, "normal", 0.58)
+    test.eq(bigFont.fontData[2], 12, "an owner font change in preview is respected")
+    Style.refreshButtons("classic", 0.58)
+    test.eq(table.concat(bigFont.fontData, "|"), "Fonts\\BGN.TTF|12|OUTLINE", "classic restores the owner's latest font")
+
     local source = read("Core/BGNext/UIStyle.lua")
     local marker = source:find("-- BGNext shared appliers", 1, true)
     test.eq(marker ~= nil, true, "shared appliers live in a marked section of UIStyle")

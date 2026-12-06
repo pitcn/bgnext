@@ -112,6 +112,39 @@ function M.isPreviewEnabled(root)
         and root.settings.uiTheme == "preview"
 end
 
+-- Preview button text: control size (13) without an outline, never larger than
+-- the button's own classic size. The classic font is remembered per button; a
+-- font the owner set while preview is active is adopted as the new classic font
+-- (size and flags are compared, not the path, which clients normalise).
+local function sameFont(a, b)
+    return a and b and math.abs((tonumber(a[2]) or 0) - (tonumber(b[2]) or 0)) < 0.01 and (a[3] or "") == (b[3] or "")
+end
+
+local function applyPreviewFont(button)
+    local fs = fontOf(button)
+    if not fs or type(fs.GetFont) ~= "function" or type(fs.SetFont) ~= "function" then return end
+    local path, size, flags = fs:GetFont()
+    local now = { path, size, flags or "" }
+    if not (button._BGNextFontApplied and sameFont(button._BGNextFontApplied, now)) then
+        button._BGNextClassicFont = now
+    end
+    local classic = button._BGNextClassicFont
+    local target = {
+        M.fontPath(classic[1]), math.min(tonumber(classic[2]) or M.fontSize("control"), M.fontSize("control")), "",
+    }
+    if not sameFont(target, now) then fs:SetFont(target[1], target[2], target[3]) end
+    button._BGNextFontApplied = target
+end
+
+local function restoreClassicFont(button)
+    local fs = fontOf(button)
+    local saved = button._BGNextClassicFont
+    if saved and button._BGNextFontApplied and fs and type(fs.SetFont) == "function" then
+        fs:SetFont(saved[1], saved[2], saved[3])
+    end
+    button._BGNextFontApplied, button._BGNextClassicFont = nil, nil
+end
+
 function M.applyButton(button, state, alpha)
     if not button or not button.bg then return false end
     local palette = M.palette(state)
@@ -128,6 +161,7 @@ function M.applyButton(button, state, alpha)
         if type(button.SetBackdropBorderColor) == "function" then
             button:SetBackdropBorderColor(borderR, borderG, borderB, palette.borderAlpha)
         end
+        applyPreviewFont(button)
         local font = fontOf(button)
         if font and type(font.SetTextColor) == "function" then
             font:SetTextColor(textR, textG, textB, 1)
@@ -155,6 +189,7 @@ end
 
 local function applyClassicButton(button, alpha)
     if not button or not button.bg then return end
+    restoreClassicFont(button)
     local enabled = true
     if type(button.IsEnabled) == "function" then
         local ok, value = pcall(button.IsEnabled, button)
