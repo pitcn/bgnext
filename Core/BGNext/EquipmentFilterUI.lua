@@ -1,5 +1,12 @@
 local AddonName, ns = ...
 local L = ns.L
+
+-- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+local function tipLine(role, text, wrap, r, g, b)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+    GameTooltip:AddLine(text, r, g, b, wrap)
+end
 local LibBG = ns.LibBG
 
 BG = BG or {}
@@ -155,8 +162,8 @@ local function createProfileButton(parent, index, onClick)
         local profile = current and current.profiles[self.profileId]
         if not profile then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-        GameTooltip:AddLine(L["使用装备过滤方案："] .. profile.name, 1, .82, 0)
-        GameTooltip:AddLine(L["右键修改方案"], 1, 1, 1)
+        tipLine("title", L["使用装备过滤方案："] .. profile.name, nil, 1, .82, 0)
+        tipLine("hint", L["右键修改方案"], nil, 1, 1, 1)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
@@ -206,8 +213,8 @@ local function updateProfileRows()
             end)
             disableButton:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-                GameTooltip:AddLine(L["不过滤装备"], 1, .25, .25)
-                GameTooltip:AddLine(L["显示全部装备；再次点击或选择其他方案可恢复过滤"], 1, 1, 1, true)
+                tipLine("danger", L["不过滤装备"], nil, 1, .25, .25)
+                tipLine("body", L["显示全部装备；再次点击或选择其他方案可恢复过滤"], true, 1, 1, 1)
                 GameTooltip:Show()
             end)
             disableButton:SetScript("OnLeave", GameTooltip_Hide)
@@ -239,11 +246,11 @@ local function updateProfileRows()
                 local resolved = resolveFollowTarget()
                 GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
                 if resolved and resolved.name then
-                    GameTooltip:AddLine(L["跟随当前专精"] .. "：" .. resolved.name, 1, .82, 0)
+                    tipLine("title", L["跟随当前专精"] .. "：" .. resolved.name, nil, 1, .82, 0)
                 elseif BG.IsForever then
-                    GameTooltip:AddLine(L["无限服专精默认方案待验证，沿用当前方案"], 1, .82, 0, true)
+                    tipLine("warn", L["无限服专精默认方案待验证，沿用当前方案"], true, 1, .82, 0)
                 else
-                    GameTooltip:AddLine(L["未识别当前专精，沿用当前方案"], 1, .82, 0)
+                    tipLine("warn", L["未识别当前专精，沿用当前方案"], nil, 1, .82, 0)
                 end
                 GameTooltip:Show()
             end)
@@ -596,7 +603,7 @@ local function createUI()
     settings:SetScript("OnClick", function() main:SetShown(not main:IsShown()); play() end)
     settings:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-        GameTooltip:AddLine(L["自定义装备过滤方案"], 1, 1, 1)
+        tipLine("title", L["自定义装备过滤方案"], nil, 1, 1, 1)
         GameTooltip:Show()
     end)
     settings:SetScript("OnLeave", GameTooltip_Hide)

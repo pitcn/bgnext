@@ -419,16 +419,23 @@ if runtimeReady() then
         end
     end
 
+    -- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+    local function tipLine(role, text, wrap, r, g, b)
+        local Style = BG.BGNext and BG.BGNext.UIStyle
+        if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+        GameTooltip:AddLine(text, r, g, b, wrap)
+    end
+
     local function showSlotTooltip(slot)
         GameTooltip:SetOwner(slot, BG.ButtonIsInRight and BG.ButtonIsInRight(slot) and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(slot.itemId)
-        GameTooltip:AddLine("右键取消心愿装备", 0.5, 1, 0.5, true)
+        tipLine("hint", "右键取消心愿装备", true, 0.5, 1, 0.5)
         local priority = slotPriority(slot)
         local lines = priority and M.priorityTooltipLines(priority, L) or nil
         if lines then
-            GameTooltip:AddLine(lines[1], 0.95, 0.85, 0.55, true)
-            GameTooltip:AddLine(lines[2], 0.7, 0.7, 0.7, true)
-            GameTooltip:AddLine(lines[3], 0.5, 0.8, 1, true)
+            tipLine("body", lines[1], true, 0.95, 0.85, 0.55)
+            tipLine("hint", lines[2], true, 0.7, 0.7, 0.7)
+            tipLine("hint", lines[3], true, 0.5, 0.8, 1)
         end
         GameTooltip:Show()
     end

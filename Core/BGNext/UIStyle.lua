@@ -385,6 +385,23 @@ function M.fontPath(fallback)
     return BIAOGE_TEXT_FONT or fallback or STANDARD_TEXT_FONT
 end
 
+-- tooltipLine(tooltip, role, text, wrap, r, g, b): one vocabulary for tooltip
+-- lines. Preview paints title, body, hint, warn and danger from the tokens;
+-- classic (and an unknown role) passes the caller's colour through the same
+-- AddLine call, so classic tooltips are unchanged.
+local tooltipRoleColors = {
+    title = "text", body = "textDim", hint = "textMuted", warn = "warning", danger = "danger",
+}
+
+function M.tooltipLine(tooltip, role, text, wrap, r, g, b)
+    if type(tooltip) ~= "table" or type(tooltip.AddLine) ~= "function" then return end
+    local key = tooltipRoleColors[role]
+    if key and M.isPreviewActive() then
+        r, g, b = M.rgba(key, 1)
+    end
+    tooltip:AddLine(text, r, g, b, wrap)
+end
+
 -- isPreviewActive reports the live theme: the last refreshAll choice in this
 -- session, otherwise the saved preference.
 function M.isPreviewActive()
@@ -1492,6 +1509,17 @@ end
 
 -- input: template edit-box art hidden, square Control ground and hairline,
 -- 4px text insets so typed text clears the line. Geometry is unchanged.
+-- A focused input shows the gold accent on its hairline; the same four lines
+-- are recoloured, so focus costs no extra texture.
+local function paintInputEdge(frame, entry)
+    local box = squareBoxes[frame]
+    if entry.opts.lite or not (box and box.lines) then return end
+    for _, tex in ipairs(box.lines) do
+        if entry.focused then tex:SetColorTexture(M.rgba("accent", 1))
+        else tex:SetColorTexture(M.rgba("white", previewTokens().overlays.hairline)) end
+    end
+end
+
 kinds.input = {
     build = function(frame, entry)
         -- opts.lite (pooled rows): one ground texture, no hairline box.
@@ -1512,6 +1540,7 @@ kinds.input = {
             M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", previewTokens().overlays.hairline)})
             local box = squareBoxes[frame]
             if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
+            paintInputEdge(frame, entry)
         end
         setAlphas(entry.opts.cover, 0)
         local i = entry.saved.insets
@@ -1536,7 +1565,18 @@ function M.applyInput(edit, opts)
             if call(region, "GetObjectType") == "Texture" then cover[#cover + 1] = region end
         end
     end
-    return register("input", edit, {cover = cover, lite = type(opts) == "table" and opts.lite or nil})
+    local result = register("input", edit, {cover = cover, lite = type(opts) == "table" and opts.lite or nil})
+    local added = entryOf("input", edit)
+    if added and not added.lite and not added.opts.lite and not added.hooked then
+        added.hooked = true
+        for _, event in ipairs({"OnEditFocusGained", "OnEditFocusLost"}) do
+            call(edit, "HookScript", event, function()
+                added.focused = event == "OnEditFocusGained"
+                if M.isPreviewActive() then pcall(paintInputEdge, edit, added) end
+            end)
+        end
+    end
+    return result
 end
 
 -- ink: preview size and colour for a font string whose text the surface
