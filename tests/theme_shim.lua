@@ -13,6 +13,7 @@ M.excluded = {
     ["test_ui_style_appliers"] = true,
     ["test_ui_surfaces_preview"] = true,
     ["test_legacy_ledger_skin"] = true,
+    ["test_ledger_scrollbars"] = true,
     ["test_ui_theme_settings"] = true,
     ["test_options_skin"] = true,
     ["test_polestar_auction_skin"] = true,

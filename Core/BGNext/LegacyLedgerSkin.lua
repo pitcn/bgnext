@@ -390,6 +390,7 @@ function M.apply(themeId, registry, legacyAlpha)
     return true
 end
 
+local ledgerScrollsSkinned = false
 function M.buildRuntimeRegistry()
     if type(BG) ~= "table" then return nil, "ledger-not-ready" end
     local main = BG.MainFrame
@@ -400,6 +401,10 @@ function M.buildRuntimeRegistry()
     end
     if UIStyle and UIStyle.applyCloseButton and main.CloseButton then
         UIStyle.applyCloseButton(main.CloseButton, {size=18, inset=2})
+    end
+    if not ledgerScrollsSkinned then -- one scan per session once lists exist
+        local ok, count = pcall(M.skinLedgerScrollBars)
+        ledgerScrollsSkinned = ok and (count or 0) > 0
     end
 
     local moduleTabs = {}
@@ -519,6 +524,27 @@ local function productionWarn()
     end
 end
 
+-- Bill-table scroll bars (one per boss list, created lazily per raid by
+-- BG.CreateFBScrollFrame, all built at load by BiaoGe.lua) get the thin
+-- preview bar when the runtime registry is built; classic is untouched.
+function M.skinLedgerScrollBars()
+    if not (UIStyle and UIStyle.applyScrollBar and UIStyle.findScrollBarFill) or type(BG) ~= "table" then return 0 end
+    local count = 0
+    for key, frame in pairs(BG) do
+        if type(key) == "string" and type(frame) == "table" and (key:match("^Frame%u") or key:match("^ReceiveFrame%u")) then
+            for childKey, child in pairs(frame) do
+                local scroll = type(childKey) == "string" and childKey:match("^scrollFrame%d+$") and type(child) == "table" and child.owner
+                if type(scroll) == "table" and scroll.ScrollBar then
+                    UIStyle.applyScrollBar(scroll, {cover = UIStyle.findScrollBarFill(scroll.ScrollBar)})
+                    count = count + 1
+                end
+            end
+        end
+    end
+    return count
+end
+
+
 -- installRuntime registers exactly one PLAYER_ENTERING_WORLD callback through
 -- the supplied init2 function and, on failure, warns at most once per login.
 function M.installRuntime(init2, warn)
@@ -527,6 +553,7 @@ function M.installRuntime(init2, warn)
     end
     runtimeInstalled = true
     init2(function()
+
         local ok = M.applySavedPreference()
         if not ok and not warned and type(warn) == "function" then
             warned = true

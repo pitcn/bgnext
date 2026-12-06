@@ -1206,6 +1206,21 @@ end
 
 -- applyScrollBar(scrollFrameOrBar): thin muted thumb. Bars without a thumb
 -- texture (modern minimal scroll bars) are left untouched and return false.
+-- findScrollBarFill(bar): the solid fill BG.CreateSrollBarBackdrop anchors
+-- from the up button to the down button. A solid colour cannot be read back,
+-- so it is identified by its anchor.
+function M.findScrollBarFill(bar)
+    local found = {}
+    if type(bar) ~= "table" or not bar.ScrollUpButton or type(bar.GetRegions) ~= "function" then return found end
+    for _, region in ipairs({bar:GetRegions()}) do
+        if call(region, "GetObjectType") == "Texture" then
+            local _, relativeTo = call(region, "GetPoint", 1)
+            if relativeTo == bar.ScrollUpButton then found[#found + 1] = region end
+        end
+    end
+    return found
+end
+
 function M.applyScrollBar(target, opts)
     if type(target) ~= "table" then return false end
     local bar = target

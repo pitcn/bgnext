@@ -44,16 +44,7 @@ function M.skinPass()
             local page = BG["Frame" .. key:sub(7)]
             for _, scroll in ipairs(children(page)) do
                 if call(scroll, "GetObjectType") == "ScrollFrame" then
-                    local cover = {}
-                    -- BG.CreateSrollBarBackdrop anchors its solid fill from the
-                    -- up button to the down button; a solid colour cannot be read back.
-                    local bar = scroll.ScrollBar
-                    for _, region in ipairs(regions(bar)) do
-                        if call(region, "GetObjectType") == "Texture" and bar and bar.ScrollUpButton then
-                            local _, relativeTo = call(region, "GetPoint", 1)
-                            if relativeTo == bar.ScrollUpButton then cover[#cover+1] = region end
-                        end
-                    end
+                    local cover = Style.findScrollBarFill(scroll.ScrollBar)
                     Style.applyScrollBar(scroll, {cover = cover})
                     local content = call(scroll, "GetScrollChild")
                     for _, region in ipairs(regions(content)) do
