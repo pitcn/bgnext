@@ -203,6 +203,74 @@ return function(test)
     test.eq(same(hint.color, { 1, 0.82, 0, 1 }), true, "ink restores classic colour")
     test.eq(hint.font[2], 11, "ink restores classic size")
 
+    -- Selected state for button groups (settlement filters, leader tabs).
+    local function plainButton()
+        local b = frame({ button = true })
+        b.bg = texture("BACKGROUND")
+        return b
+    end
+    local group = { all = plainButton(), pending = plainButton(), complete = plainButton() }
+    Style.refreshAll("classic")
+    test.eq(Style.paintSelected(group, "pending", 1), false, "paintSelected does nothing in classic")
+    test.eq(group.pending.bg.color, nil, "classic buttons keep their own paint")
+    Style.refreshAll("preview")
+    test.eq(Style.paintSelected(group, "pending", 1), true, "paintSelected paints in preview")
+    test.eq(group.pending._BGNextVisualState, "selected", "chosen button is selected")
+    test.eq(group.all._BGNextVisualState, "normal", "other buttons are normal")
+    Style.paintSelected(group, "complete", 1)
+    test.eq(group.pending._BGNextVisualState, "normal", "previous choice is released")
+    test.eq(group.complete._BGNextVisualState, "selected", "new choice is selected")
+    test.eq(Style.paintSelected(nil, "x"), false, "paintSelected refuses nil")
+    Style.refreshAll("classic")
+
+    -- Row hover survives the pointer moving onto an inner button.
+    local function hoverRow()
+        local row = frame({ button = true })
+        row.hooks, row.locks, row.over = {}, 0, false
+        function row:HookScript(name, fn) self.hooks[name] = fn end
+        function row:IsMouseOver() return self.over end
+        function row:LockHighlight() self.locked = true; self.locks = self.locks + 1 end
+        function row:UnlockHighlight() self.locked = false end
+        return row
+    end
+    local function innerButton()
+        local b = frame({ button = true })
+        b.hooks = {}
+        function b:HookScript(name, fn) self.hooks[name] = fn end
+        return b
+    end
+    local row, minus, plus = hoverRow(), innerButton(), innerButton()
+    test.eq(Style.keepRowHover(row, { minus, plus }), true, "keepRowHover hooks the row and its buttons")
+    minus.hooks.OnEnter(minus)
+    row.over = true
+    row.hooks.OnLeave(row)
+    test.eq(row.locked or false, false, "classic never locks the row highlight")
+    Style.refreshAll("preview")
+    row.over = true
+    minus.hooks.OnEnter(minus)
+    test.eq(row.locked, true, "pointer on an inner button keeps the row lit")
+    row.hooks.OnLeave(row)
+    test.eq(row.locked, true, "row leave onto a button keeps the row lit")
+    row.over = false
+    minus.hooks.OnLeave(minus)
+    test.eq(row.locked, false, "pointer leaving the row releases it")
+    row.over = true
+    plus.hooks.OnEnter(plus)
+    Style.refreshAll("classic")
+    row.over = false
+    plus.hooks.OnLeave(plus)
+    test.eq(row.locked, false, "switching back to classic releases a held highlight")
+    test.eq(Style.keepRowHover(nil, {}), false, "keepRowHover refuses nil")
+
+    -- Row cover hides a native highlight in preview and restores it.
+    local native = frame({ button = true })
+    test.eq(Style.applyRow(native, { cover = { native.highlight } }), true, "row with cover registers")
+    test.eq(native.highlight.alpha, 1, "classic keeps the native highlight")
+    Style.refreshAll("preview")
+    test.eq(native.highlight.alpha, 0, "preview hides the native highlight")
+    Style.refreshAll("classic")
+    test.eq(native.highlight.alpha, 1, "classic restores the native highlight")
+
     -- Non-frames are refused.
     test.eq(Style.applyTint(nil, {}), false, "tint refuses nil")
     test.eq(Style.applyInput(nil), false, "input refuses nil")
@@ -222,7 +290,9 @@ return function(test)
         "applyInput(searchBox)", "applyTint(main.columnDivider", "applyTint(sliderThumb", "applyRow(row)",
         "setRowHover(self, true)", "applyPanel(main.itemScroll", "applyPanel(main.bossScroll",
         "applyInk(main.description" })
-    wires("queue", "Core/BGNext/AuctionQueueRuntime.lua", { "applyInput(frame.input)", "applyRow(row)", "applyPanel(row" })
+    wires("queue", "Core/BGNext/AuctionQueueRuntime.lua", { "applyInput(frame.input)", "applyRow(row)", "applyPanel(row",
+        "keepRowHover(row" })
     wires("settlement", "Core/BGNext/CurrentSettlementUI.lua", { "applyRule(header)", "applyTint(row.stripe",
-        "applyLabel(scopeText", "applyLabel(hint" })
+        "applyLabel(scopeText", "applyLabel(hint",
+        "paintSelected(win.filterButtons" })
 end

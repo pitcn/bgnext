@@ -1222,6 +1222,11 @@ function M.Refresh(kind)
     local rows = M.rows(root, kind, { now = now })
     rows = M.filterRows(rows, win.filter)
     local isEmpty = #rows == 0
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.paintSelected then
+        -- Preview only: the chosen filter reads as selected.
+        Style.paintSelected(win.filterButtons, win.filter, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
+    end
 
     for _, row in ipairs(win.rowPool) do
         row:Hide()

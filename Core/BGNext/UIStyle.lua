@@ -698,9 +698,10 @@ kinds.row = {
         parts.bar:SetWidth(M.space("accentBar"))
         return parts
     end,
-    capture = function() return {} end,
+    capture = function(_, entry) return { cover = captureAlphas(entry.opts.cover or {}) } end,
     preview = function(_, entry)
         local parts, overlays = entry.parts, previewTokens().overlays
+        setAlphas(entry.opts.cover or {}, 0)
         if entry.opts.hover == "accent" then
             paint(parts.hover, "accent", 1)
         else
@@ -711,9 +712,10 @@ kinds.row = {
         if parts.buttonLike or entry.hovered then parts.hover:Show() else parts.hover:Hide() end
         if entry.selected then parts.wash:Show(); parts.bar:Show() else parts.wash:Hide(); parts.bar:Hide() end
     end,
-    restore = function(_, entry)
+    restore = function(_, entry, saved)
         local parts = entry.parts
         parts.hover:Hide(); parts.wash:Hide(); parts.bar:Hide()
+        restoreAlphas(entry.opts.cover or {}, saved and saved.cover or {})
     end,
 }
 
@@ -1269,6 +1271,39 @@ kinds.rule = {
 function M.applyRule(frame, opts)
     if type(frame) ~= "table" or type(frame.CreateTexture) ~= "function" then return false end
     return register("rule", frame, opts)
+end
+
+-- paintSelected(buttons, selectedKey, alpha): preview-only selected state for
+-- a { key = button } group. Classic buttons are never touched.
+function M.paintSelected(buttons, selectedKey, alpha)
+    if type(buttons) ~= "table" or not M.isPreviewActive() then return false end
+    for key, button in pairs(buttons) do
+        M.setButtonState(button, key == selectedKey and "selected" or "normal", alpha)
+    end
+    return true
+end
+
+-- keepRowHover(row, children): the engine unlights a button row when the
+-- pointer moves onto one of its inner buttons. In preview the row's highlight
+-- is held while the pointer is anywhere inside it. Each hook is a no-op in
+-- classic (and releases a hold left over from a live switch).
+function M.keepRowHover(row, children)
+    if type(row) ~= "table" or type(row.HookScript) ~= "function" then return false end
+    local function sync()
+        if M.isPreviewActive() and call(row, "IsMouseOver") then
+            call(row, "LockHighlight"); row._bgnHoverHeld = true
+        elseif row._bgnHoverHeld then
+            call(row, "UnlockHighlight"); row._bgnHoverHeld = nil
+        end
+    end
+    row:HookScript("OnLeave", sync)
+    for _, child in ipairs(children or {}) do
+        if type(child) == "table" and type(child.HookScript) == "function" then
+            child:HookScript("OnEnter", sync)
+            child:HookScript("OnLeave", sync)
+        end
+    end
+    return true
 end
 
 -- onRefresh(fn): fn(themeId) runs after every refreshAll, once the appliers

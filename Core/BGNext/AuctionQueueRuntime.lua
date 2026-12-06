@@ -786,6 +786,9 @@ local function createRow(parent)
         end
     end)
     row.priceEdit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    if Style and Style.keepRowHover then
+        Style.keepRowHover(row, { row.minus, row.plus, row.up, row.down, row.remove, row.priceEdit })
+    end
     return row
 end
 
