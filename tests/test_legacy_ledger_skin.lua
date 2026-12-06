@@ -214,13 +214,13 @@ return function(test)
         "legacy alpha is applied once at the region level")
     test.eq(afterFirst.moduleTabs[2].bg.color[4], 1,
         "tab color texture stays opaque before region alpha")
-    test.eq(afterFirst.moduleTabs[2].bg.alpha, 0.72,
-        "inactive tab receives one bounded local alpha lift")
+    test.eq(afterFirst.moduleTabs[2].bg.alpha, 0.58,
+        "inactive text tab sits at the window alpha (no lift)")
     test.eq(string.format("%02X%02X%02X",
         math.floor(afterFirst.moduleTabs[2].bg.color[1] * 255 + 0.5),
         math.floor(afterFirst.moduleTabs[2].bg.color[2] * 255 + 0.5),
-        math.floor(afterFirst.moduleTabs[2].bg.color[3] * 255 + 0.5)), "1C2B47",
-        "preview paints the raised token on an inactive tab even without GetColorTexture")
+        math.floor(afterFirst.moduleTabs[2].bg.color[3] * 255 + 0.5)), "101A2C",
+        "preview paints the window token on an inactive text tab even without GetColorTexture")
     eqTable(registry.title.color, { 34/255, 52/255, 90/255, 1 }, "preview title is solid sky")
     eqTable(registry.line.color, {1,1,1,.1}, "preview title rule is a white hairline")
     eqTable(registry.titleText.color, {242/255,246/255,251/255,1}, "preview title uses text")

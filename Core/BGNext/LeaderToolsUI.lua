@@ -434,7 +434,9 @@ function M.setTab(tab)
     for id, panel in pairs(state.frame.panels) do panel:SetShown(id == tab) end
     local panel = state.frame.panels[tab]
     local Style = BG.BGNext.UIStyle
-    if Style and Style.paintSelected then
+    if Style and Style.paintTabs then
+        Style.paintTabs(state.frame.tabButtons, tab, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
+    elseif Style and Style.paintSelected then
         Style.paintSelected(state.frame.tabButtons, tab, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
     end
     if panel and panel.paintFilters then panel.paintFilters() end

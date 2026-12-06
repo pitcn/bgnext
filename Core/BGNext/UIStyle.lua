@@ -24,7 +24,8 @@ local palettes = {
         id = "selected", fill = "22345A", border = "F5B230", text = "F2F6FB", alphaLift = 0.30, borderAlpha = 0.95,
     },
     disabled = {
-        id = "disabled", fill = "15223A", border = "2E4366", text = "9AA7BD", alphaLift = -0.16, borderAlpha = 0.72,
+        -- Dimmed below textMuted on purpose: unavailable reads as unavailable.
+        id = "disabled", fill = "15223A", border = "2E4366", text = "7D8AA3", alphaLift = -0.24, borderAlpha = 0.5,
     },
     danger = {
         id = "danger", fill = "2A1018", border = "8F3347", text = "FF8098", alphaLift = 0.20, borderAlpha = 0.88,
@@ -103,8 +104,27 @@ function M.styleText(region, role, classicHex)
     return true
 end
 
+-- Title-bar text links (设置, 通知移动 …) share the 说明书 voice in preview:
+-- textDim at the link's own size and outline, white on hover. One font object.
+local utilityLinkFont
+local function utilityLink(previewFont)
+    if utilityLinkFont or type(CreateFont) ~= "function" or type(previewFont) ~= "table"
+        or type(previewFont.GetFont) ~= "function" then return utilityLinkFont or previewFont end
+    local ok = pcall(function()
+        local path, size, flags = previewFont:GetFont()
+        local font = CreateFont("BGNextUtilityLinkFont")
+        font:SetFont(path, size, flags or "")
+        font:SetTextColor(hexRGB(textColors.secondary))
+        utilityLinkFont = font
+    end)
+    return ok and utilityLinkFont or previewFont
+end
+
 function M.registerUtilityButton(button, previewFont, classicFont)
     if not button then return end
+    previewFont = utilityLink(previewFont)
+    if M.isPreviewEnabled(BG.BGNext and BG.BGNext.DB) and type(button.SetNormalFontObject) == "function"
+        and previewFont then pcall(button.SetNormalFontObject, button, previewFont) end
     registeredUtilityButtons[button] = {
         previewFont = previewFont,
         classicFont = classicFont,
@@ -179,9 +199,68 @@ local function paintButton(button, state, alpha)
     if repaintSegment then repaintSegment(button, state) end
 end
 
+-- Navigation tabs (Ellesmere-derived, preview): no fill or frame, muted text,
+-- textDim on hover, white text over a 2px gold underline when selected. The
+-- tab ground takes the window colour so the strip reads as one surface; the
+-- underline is one texture per tab, created on first preview paint.
+local navBars = setmetatable({}, { __mode = "k" })
+local buildNavBar -- defined with the shared appliers (geometry lives there)
+local navTextKeys = { normal = "muted", hover = "secondary", selected = "primary", disabled = "muted" }
+
+local function paintNavTab(button, state, alpha)
+    local id = navTextKeys[state] and state or "normal"
+    -- Upstream disables the selected tab and repaints it "hover"/"normal" on
+    -- enter/leave; a disabled tab that was selected stays selected.
+    if (id == "normal" or id == "hover") and button._BGNextVisualState == "selected"
+        and type(button.IsEnabled) == "function" and button:IsEnabled() == false then
+        id = "selected"
+    end
+    local ground = UITheme.tokens.preview.colors[id == "hover" and "panel" or "window"]
+    local r, g, b = hexRGB(ground)
+    if type(button.bg.SetColorTexture) == "function" then button.bg:SetColorTexture(r, g, b, 1) end
+    if type(button.bg.SetAlpha) == "function" then button.bg:SetAlpha(boundedAlpha(alpha, 0)) end
+    if type(button.SetBackdropBorderColor) == "function" then button:SetBackdropBorderColor(r, g, b, 0) end
+    applyPreviewFont(button)
+    local font = fontOf(button)
+    if font and type(font.SetTextColor) == "function" then
+        local tr, tg, tb = hexRGB(textColors[navTextKeys[id]])
+        font:SetTextColor(tr, tg, tb, id == "disabled" and 0.7 or 1)
+    end
+    local bar = navBars[button]
+    if not bar and id == "selected" and buildNavBar then
+        bar = buildNavBar(button)
+        navBars[button] = bar
+    end
+    if bar then
+        bar:SetColorTexture(hexRGB(textColors.brand))
+        if id == "selected" then bar:Show() else bar:Hide() end
+    end
+    button._BGNextVisualState = id
+end
+
 function M.applyButton(button, state, alpha)
     if type(button) ~= "table" or not button.bg then return false end
+    if button._BGNextNavTab then return (pcall(paintNavTab, button, state, alpha)) end
     return (pcall(paintButton, button, state, alpha))
+end
+
+-- clearNavigationTab(tab): classic owns the tab again; the underline hides.
+function M.clearNavigationTab(tab)
+    local bar = navBars[tab]
+    if bar then bar:Hide() end
+end
+
+-- paintTabs(buttons, selectedKey, alpha): a { key = button } tab group in the
+-- navigation-tab look. Preview only; classic buttons are never touched.
+function M.paintTabs(buttons, selectedKey, alpha)
+    if type(buttons) ~= "table" or not M.isPreviewActive() then return false end
+    for key, button in pairs(buttons) do
+        if type(button) == "table" then
+            button._BGNextNavTab = true
+            M.applyButton(button, key == selectedKey and "selected" or "normal", alpha)
+        end
+    end
+    return true
 end
 
 function M.setButtonState(button, state, alpha)
@@ -279,6 +358,9 @@ function M.refreshButtons(themeId, alpha)
             applyClassicButton(button, alpha)
         end
     end
+    if themeId ~= "preview" then
+        for _, bar in pairs(navBars) do bar:Hide() end
+    end
     for region, info in pairs(registeredTexts) do
         if themeId == "preview" then
             M.applyText(region, info.role)
@@ -296,6 +378,7 @@ function M.refreshButtons(themeId, alpha)
 end
 
 function M.applyNavigationTab(tab, state, alpha)
+    if type(tab) == "table" then tab._BGNextNavTab = true end
     return M.applyButton(tab, state, alpha)
 end
 
@@ -334,6 +417,16 @@ end
 --   * entering preview captures exactly what will be changed; switching back to
 --     classic restores that capture and hides the preview textures;
 --   * every styled frame sits in a weak registry so refreshAll can switch live.
+
+-- Navigation-tab underline: 2px, inset 6px, one per tab (see paintNavTab).
+buildNavBar = function(button)
+    if type(button.CreateTexture) ~= "function" then return nil end
+    local bar = button:CreateTexture(nil, "OVERLAY", nil, 7)
+    bar:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 6, 1)
+    bar:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -6, 1)
+    bar:SetHeight(2)
+    return bar
+end
 
 local registries = {}
 local activeTheme
@@ -993,7 +1086,7 @@ kinds.row = {
     preview = function(frame, entry)
         local parts, overlays = entry.parts, previewTokens().overlays
         -- Hover fires constantly: an unchanged state in the same theme pass is a no-op.
-        local key = paintGeneration * 4 + (entry.hovered and 1 or 0) + (entry.selected and 2 or 0)
+        local key = paintGeneration * 8 + (entry.hovered and 1 or 0) + (entry.selected and 2 or 0) + (entry.band and 4 or 0)
         if entry.paintKey == key then return end
         entry.paintKey = key
         setAlphas(entry.opts.cover or {}, 0)
@@ -1016,11 +1109,22 @@ kinds.row = {
             if entry.selected then parts.wash:Show(); parts.bar:Show() else parts.wash:Hide(); parts.bar:Hide() end
         end
         if parts.buttonLike or entry.hovered then parts.hover:Show() else parts.hover:Hide() end
+        -- Row bands (Ellesmere-derived): every other row a 3% lift instead of a
+        -- separator line. Created the first time a row is banded.
+        if entry.band and not parts.band then
+            parts.band = newTexture(frame, "BACKGROUND", 0)
+            parts.band:SetAllPoints(frame)
+        end
+        if parts.band then
+            paint(parts.band, "white", M.overlay("band"))
+            if entry.band then parts.band:Show() else parts.band:Hide() end
+        end
     end,
     restore = function(_, entry, saved)
         local parts = entry.parts
         entry.paintKey = nil
         parts.hover:Hide()
+        if parts.band then parts.band:Hide() end
         if parts.wash then parts.wash:Hide(); parts.bar:Hide() end
         restoreAlphas(entry.opts.cover or {}, saved and saved.cover or {})
     end,
@@ -1264,6 +1368,17 @@ function M.setRowSelected(row, selected)
     local entry = entryOf("row", row)
     if not entry then return false end
     entry.selected = selected and true or false
+    return (pcall(sync, row, entry))
+end
+
+-- setRowBand(row, banded): alternate-row band for a row already registered
+-- with applyRow. Pooled rows call it whenever their slot moves.
+function M.setRowBand(row, banded)
+    local entry = entryOf("row", row)
+    if not entry then return false end
+    banded = banded and true or false
+    if entry.band == banded then return true end
+    entry.band = banded
     return (pcall(sync, row, entry))
 end
 
