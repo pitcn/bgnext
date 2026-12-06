@@ -110,7 +110,21 @@ return function(test)
     test.eq(link2.normalFont, green, "classic restores the link font")
     _G.CreateFont = nil
 
-    -- Wiring: hook-only, preview-gated call sites.
+    -- Raid tab strip: the class-coloured underline Lines become the shared hairline.
+    local Grid = dofile("Core/BGNext/LedgerGridSkin.lua")
+    local strip = mock.frame()
+    local line = mock.texture("ARTWORK"); line.objectType = "Line"
+    local label = mock.font(); label.objectType = "FontString"
+    strip.regions = { line, label }
+    BG.TabButtonsFB = strip
+    local hairlined = {}
+    local realHairline = Style.applyHairline
+    Style.applyHairline = function(region) hairlined[#hairlined + 1] = region; return true end
+    for _ = 1, 10 do Grid.apply("preview"); Grid.apply("classic") end
+    test.eq(#hairlined, 1, "strip line registered once with the hairline applier")
+    test.eq(hairlined[1], line, "only the Line region is registered")
+    Style.applyHairline = realHairline
+
     local function read(path) local f = assert(io.open(path, "rb")); local s = f:read("*a"); f:close(); return s end
     test.eq(read("Core/BGNext/LeaderToolsUI.lua"):find("Style.paintTabs(state.frame.tabButtons", 1, true) ~= nil, true, "leader tools tabs use paintTabs")
     local price = read("Core/BGNext/AuctionPriceUI.lua")

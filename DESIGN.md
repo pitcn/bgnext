@@ -86,6 +86,7 @@ Still open; do not leave these half-wired:
 
 - Settings left rail (phase 3).
 - Login update popup in `Core/BiaoGe.lua` (upstream file).
+- Navigation tabs (preview, 20261206, Ellesmere-derived): tab strips are text tabs, not buttons. Inactive textMuted, hover textDim, selected white over a 2px gold underline; no fill or frame (`UIStyle.applyNavigationTab`, `UIStyle.paintTabs`). Covers the bill module and raid strips, the auction price raid/mode bars and leader tools. A disabled selected tab stays selected through hover. The raid strip underline is the shared hairline. Disabled controls are dimmer than textMuted (#7D8AA3). Long lists use 3% alternate-row bands (`UIStyle.setRowBand`) instead of separators. Small section headers inside a window are caption 12 textMuted. Title-bar links (设置, 通知移动 …) share the 说明书 textDim voice. Still 尚待游戏内验收.
 - Bill grid (preview, 20261206, `LedgerGridSkin`): each 装备/买家/金额 cell keeps its geometry; the template border is hidden by alpha and a flat cell (white 4% ground, 14% hairline edge, 2px gutters) is drawn inside the old footprint. Focus recolours the edge gold, hover lifts the ground to 7.5%. Column headers are textMuted 13 without outline; 净收入 and 人均工资 values are gold on a gold-tinted cell; 支出 amounts use the success token. Built lazily per raid, hook-only, restored exactly in classic. Still 尚待游戏内验收.
 - Rule: `textMuted` (#9AA7BD) clears the 4.5:1 floor on every surface including the sky band (5.06:1) and a selected row (4.69:1).
 - Every phase 2 change is unverified in the game client until accepted.
