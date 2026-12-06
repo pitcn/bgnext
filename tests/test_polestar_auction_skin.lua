@@ -223,4 +223,6 @@ return function(test)
         "setRowHover(self, true)", "applyPanel(main.itemScroll", "applyPanel(main.bossScroll",
         "applyInk(main.description" })
     wires("queue", "Core/BGNext/AuctionQueueRuntime.lua", { "applyInput(frame.input)", "applyRow(row)", "applyPanel(row" })
+    wires("settlement", "Core/BGNext/CurrentSettlementUI.lua", { "applyRule(header)", "applyTint(row.stripe",
+        "applyLabel(scopeText", "applyLabel(hint" })
 end

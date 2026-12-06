@@ -996,6 +996,7 @@ local function createChecklistWindow()
     hint:SetWordWrap(true)
     hint:SetTextColor(0.6, 0.6, 0.6)
     hint:SetText(L["只读检查：不会自动修改账目、发送邮件或执行结算。"])
+    if Style and Style.applyLabel then Style.applyLabel(hint, { role = "caption", color = "textMuted" }) end
 
     frame:SetScript("OnShow", function()
         M.Refresh(CHECKLIST_KIND)
@@ -1043,6 +1044,11 @@ local function acquireRow(win, index)
     row.stripe = row:CreateTexture()
     row.stripe:SetAllPoints()
     row.stripe:SetColorTexture(0.5, 0.5, 0.5, 0.3)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyTint then
+        -- Preview only: the hover stripe becomes the shared 6% white wash.
+        Style.applyTint(row.stripe, { color = "white", alpha = 0.06, classic = { 0.5, 0.5, 0.5, 0.3 } })
+    end
     row.stripe:Hide()
     row:SetScript("OnEnter", function(self) self.stripe:Show() end)
     row:SetScript("OnLeave", function(self) self.stripe:Hide() end)
@@ -1294,7 +1300,10 @@ local function createWindow(kind)
         text:SetJustifyH(column.justify)
         text:SetTextColor(0, 0.75, 1)
         text:SetText(column.label)
+        -- Preview: one neutral header voice instead of cyan (cyan is retired).
+        if Style and Style.applyInk then Style.applyInk(text, { role = "table", color = "textDim" }) end
     end
+    if Style and Style.applyRule then Style.applyRule(header) end
 
     local scrollHeight = WINDOW_HEIGHT - 28 - FILTER_HEIGHT - HEADER_HEIGHT - 46
     local scroll, child = BG.CreateScrollFrame(frame, M.scrollOuterWidth(kind), scrollHeight)
@@ -1307,6 +1316,7 @@ local function createWindow(kind)
     empty:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
     empty:SetPoint("TOP", 0, -12)
     empty:SetTextColor(0.7, 0.7, 0.7)
+    if Style and Style.applyInk then Style.applyInk(empty, { role = "body", color = "textMuted" }) end
     empty:SetText(M.emptyText(kind))
     empty:Hide()
     win.emptyText = empty
@@ -1340,6 +1350,7 @@ local function createWindow(kind)
     scopeText:SetPoint("BOTTOMLEFT", 14, 14)
     scopeText:SetTextColor(0.6, 0.6, 0.6)
     scopeText:SetText(L["只保留当前或最近一次未结算团本，最长七日。"])
+    if Style and Style.applyLabel then Style.applyLabel(scopeText, { role = "caption", color = "textMuted" }) end
 
     frame:SetScript("OnShow", function() M.Refresh(kind) end)
 
