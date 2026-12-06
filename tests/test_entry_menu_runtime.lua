@@ -328,6 +328,24 @@ return function(test)
         "preview keeps strata, toplevel and frame level")
     entryMenu:Hide()
 
+    -- Stress: 150 opens across preview, classic and preview again, hovering a row
+    -- each time. Nothing may grow and the owner's row scripts stay the same.
+    local stressMenuTextures, stressRowTextures = #entryMenu.textures, #mainRow.textures
+    local enterScript, leaveScript = mainRow.scripts.OnEnter, mainRow.scripts.OnLeave
+    for _, theme in ipairs({ "preview", "classic", "preview" }) do
+        BG.BGNext.DB.settings.uiTheme = theme
+        Style.refreshAll(theme)
+        for _ = 1, 50 do
+            plugin:OnClick("RightButton")
+            mainRow.scripts.OnEnter(); mainRow.scripts.OnLeave()
+            entryMenu:Hide()
+        end
+    end
+    test.eq(#entryMenu.textures, stressMenuTextures, "150 menu opens never add ground textures")
+    test.eq(#mainRow.textures, stressRowTextures, "150 menu opens never add row textures")
+    test.eq(mainRow.scripts.OnEnter == enterScript and mainRow.scripts.OnLeave == leaveScript, true, "the row scripts are never rewrapped")
+    test.eq(mainRow.hoverBg.shown == false and mainRow.hoverMark.shown == false, true, "no hover band is left behind after closing")
+
     -- Live switch back to classic on the next open restores the original look.
     BG.BGNext.DB.settings.uiTheme = "classic"
     Style.refreshAll("classic")

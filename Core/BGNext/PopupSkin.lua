@@ -149,13 +149,21 @@ function M.skinPass()
     if type(BG.auctionLogFrame) == "table" then pcall(scanScrolls, Style, BG.auctionLogFrame, 1) end
 end
 -- Pick lists, the number pad and the clear window are rebuilt or created on
--- demand: skin them right after their builder returns.
+-- demand: skin them right after their builder returns. Some builders (the clear
+-- window) are only defined during the Init phase, after this file has loaded, so
+-- install() runs again once Init and Init2 begin; each name is hooked once.
+local hookedNames = {}
+local barHooked = false
 local function install()
     if type(hooksecurefunc) ~= "function" then return end
     for _, name in ipairs({"SetListzhuangbei", "SetListmaijia", "SetListjine", "CreateNumFrame", "CreateFreeClearBiaoGeFrame"}) do
-        if type(BG[name]) == "function" then hooksecurefunc(BG, name, function() pcall(M.skinPopups) end) end
+        if not hookedNames[name] and type(BG[name]) == "function" then
+            hookedNames[name] = true
+            hooksecurefunc(BG, name, function() pcall(M.skinPopups) end)
+        end
     end
-    if type(BG.CreateSrollBarBackdrop) == "function" then
+    if not barHooked and type(BG.CreateSrollBarBackdrop) == "function" then
+        barHooked = true
         hooksecurefunc(BG, "CreateSrollBarBackdrop", function(bar)
             if type(bar) ~= "table" then return end
             pendingBars[bar] = true
@@ -170,11 +178,12 @@ if type(BG.Init) == "function" then
     BG.Init(function()
         local Style = resolveStyle()
         if not Style then return end
+        install()
         Style.onRefresh(M.skinPass)
         local sidebar = BG.auctionLogFrame
         if type(sidebar) == "table" then call(sidebar, "HookScript", "OnShow", M.skinPass) end
         -- Init2 follows the complete Init queue, so every window exists.
-        if type(BG.Init2) == "function" then BG.Init2(M.skinPass) end
+        if type(BG.Init2) == "function" then BG.Init2(function() install(); M.skinPass() end) end
     end)
 end
 BG.BGNext.PopupSkin = M
