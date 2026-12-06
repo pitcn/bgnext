@@ -580,7 +580,7 @@ if runtimeReady() then
             row.clearGlyph = cx
             -- Preview only: square input, thin glyph, whole-row hover wash.
             if Style.applyRow then Style.applyRow(row) end
-            if Style.applyInput then Style.applyInput(row.edit) end
+            if Style.applyInput then Style.applyInput(row.edit, { lite = true }) end
             if Style.applyLabel then Style.applyLabel(cx, { role = "body", color = "danger", text = "×" }) end
             row:EnableMouse(true)
             row:EnableMouseWheel(true)
