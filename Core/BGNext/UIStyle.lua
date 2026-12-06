@@ -114,8 +114,11 @@ function M.isPreviewEnabled(root)
     local featureSettings = BG.BGNext.FeatureSettings
     if featureSettings and type(featureSettings.isCurrentEnabled) == "function"
         and not featureSettings.isCurrentEnabled("appearance", BG, root) then return false end
-    return type(root) == "table" and type(root.settings) == "table"
-        and root.settings.uiTheme == "preview"
+    local theme
+    if type(root) == "table" and type(root.settings) == "table" then
+        theme = root.settings.uiTheme
+    end
+    return UITheme.normalize(theme) == "preview"
 end
 
 -- Preview button text: control size (13) without an outline, never larger than

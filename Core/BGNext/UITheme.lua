@@ -41,7 +41,10 @@ M.tokens = {
     },
 }
 
+-- nil or empty: the current default (preview). An explicit "classic" or any
+-- unknown saved value stays classic, so a chosen classic look is never lost.
 function M.normalize(value)
+    if value == nil or value == "" then return "preview" end
     return value == "preview" and "preview" or "classic"
 end
 

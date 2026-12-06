@@ -25,11 +25,14 @@ function M.refreshFeatureState()
 end
 
 -- read resolves the saved theme choice to a normalized value without writing.
+-- No saved choice (missing root, settings, or uiTheme) is preview; an explicit
+-- classic choice is kept.
 function M.read(root)
-    if type(root) ~= "table" or type(root.settings) ~= "table" then
-        return "classic"
+    local theme
+    if type(root) == "table" and type(root.settings) == "table" then
+        theme = root.settings.uiTheme
     end
-    return UITheme.normalize(root.settings.uiTheme)
+    return UITheme.normalize(theme)
 end
 
 -- choose validates the theme, applies it through the supplied function, and

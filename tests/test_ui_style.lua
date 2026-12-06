@@ -71,6 +71,9 @@ return function(test)
         "preview preference is recognized")
     test.eq(Style.isPreviewEnabled({ settings = { uiTheme = "classic" } }), false,
         "classic preference is recognized")
+    test.eq(Style.isPreviewEnabled({ settings = {} }), true,
+        "missing preference is preview")
+    test.eq(Style.isPreviewEnabled({}), true, "no settings table is preview")
 
     local label = { color = {} }
     function label:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end

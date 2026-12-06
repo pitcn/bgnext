@@ -131,9 +131,13 @@ return function(test)
     test.eq(Style.applyCard(early), true, "card applies under a saved preview preference")
     test.eq(#early.textures > 0, true, "preview session paints immediately")
 
-    -- Classic default: appliers are registered but lazy.
+    -- No saved choice: a fresh session applies preview without a refresh call.
+    Style = load(nil)
+    test.eq(Style.isPreviewActive(), true, "missing preference is preview")
+
+    -- An explicit classic choice: appliers are registered but lazy.
     Style = load("classic")
-    test.eq(Style.isPreviewActive(), false, "classic is the default")
+    test.eq(Style.isPreviewActive(), false, "explicit classic stays off")
     created = 0
     local close = frame({ button = true, width = 24, height = 24 })
     created = 0

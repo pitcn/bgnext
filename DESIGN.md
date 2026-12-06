@@ -11,7 +11,7 @@ BGNext uses a dense, translucent, dark interface designed to remain readable whi
 
 ## Semantic colors
 
-The classic theme is the default and looks as it always has. The new looks below live behind the appearance theme (settings tab 外观预览, ids `classic` / `preview`) and are drawn from `UITheme.tokens.preview`.
+The preview theme is the default when the player has never chosen one (no saved `uiTheme`). An explicit choice of classic is kept and looks as it always has. Both looks live behind the appearance theme (settings tab 外观预览, ids `classic` / `preview`); preview tokens come from `UITheme.tokens.preview`.
 
 | Role | Hex | Use |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 - Let item quality and class colors communicate game data.
 - Keep ordinary Boss names and structural labels neutral.
 - Make selection obvious through one accent and surface lift.
-- Keep focus and hover states reversible on classic and preview themes. Classic is the default; new looks stay behind 外观预览 and change visuals only.
+- Keep focus and hover states reversible on classic and preview themes. Preview is the default only when no theme has been saved; an explicit classic choice is kept. The appearance tab (外观预览) is the switch; it changes visuals only.
 - Draw with solid colour textures; the minimap right-click menu is square in both themes.
 
 ## Do not

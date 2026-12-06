@@ -2,7 +2,7 @@ return function(test)
     BG = { BGNext = {} }
     local Theme = dofile("Core/BGNext/UITheme.lua")
 
-    test.eq(Theme.normalize(nil), "classic", "missing preference stays classic")
+    test.eq(Theme.normalize(nil), "preview", "missing preference is preview")
     test.eq(Theme.normalize("classic"), "classic", "classic is accepted")
     test.eq(Theme.normalize("preview"), "preview", "preview is accepted")
     test.eq(Theme.normalize("future"), "classic", "unknown value safely falls back")

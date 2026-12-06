@@ -11,10 +11,12 @@ return function(test)
         return s
     end
 
-    -- read: missing and invalid preferences resolve to classic without writing.
-    test.eq(Settings.read({ settings = {} }), "classic", "empty settings read classic")
+    -- read: no saved choice is preview; an explicit classic is kept; invalid
+    -- values still fall back to classic. read never writes.
+    test.eq(Settings.read({ settings = {} }), "preview", "empty settings read preview")
+    test.eq(Settings.read({ settings = { uiTheme = "classic" } }), "classic", "explicit classic is kept")
     test.eq(Settings.read({ settings = { uiTheme = "future" } }), "classic", "invalid theme reads classic")
-    test.eq(Settings.read(nil), "classic", "missing root reads classic")
+    test.eq(Settings.read(nil), "preview", "missing root reads preview")
 
     local noAdd = { settings = {} }
     Settings.read(noAdd)

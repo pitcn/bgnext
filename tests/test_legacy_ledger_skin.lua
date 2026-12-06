@@ -365,8 +365,11 @@ return function(test)
     test.eq(warnCount, 1, "warning remains once per session after a later success")
     BG.MainFrame = registry.main
 
-    test.eq(Skin.applySavedPreference(), true, "missing preference applies classic")
-    test.eq(Skin.getRuntimeTheme(), "classic", "missing preference stays classic")
+    test.eq(Skin.applySavedPreference(), true, "missing preference applies preview")
+    test.eq(Skin.getRuntimeTheme(), "preview", "missing preference is preview")
+    BiaoGe.BGNext.settings.uiTheme = "classic"
+    test.eq(Skin.applySavedPreference(), true, "explicit classic applies classic")
+    test.eq(Skin.getRuntimeTheme(), "classic", "explicit classic is kept")
     BiaoGe.BGNext.settings.uiTheme = "future"
     test.eq(Skin.applySavedPreference(), true, "invalid preference applies classic")
     test.eq(Skin.getRuntimeTheme(), "classic", "invalid preference stays classic")
