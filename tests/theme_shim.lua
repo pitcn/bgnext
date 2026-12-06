@@ -21,6 +21,7 @@ M.excluded = {
     ["test_options_skin"] = true,
     ["test_polestar_options"] = true,
     ["test_polestar_sidebar"] = true,
+    ["test_polestar_popups"] = true,
     ["test_polestar_auction_skin"] = true,
     ["test_polestar_equipment_filter_skin"] = true,
     ["test_polestar_wishlist_skin"] = true,

@@ -960,7 +960,7 @@ kinds.panel = {
             call(frame, "SetBackdropBorderColor", saved.edge[1], saved.edge[2], saved.edge[3], 0)
         end
         setAlphas(opts.cover or {}, 0)
-        styleFont(opts.title, opts.titleRole or "windowTitle", "text")
+        styleFont(opts.title, opts.titleRole or "windowTitle", opts.titleColor or "text", opts.titlePlain)
     end,
     restore = function(frame, entry, saved)
         local parts = entry.parts
@@ -2007,6 +2007,65 @@ function M.applyMutedArt(texture, opts)
         hooksecurefunc(texture, "SetTexture", function()
             if M.isPreviewActive() then pcall(sync, texture, entry) end
         end)
+    end
+    return result
+end
+-- Popup pass ----------------------------------------------------------------
+-- flatButton: Blizzard UIPanelButtonTemplate buttons (glossy red art) drawn as
+-- a flat control with a hairline edge. Native art is only faded, never
+-- replaced; scripts and geometry stay with the owner.
+local function panelButtonArt(button)
+    local art = buttonArt(button)
+    for _, key in ipairs({"Left", "Middle", "Right", "Center"}) do
+        if type(button[key]) == "table" then art[key] = button[key] end
+    end
+    return art
+end
+
+kinds.flatButton = {
+    build = function() return {} end,
+    capture = function(frame)
+        return { art = captureAlphas(panelButtonArt(frame)), font = captureFont(fontOf(frame)) }
+    end,
+    preview = function(frame, entry)
+        local enabled = call(frame, "IsEnabled") ~= false
+        local lit = entry.hovered and enabled
+        setAlphas(panelButtonArt(frame), 0)
+        local line = lit and {M.rgba("textDim")} or {M.rgba("white", previewTokens().overlays.edge)}
+        M.applySquareBox(frame, {M.rgba(lit and "sky" or "control")}, line)
+        local box = squareBoxes[frame]
+        if box and box.ground then
+            box.ground:Show()
+            showAll(box.lines or {}, true)
+        end
+        styleFont(fontOf(frame), "control", enabled and (lit and "text" or "textDim") or "textMuted", true)
+    end,
+    restore = function(frame, _, saved)
+        local box = squareBoxes[frame]
+        if box then
+            if box.ground then box.ground:Hide() end
+            showAll(box.lines or {}, false)
+        end
+        restoreAlphas(panelButtonArt(frame), saved.art)
+        restoreFont(fontOf(frame), saved.font)
+    end,
+}
+
+function M.applyFlatButton(button)
+    if type(button) ~= "table" or type(button.CreateTexture) ~= "function" then return false end
+    local result = register("flatButton", button, {})
+    local entry = entryOf("flatButton", button)
+    if entry then
+        hookHover(button, entry)
+        if not entry.stateHooked then
+            entry.stateHooked = true
+            local function resync() if M.isPreviewActive() then pcall(sync, button, entry) end end
+            for _, method in ipairs({"Enable", "Disable", "SetEnabled"}) do
+                if type(hooksecurefunc) == "function" and type(button[method]) == "function" then
+                    hooksecurefunc(button, method, resync)
+                end
+            end
+        end
     end
     return result
 end

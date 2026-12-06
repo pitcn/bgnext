@@ -138,3 +138,4 @@ Core\BGNext\AuctionHappySayDefault.lua
 Core\BGNext\UIThemeSettings.lua
 Core\BGNext\LegacyHistoryCleanup.lua
 Core\BGNext\SidebarSkin.lua
+Core\BGNext\PopupSkin.lua
