@@ -499,10 +499,18 @@ if runtimeReady() then
         slot.hover:SetPoint("BOTTOMRIGHT", -1, 0)
         slot.hover:SetColorTexture(1, 1, 1, 0.1)
         slot.hover:Hide()
+        -- Preview only, recolour in place: the grid adds no per-slot objects.
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyTint then
+            Style.applyTint(slot.hover, { color = "white", alpha = 0.06, classic = { 1, 1, 1, 0.1 } })
+        end
         slot.focus = slot:CreateTexture(nil, "BACKGROUND")
         slot.focus:SetAllPoints(slot.hover)
         slot.focus:SetColorTexture(1, 1, 1, 0.1)
         slot.focus:Hide()
+        if Style and Style.applyTint then
+            Style.applyTint(slot.focus, { color = "white", alpha = 0.11, classic = { 1, 1, 1, 0.1 } })
+        end
 
         slot:SetScript("OnTextChanged", function(self)
             if not self._refreshing then persistSlot(self) end
@@ -640,6 +648,8 @@ if runtimeReady() then
             difficulty:SetSize(100, 20)
             difficulty:SetJustifyH("RIGHT")
             difficulty:SetText(difficultyLabel(raidId, difficultyIndex))
+            local Style = BG.BGNext.UIStyle
+            if Style and Style.applyInk then Style.applyInk(difficulty, { role = "sectionTitle", color = "text" }) end
 
             local headers, priorHeader = {}, difficulty
             for slotIndex = 1, hopeMaxi do
@@ -650,6 +660,7 @@ if runtimeReady() then
                 header:SetSize(115, 20)
                 header:SetJustifyH("LEFT")
                 header:SetText("心愿" .. slotIndex)
+                if Style and Style.applyInk then Style.applyInk(header, { role = "heading", color = "textDim" }) end
                 headers[slotIndex], priorHeader = header, header
             end
             headerLastByDifficulty[difficultyIndex] = headers[#headers]
@@ -676,6 +687,8 @@ if runtimeReady() then
                 bossLabel:SetSize(100, 20)
                 bossLabel:SetJustifyH("RIGHT")
                 bossLabel:SetText(bossInfo and bossInfo.name2 or ("Boss " .. bossIndex))
+                -- Ordinary Boss names stay neutral in preview (DESIGN.md).
+                if Style and Style.applyInk then Style.applyInk(bossLabel, { role = "body", color = "textDim" }) end
                 boss.name = bossLabel
             end
             bottomFirstByDifficulty[difficultyIndex] = priorFirstSlot
@@ -742,6 +755,11 @@ if runtimeReady() then
         heading:SetPoint("TOP", 0, -8)
         heading:SetTextColor(1, 1, 1)
         heading:SetText(title)
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyPanel then
+            Style.applyPanel(panel, { surface = "panel", alpha = 0.96 })
+            Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
+        end
 
         local box = CreateFrame("Frame", nil, panel, "BackdropTemplate")
         box:SetBackdrop({
@@ -751,6 +769,7 @@ if runtimeReady() then
         })
         box:SetBackdropColor(0, 0, 0, 0.8)
         box:SetBackdropBorderColor(1, 1, 1, 0.5)
+        if Style and Style.applyPanel then Style.applyPanel(box, { surface = "side", alpha = 1 }) end
         box:SetPoint("TOPLEFT", 8, -28)
         box:SetSize(234, 180)
 
