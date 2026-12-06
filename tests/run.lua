@@ -30,6 +30,7 @@ local suites = {
     "tests/test_ui_alpha_tokens.lua",
     "tests/test_ui_tooltip_roles.lua",
     "tests/test_ux_empty_states.lua",
+    "tests/test_ux_focus.lua",
     "tests/test_options_skin.lua",
     "tests/test_ui_surfaces_preview.lua",
     "tests/test_polestar_auction_skin.lua",

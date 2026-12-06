@@ -12,6 +12,7 @@ M.excluded = {
     ["test_ui_style"] = true,
     ["test_ui_style_appliers"] = true,
     ["test_ui_tooltip_roles"] = true,
+    ["test_ux_focus"] = true,
     ["test_ui_surfaces_preview"] = true,
     ["test_legacy_ledger_skin"] = true,
     ["test_ledger_scrollbars"] = true,
