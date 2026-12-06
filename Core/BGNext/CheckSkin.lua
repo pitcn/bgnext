@@ -1,7 +1,7 @@
 -- In-place skin for the old Blizzard check boxes and radios in the trade,
 -- mail and confirm windows (交易记账, 邮件记录, 邮寄, 交易确认). Texture-only:
 -- the button keeps its size, anchors and hit rect, and its label stays under the
--- owner's colour and font. Hook and skin only; classic is restored by the
+-- owner's colour and size (only the stroke is dropped). Hook and skin only; classic is restored by the
 -- applier itself.
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
@@ -45,6 +45,12 @@ local function skinButton(Style, button, settings)
         opts.box, opts.markSize = box, math.max(5, box - 8)
     end
     Style.applyFlatRadio(button, opts)
+    -- The label keeps its size, colour and wrapping; only the stroke is dropped.
+    local label = button.Text
+    if type(label) == "table" and type(label.GetFont) == "function" and Style.applyFontOnly
+        and not Style.isStyled(label) then
+        Style.applyFontOnly(label, {cap = 100})
+    end
 end
 
 local function scan(Style, node, depth, settings)

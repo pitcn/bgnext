@@ -106,3 +106,6 @@ Still open; do not leave these half-wired:
 - Bill grid (preview, 20261206, `LedgerGridSkin`): each 装备/买家/金额 cell keeps its geometry; the template border is hidden by alpha and a flat cell (white 4% ground, 14% hairline edge, 2px gutters) is drawn inside the old footprint. Focus recolours the edge gold, hover lifts the ground to 7.5%. Column headers are textMuted 13 without outline; 净收入 and 人均工资 values are gold on a gold-tinted cell; 支出 amounts use the success token. Built lazily per raid, hook-only, restored exactly in classic. Still 尚待游戏内验收.
 - Rule: `textMuted` (#9AA7BD) clears the 4.5:1 floor on every surface including the sky band (5.06:1) and a selected row (4.69:1).
 - Every phase 2 change is unverified in the game client until accepted.
+
+- Ledger polish (Ellesmere round 5, preview only): a 1px hairline in the gap above every boss block after the first (none above a table start), every second row a touch lighter (hover keeps lifting it), boss names and check-box labels lose their stroke at the same size. No geometry, status-cell colour or script changes.
+- Toggle capsule hit area: identical to classic on every axis; the capsule grows from the anchored side and the inset on that side absorbs the width change.

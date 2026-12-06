@@ -26,7 +26,8 @@ M.BOX = { left = -4, right = -1, top = -1, bottom = 1 }
 -- Preview paint per cell role. Alphas are white (or gold) overlays over the
 -- ledger ground, so the row hover and leader highlight tints stay visible.
 M.PAINT = {
-    cell = { ground = { "white", 0.04 }, hover = { "white", 0.075 }, edge = { "white", 0.14 } },
+    cell = { ground = { "white", 0.04 }, hover = { "white", 0.075 }, edge = { "white", 0.14 },
+        altGround = { "white", 0.062 }, altHover = { "white", 0.095 } }, -- every second row: a quiet band
     summary = { ground = { "white", 0.05 }, hover = { "white", 0.08 }, edge = { "white", 0.16 } },
     key = { ground = { "accent", 0.10 }, hover = { "accent", 0.14 }, edge = { "accent", 0.55 } },
     focus = { "accent", 1 },
@@ -41,6 +42,7 @@ M.TEXT = {
 
 local cells = setmetatable({}, { __mode = "k" })   -- cell -> entry
 local headers = setmetatable({}, { __mode = "k" }) -- font string -> entry
+local labels = setmetatable({}, { __mode = "k" })  -- boss name font string -> entry
 local collected = {}                                 -- "Frame:NAXX" -> list of entries
 local shownHooks = {}                                -- "Frame:NAXX" -> true
 local current = "classic"
@@ -113,7 +115,11 @@ local function paintGround(entry)
     local parts = entry.parts
     if not parts then return end
     local paint = M.PAINT[entry.role]
-    parts[5]:SetColorTexture(rgba(entry.hovered and paint.hover or paint.ground))
+    local banded = entry.banded and paint.altGround
+    local spec
+    if entry.hovered then spec = banded and paint.altHover or paint.hover
+    else spec = banded and paint.altGround or paint.ground end
+    parts[5]:SetColorTexture(rgba(spec))
 end
 
 local function buildParts(cell)
@@ -231,6 +237,45 @@ local function restoreHeader(entry)
     entry.saved = nil
 end
 
+-- Boss block separator: one hairline in the gap above every block after the
+-- first, on the raid frame so the scroll clipping never touches it.
+local function previewSeparator(entry)
+    if not entry.tex then
+        entry.broken = true
+        local tex = entry.frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+        tex:SetPoint("TOPLEFT", entry.owner, "TOPLEFT", -48, 7)
+        tex:SetPoint("TOPRIGHT", entry.owner, "TOPRIGHT", 0, 7)
+        tex:SetHeight(1)
+        entry.tex = tex
+        entry.broken = nil
+    end
+    local s = style()
+    entry.tex:SetColorTexture(1, 1, 1, s and s.overlay and s.overlay("hairline") or 0.10)
+    entry.tex:Show()
+end
+
+local function restoreSeparator(entry)
+    if entry.tex then entry.tex:Hide() end
+end
+
+-- Boss names: same font and size, the stroke is dropped (the label colour
+-- token carries the contrast). Classic puts the saved font back.
+local function previewLabel(entry)
+    local fs = entry.frame
+    if not entry.saved then entry.saved = { font = { fs:GetFont() } } end
+    local path, size = entry.saved.font[1], entry.saved.font[2]
+    local s = style()
+    if s and s.fontPath then path = s.fontPath(path) end
+    if path and size then fs:SetFont(path, size, "") end
+end
+
+local function restoreLabel(entry)
+    local saved = entry.saved
+    if not saved then return end
+    if saved.font[1] then entry.frame:SetFont(unpack(saved.font)) end
+    entry.saved = nil
+end
+
 local function syncEntry(entry)
     if entry.broken or entry.generation == generation then return end
     if protectedInCombat(entry.frame) then
@@ -238,9 +283,16 @@ local function syncEntry(entry)
         return
     end
     if current == "preview" then
-        if entry.header then previewHeader(entry) else previewCell(entry) end
+        if entry.header then previewHeader(entry)
+        elseif entry.separator then previewSeparator(entry)
+        elseif entry.label then previewLabel(entry)
+        else previewCell(entry) end
     elseif entry.header then
         restoreHeader(entry)
+    elseif entry.separator then
+        restoreSeparator(entry)
+    elseif entry.label then
+        restoreLabel(entry)
     else
         restoreCell(entry)
     end
@@ -261,6 +313,13 @@ function M.collect(rootName, FB)
         if bossNum and type(boss) == "table" then
             local isSummary = rootName == "Frame" and bossNum == summary
             local isExpense = rootName == "Frame" and bossNum == summary - 1
+            local label = boss.bossName
+            local labelText = type(label) == "table" and label.text
+            if type(labelText) == "table" and type(labelText.SetFont) == "function" and not labels[labelText] then
+                local entry = { frame = labelText, label = true }
+                labels[labelText] = entry
+                list[#list + 1] = entry
+            end
             for key, cell in pairs(boss) do
                 local kind, index = nil, nil
                 if type(key) == "string" then
@@ -274,6 +333,7 @@ function M.collect(rootName, FB)
                             frame = cell, art = art, kind = kind,
                             role = cellRole(kind, index, isSummary),
                             textRole = textRole(kind, index, isSummary, isExpense),
+                            banded = index ~= nil and index % 2 == 0,
                         }
                         cells[cell] = entry
                         hook(cell, entry)
@@ -292,6 +352,23 @@ function M.collect(rootName, FB)
                 local entry = { frame = region, header = true }
                 headers[region] = entry
                 list[#list + 1] = entry
+            end
+        end
+    end
+    if type(parent) == "table" and type(parent.CreateTexture) == "function" then
+        local blocks = {}
+        for key, child in pairs(parent) do
+            local n = type(key) == "string" and tonumber(key:match("^scrollFrame(%d+)$"))
+            if n and type(child) == "table" and type(child.owner) == "table" then blocks[#blocks + 1] = { n, child.owner } end
+        end
+        table.sort(blocks, function(a, b) return a[1] < b[1] end)
+        -- A block that starts a table (anchored under the column headers) gets no line.
+        local top = type(BG[rootName]) == "table" and type(BG[rootName].p) == "table" and BG[rootName].p.preWidget0
+        for i = 2, #blocks do
+            local owner = blocks[i][2]
+            local _, relativeTo = call(owner, "GetPoint", 1)
+            if not (top and relativeTo == top) then
+                list[#list + 1] = { frame = parent, owner = owner, separator = true }
             end
         end
     end

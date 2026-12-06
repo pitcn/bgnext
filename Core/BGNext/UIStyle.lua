@@ -985,9 +985,15 @@ kinds.optionsToggle = {
         end
         restorePoints(frame, points); call(frame, "SetSize", 36, 18)
         if #saved.hit == 4 then
-            call(frame, "SetHitRectInsets", math.min(saved.hit[1], 0),
-                math.min(saved.hit[2], (saved.hit[2] or 0) + 36 - (saved.width or 30)),
-                saved.hit[3] - delta, saved.hit[4] - delta)
+            -- The click rectangle stays exactly the classic one: the capsule grows from
+            -- the anchored side, so the inset on that side absorbs the width change.
+            local grow = 36 - (saved.width or 30)
+            local anchor = saved.points[1] and saved.points[1][1] or "CENTER"
+            local left, right = saved.hit[1], saved.hit[2]
+            if anchor:find("LEFT") then right = right + grow
+            elseif anchor:find("RIGHT") then left = left + grow
+            else left, right = left + grow / 2, right + grow / 2 end
+            call(frame, "SetHitRectInsets", left, right, saved.hit[3] - delta, saved.hit[4] - delta)
         end
         setAlphas(buttonArt(frame), 0); call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
         call(frame, "SetAlpha", (saved.alpha or 1) * (call(frame, "IsEnabled") == false and 0.45 or 1))
