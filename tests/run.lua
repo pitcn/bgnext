@@ -29,6 +29,7 @@ local suites = {
     "tests/test_ui_style_appliers.lua",
     "tests/test_options_skin.lua",
     "tests/test_ui_surfaces_preview.lua",
+    "tests/test_polestar_auction_skin.lua",
     "tests/test_legacy_ledger_skin.lua",
     "tests/test_ui_theme_settings.lua",
     "tests/test_english_locale.lua",

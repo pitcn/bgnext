@@ -1168,6 +1168,109 @@ function M.applyScrollBar(target, opts)
     return register("scroll", bar, opts)
 end
 
+-- Auction and settlement surfaces (preview only).
+-- tint: recolour an existing solid texture in place; nothing is created.
+-- opts.color/opts.alpha pick the preview token. Colour textures restore the
+-- caller's classic constant (opts.classic, the same value the surface set);
+-- vertex-coloured art (opts.mode = "vertex") restores the captured vertex.
+kinds.tint = {
+    build = function() return {} end,
+    capture = function(frame, entry)
+        return {alpha = call(frame, "GetAlpha"),
+            vertex = entry.opts.mode == "vertex" and {call(frame, "GetVertexColor")} or nil}
+    end,
+    preview = function(frame, entry)
+        local opts = entry.opts
+        if opts.mode == "vertex" then
+            call(frame, "SetVertexColor", M.rgba(opts.color or "textMuted", opts.alpha))
+        else
+            call(frame, "SetColorTexture", M.rgba(opts.color or "white", opts.alpha))
+        end
+    end,
+    restore = function(frame, entry, saved)
+        local opts = entry.opts
+        if opts.mode == "vertex" then
+            if saved.vertex and #saved.vertex >= 3 then call(frame, "SetVertexColor", unpack(saved.vertex)) end
+        elseif type(opts.classic) == "table" then
+            call(frame, "SetColorTexture", unpack(opts.classic))
+        end
+        if saved.alpha then call(frame, "SetAlpha", saved.alpha) end
+    end,
+}
+function M.applyTint(texture, opts)
+    if type(texture) ~= "table" then return false end
+    return register("tint", texture, opts or {})
+end
+
+-- input: template edit-box art hidden, square Control ground and hairline,
+-- 4px text insets so typed text clears the line. Geometry is unchanged.
+kinds.input = {
+    build = function() return {} end,
+    capture = function(frame, entry)
+        return {art = captureAlphas(entry.opts.cover), insets = {call(frame, "GetTextInsets")}}
+    end,
+    preview = function(frame, entry)
+        M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", previewTokens().overlays.hairline)})
+        local box = squareBoxes[frame]
+        if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
+        setAlphas(entry.opts.cover, 0)
+        local i = entry.saved.insets
+        if #i == 4 then call(frame, "SetTextInsets", math.max(i[1], 4), math.max(i[2], 4), i[3], i[4]) end
+    end,
+    restore = function(frame, entry, saved)
+        local box = squareBoxes[frame]
+        if box and box.lines then box.ground:Hide(); showAll(box.lines, false) end
+        restoreAlphas(entry.opts.cover, saved.art)
+        if #saved.insets == 4 then call(frame, "SetTextInsets", unpack(saved.insets)) end
+    end,
+}
+function M.applyInput(edit)
+    if type(edit) ~= "table" then return false end
+    local entry = entryOf("input", edit)
+    local cover = entry and entry.opts.cover
+    if not cover then
+        -- Collected once, before any preview texture exists on the box.
+        cover = {}
+        for _, region in ipairs({call(edit, "GetRegions")}) do
+            if call(region, "GetObjectType") == "Texture" then cover[#cover + 1] = region end
+        end
+    end
+    return register("input", edit, {cover = cover})
+end
+
+-- ink: preview size and colour for a font string whose text the surface
+-- rewrites at runtime. Unlike label it never captures or restores the text.
+kinds.ink = {
+    build = function() return {} end,
+    capture = function(frame) return {font = captureFont(frame)} end,
+    preview = function(frame, entry) styleFont(frame, entry.opts.role or "body", entry.opts.color or "text") end,
+    restore = function(frame, _, saved) restoreFont(frame, saved.font) end,
+}
+function M.applyInk(region, opts)
+    if type(region) ~= "table" then return false end
+    return register("ink", region, opts or {})
+end
+
+-- rule: one 1px hairline along the bottom edge of a header strip.
+kinds.rule = {
+    build = function(frame)
+        local line = newTexture(frame, "BORDER", 6)
+        line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+        line:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+        line:SetHeight(1)
+        return {line = line}
+    end,
+    capture = function() return {} end,
+    preview = function(_, entry)
+        paint(entry.parts.line, "white", previewTokens().overlays.hairline); entry.parts.line:Show()
+    end,
+    restore = function(_, entry) entry.parts.line:Hide() end,
+}
+function M.applyRule(frame, opts)
+    if type(frame) ~= "table" or type(frame.CreateTexture) ~= "function" then return false end
+    return register("rule", frame, opts)
+end
+
 -- onRefresh(fn): fn(themeId) runs after every refreshAll, once the appliers
 -- have synced. Used by windows that must redraw their own contents.
 local refreshListeners = {}
