@@ -189,8 +189,11 @@ return function(test)
 
     test.eq(Skin.apply("preview", registry, 0.58), true, "preview applies")
     local afterFirst = registry.visualState()
-    test.eq(afterFirst.background.color[1] ~= before.background.color[1], true,
-        "preview changes a background even without GetColorTexture")
+    test.eq(string.format("%02X%02X%02X",
+        math.floor(afterFirst.background.color[1] * 255 + 0.5),
+        math.floor(afterFirst.background.color[2] * 255 + 0.5),
+        math.floor(afterFirst.background.color[3] * 255 + 0.5)), "101A2C",
+        "preview paints the window token on the background even without GetColorTexture")
     test.eq(afterFirst.background.color[4], 1,
         "preview color texture stays opaque before region alpha")
     test.eq(afterFirst.background.alpha, 0.58,
@@ -199,8 +202,11 @@ return function(test)
         "tab color texture stays opaque before region alpha")
     test.eq(afterFirst.moduleTabs[2].bg.alpha, 0.72,
         "inactive tab receives one bounded local alpha lift")
-    test.eq(afterFirst.moduleTabs[2].bg.color[1] ~= before.moduleTabs[2].bg.color[1], true,
-        "preview changes an inactive tab even without GetColorTexture")
+    test.eq(string.format("%02X%02X%02X",
+        math.floor(afterFirst.moduleTabs[2].bg.color[1] * 255 + 0.5),
+        math.floor(afterFirst.moduleTabs[2].bg.color[2] * 255 + 0.5),
+        math.floor(afterFirst.moduleTabs[2].bg.color[3] * 255 + 0.5)), "1C2B47",
+        "preview paints the raised token on an inactive tab even without GetColorTexture")
     test.eq(afterFirst.title.gradient[1] ~= before.title.gradient[1], true,
         "preview changes a title even without GetGradient")
     test.eq(registry.moduleTabs[1]._BGNextVisualState, "selected",

@@ -276,13 +276,7 @@ function M.isPreviewActive()
 end
 
 local function paint(tex, key, alpha)
-    -- SetColorTexture is missing on very old clients; SetTexture(r, g, b, a)
-    -- is the equivalent there.
-    if type(tex.SetColorTexture) == "function" then
-        tex:SetColorTexture(M.rgba(key, alpha))
-    else
-        tex:SetTexture(M.rgba(key, alpha))
-    end
+    tex:SetColorTexture(M.rgba(key, alpha))
 end
 
 local function newTexture(frame, layer, sublevel)
@@ -400,10 +394,14 @@ function M.applySquareBox(frame, ground, line)
     return (pcall(function()
         local box = squareBoxes[frame]
         if not box then
-            box = { ground = newTexture(frame, "BACKGROUND", -8), lines = hairlineBox(frame) }
-            box.ground:SetAllPoints(frame)
+            -- Stored before building so a failed build is never repeated.
+            box = {}
             squareBoxes[frame] = box
+            box.ground = newTexture(frame, "BACKGROUND", -8)
+            box.ground:SetAllPoints(frame)
+            box.lines = hairlineBox(frame)
         end
+        if not box.lines then error("square box incomplete") end
         box.ground:SetColorTexture(unpack(ground))
         for _, tex in ipairs(box.lines) do tex:SetColorTexture(unpack(line)) end
     end))
@@ -570,10 +568,21 @@ kinds.close = {
         return parts
     end,
     capture = function(frame)
-        return { art = captureAlphas(buttonArt(frame)) }
+        local points = {}
+        for i = 1, call(frame, "GetNumPoints") or 0 do
+            points[i] = { call(frame, "GetPoint", i) }
+        end
+        return {
+            art = captureAlphas(buttonArt(frame)), points = points,
+            width = call(frame, "GetWidth"), height = call(frame, "GetHeight"),
+        }
     end,
     preview = function(frame, entry)
         local parts = entry.parts
+        -- Keep the glyph and its hover wash inside the hairline corner.
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPRIGHT", call(frame, "GetParent"), "TOPRIGHT", -4, -4)
+        frame:SetSize(24, 24)
         setAlphas(buttonArt(frame), 0)
         parts.glyph:SetFont(M.fontPath(), M.fontSize("sectionTitle"), "")
         parts.glyph:SetText("×")
@@ -586,6 +595,11 @@ kinds.close = {
         entry.parts.glyph:Hide()
         entry.parts.hover:Hide()
         restoreAlphas(buttonArt(frame), saved.art)
+        if saved.points and #saved.points > 0 then
+            frame:ClearAllPoints()
+            for _, p in ipairs(saved.points) do frame:SetPoint(unpack(p, 1, 5)) end
+        end
+        if saved.width and saved.height then frame:SetSize(saved.width, saved.height) end
     end,
 }
 
@@ -637,8 +651,13 @@ kinds.scroll = {
 
 local function sync(frame, entry)
     local spec = kinds[entry.kind]
+    if entry.broken then return end
     if M.isPreviewActive() then
-        entry.parts = entry.parts or spec.build(frame, entry)
+        if not entry.parts then
+            entry.broken = true -- set first: a build that throws is never retried
+            entry.parts = spec.build(frame, entry)
+            entry.broken = nil
+        end
         entry.saved = entry.saved or spec.capture(frame, entry)
         spec.preview(frame, entry)
     elseif entry.saved then
@@ -732,6 +751,16 @@ function M.applyScrollBar(target)
     return register("scroll", bar)
 end
 
+-- onRefresh(fn): fn(themeId) runs after every refreshAll, once the appliers
+-- have synced. Used by windows that must redraw their own contents.
+local refreshListeners = {}
+
+function M.onRefresh(fn)
+    if type(fn) ~= "function" then return false end
+    refreshListeners[#refreshListeners + 1] = fn
+    return true
+end
+
 -- refreshAll switches every registered button, text and applier live.
 function M.refreshAll(themeId, alpha)
     activeTheme = UITheme.normalize(themeId)
@@ -739,6 +768,7 @@ function M.refreshAll(themeId, alpha)
     for _, registry in pairs(registries) do
         for frame, entry in pairs(registry) do pcall(sync, frame, entry) end
     end
+    for _, fn in ipairs(refreshListeners) do pcall(fn, activeTheme) end
 end
 
 BG.BGNext.UIStyle = M

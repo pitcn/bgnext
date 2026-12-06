@@ -79,7 +79,15 @@ return function(test)
         function frame:ClearAllPoints() end
         function frame:SetPoint(...) self.point = { ... } end
         function frame:SetHighlightTexture(texture) self.highlight = texture end
-        function frame:GetHighlightTexture() return newRegion() end
+        function frame:GetHighlightTexture()
+            -- One persistent native highlight so alpha changes can be observed.
+            if not self.nativeHighlight then
+                self.nativeHighlight = newRegion()
+                self.nativeHighlight.alpha = 1
+                function self.nativeHighlight:SetAlpha(a) self.alpha = a end
+            end
+            return self.nativeHighlight
+        end
         function frame:IsShown() return self.shown end
         function frame:IsMouseOver() return self.mouseOver end
         function frame:Show() self.shown = true end
@@ -295,6 +303,7 @@ return function(test)
     isToken(entryMenu.fontStrings[2].color, "textMuted", "preview version uses the muted token")
     isToken(mainRow.icon.vertex, "textDim", "preview icons use the dim token")
     isToken(mainRow.label.color or mainRow.fontStrings[1].color, "text", "preview row text uses the text token")
+    test.eq(mainRow.nativeHighlight.alpha, 0, "preview hides the native row highlight")
     test.eq(mainRow.hoverBg ~= nil and mainRow.hoverBg.shown == false, true, "preview hover row starts hidden")
     isToken(mainRow.hoverBg.colorTexture, "accent", "preview hover row is full gold")
     mainRow.scripts.OnEnter()
@@ -321,10 +330,23 @@ return function(test)
     test.eq(mainRow.fontStrings[1].color[1] == 1 and mainRow.fontStrings[1].color[2] == 1, true,
         "classic row text returns to white")
     test.eq(entryMenu.fontStrings[1].color[2], 0.82, "classic header text returns to gold")
+    test.eq(mainRow.nativeHighlight.alpha, 1, "classic restores the native row highlight")
     mainRow.scripts.OnEnter()
     test.eq(mainRow.hoverBg.shown, false, "classic never shows the preview hover row")
     test.eq(mainRow.fontStrings[1].color[2], 0.82, "classic hover text stays gold")
     mainRow.scripts.OnLeave()
+    entryMenu:Hide()
+
+    -- Entering preview through refreshAll("preview") (no DB change) also works.
+    Style.refreshAll("preview")
+    plugin:OnClick("RightButton")
+    isToken(menuGround.colorTexture, "panel", "refreshAll(preview) drives the menu ground")
+    test.eq(mainRow.nativeHighlight.alpha, 0, "refreshAll(preview) hides the native row highlight")
+    entryMenu:Hide()
+    Style.refreshAll("classic")
+    plugin:OnClick("RightButton")
+    test.eq(menuGround.colorTexture[1] == 0.05 and menuGround.colorTexture[4] == 0.96, true,
+        "refreshAll(classic) returns the dark ground")
     entryMenu:Hide()
     BG.BGNext.UIStyle = nil
 
@@ -350,4 +372,18 @@ return function(test)
 
     plugin.OnLeave(minimapButton)
     test.eq(hoverLeaveCalls, 1, "leaving the minimap delegates to the shared entry")
+
+    -- With no style layer the menu still gets one opaque ground texture.
+    BG.BGNext.UIStyle = nil
+    local firstNew = #frames + 1
+    local bare = assert(loadfile("Core/Module/minimap.lua"))
+    bare("BGNext", { L = setmetatable({}, { __index = function(_, key) return key end }) })
+    frames[firstNew].scripts.OnEvent()
+    local bareMenu
+    for index = #frames, firstNew, -1 do
+        if frames[index].name == "BGNextEntryMenu" then bareMenu = frames[index] break end
+    end
+    local fallback = bareMenu and bareMenu.textures and bareMenu.textures[1]
+    test.eq(fallback ~= nil and fallback.colorTexture ~= nil and fallback.colorTexture[1] == 0.05
+        and fallback.colorTexture[4] == 0.96, true, "without UIStyle the menu has an opaque ground")
 end

@@ -256,7 +256,7 @@ return function(test)
             test.eq(s.frame.bdBorder[4], 0, "bill: backdrop border hidden under the hairline")
             isColor(s.title.color, TOKEN_TEXT, 1, "bill: preview title uses the text token")
             test.eq(s.title.font[2], 15, "bill: preview title is 15")
-            isColor(s.message.color, TOKEN_DIM, 1, "bill: preview message uses textDim")
+            isColor(s.message.color, TOKEN_TEXT, 1, "bill: preview message uses primary text")
             test.eq(s.message.font[2], 14, "bill: message size is untouched")
         end,
         back = function(s)
@@ -314,6 +314,10 @@ return function(test)
             f.titleText:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
             f.titleText:SetTextColor(0, 0.749, 1)
             f.CloseButton = CreateFrame("Button", nil, f)
+            -- CreateMainFrame's class-coloured title divider is an anonymous Line.
+            f.divider = newObject("Line")
+            f.divider.GetObjectType = function() return "Line" end
+            f.GetRegions = function(self) return self.Bg, self.titleBg, self.divider end
             main = f
             return f
         end
@@ -336,6 +340,7 @@ return function(test)
         classic = function(s)
             test.eq(s.frame.Bg.alpha, 1, "guide: classic ground texture untouched")
             test.eq(s.frame.titleBg.alpha, 1, "guide: classic title band untouched")
+            test.eq(s.frame.divider.alpha, 1, "guide: classic title divider untouched")
             isRGBA(s.frame.titleText.color, 0, 0.749, 1, 1, "guide: classic title stays cyan")
             isRGBA(s.scroll.bdColor, 0, 0, 0, 0.8, "guide: classic content ground unchanged")
             test.eq(#s.frame.textures, 2, "guide: classic frame gains no textures")
@@ -344,6 +349,7 @@ return function(test)
         preview = function(s)
             test.eq(s.frame.Bg.alpha, 0, "guide: classic ground is covered in preview")
             test.eq(s.frame.titleBg.alpha, 0, "guide: classic title band is covered in preview")
+            test.eq(s.frame.divider.alpha, 0, "guide: classic title divider is covered in preview")
             hasGround(s.frame, "101A2C", 0.96, "guide: preview ground is the window token")
             isColor(s.frame.titleText.color, TOKEN_TEXT, 1, "guide: preview title uses the text token")
             test.eq(s.frame.titleText.font[2], 15, "guide: preview title is 15")
@@ -360,6 +366,7 @@ return function(test)
         back = function(s)
             test.eq(s.frame.Bg.alpha, 1, "guide: switching back restores the ground")
             test.eq(s.frame.titleBg.alpha, 1, "guide: switching back restores the title band")
+            test.eq(s.frame.divider.alpha, 1, "guide: switching back restores the title divider")
             isRGBA(s.frame.titleText.color, 0, 0.749, 1, 1, "guide: switching back restores the cyan title")
             isRGBA(s.scroll.bdColor, 0, 0, 0, 0.8, "guide: switching back restores the content ground")
             local heading, body
@@ -489,6 +496,16 @@ return function(test)
             1, 1, 1, 0.06, "own characters: preview light stripe is the 6% hover wash")
         test.eq(colors.stripeDark.a, 0, "own characters: preview dark stripe is transparent")
         test.eq(UI.metrics.rowHeight, 20, "own characters: metrics are untouched")
+
+        -- A live switch redraws the overview only while it is visible.
+        local redraws = 0
+        UI.Refresh = function() redraws = redraws + 1 end
+        Style.refreshAll("preview")
+        test.eq(redraws, 1, "own characters: a visible overview redraws once on refreshAll")
+        host:Hide()
+        Style.refreshAll("classic")
+        test.eq(redraws, 1, "own characters: a hidden overview is not redrawn on refreshAll")
+        host:Show()
 
         Style.refreshAll("classic")
         render()

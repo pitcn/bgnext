@@ -132,7 +132,7 @@ local function previewMenu()
     return {
         style = Style,
         ground = { Style.rgba("panel", 0.96) },
-        line = { Style.rgba("white", 0.14) },
+        line = { Style.rgba("white", overlays.edge) },
         divider = { Style.rgba("white", overlays.hairline) },
     }
 end
@@ -155,8 +155,12 @@ local function ensureEntryMenu()
     entryMenu:SetClampedToScreen(true)
     entryMenu:EnableMouse(true)
     local Style = BG.BGNext and BG.BGNext.UIStyle
-    if Style and Style.applySquareBox then
-        Style.applySquareBox(entryMenu, CLASSIC_MENU.ground, CLASSIC_MENU.line)
+    if not (Style and Style.applySquareBox
+        and Style.applySquareBox(entryMenu, CLASSIC_MENU.ground, CLASSIC_MENU.line)) then
+        -- Never leave the menu transparent over the game world.
+        local fallback = entryMenu:CreateTexture(nil, "BACKGROUND")
+        fallback:SetAllPoints(entryMenu)
+        fallback:SetColorTexture(unpack(CLASSIC_MENU.ground))
     end
     local headerIcon = entryMenu:CreateTexture(nil, "ARTWORK")
     headerIcon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -313,10 +317,6 @@ local function anchorEntryMenu(anchor)
     entryMenu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
 
--- Projects the menu fresh from live state each time it opens, so the labels,
--- actions and lock checkmark never go stale. The role item is present only when
--- the current client can open the role overview; the lock item only when the
--- minimap library exposes Lock/Unlock.
 local function applyEntryMenuTheme()
     activeMenu = previewMenu()
     local Style = BG.BGNext and BG.BGNext.UIStyle
@@ -352,6 +352,10 @@ local function applyEntryMenuTheme()
     end
 end
 
+-- Projects the menu fresh from live state each time it opens, so the labels,
+-- actions and lock checkmark never go stale. The role item is present only when
+-- the current client can open the role overview; the lock item only when the
+-- minimap library exposes Lock/Unlock.
 local function openEntryMenu(clicked)
     ensureEntryMenu()
     if entryMenu:IsShown() then

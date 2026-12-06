@@ -85,7 +85,7 @@ function M.buildPanel()
     local description = panel:CreateFontString()
     description:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     description:SetTextColor(1, 1, 1)
-    description:SetText("预览主题只改变团队账单外观，不改变布局、透明度、拍卖或账单数据。")
+    description:SetText("预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。")
     description:SetPoint("TOPLEFT", panel, 15, y)
     y = y - 40
 

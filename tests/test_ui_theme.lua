@@ -24,6 +24,8 @@ return function(test)
     end
     test.eq(p.colors.cyan, nil, "cyan is retired as an accent")
     test.eq(p.overlays.hairline, 0.10, "hairline is white at 10%")
+    test.eq(p.overlays.edge, 0.14, "edge hairline is white at 14%")
+    test.eq(p.colors.border, "2E4366", "border alias matches the button palettes")
     test.eq(p.overlays.hover, 0.06, "hover wash is white at 6%")
     test.eq(p.overlays.selected, 0.11, "selected wash is white at 11%")
     test.eq(p.defaultAlpha, 0.94, "preview window alpha defaults to 94%")

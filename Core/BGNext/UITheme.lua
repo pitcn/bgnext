@@ -16,10 +16,10 @@ M.tokens = {
             success = "38C878", warning = "FF9F5A", danger = "FF8098",
             -- Aliases consumed by the legacy ledger skin.
             surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",
-            border = "24445E",
+            border = "2E4366",
         },
         -- White overlays expressed as alpha over the surface below.
-        overlays = { hairline = 0.10, hover = 0.06, selected = 0.11 },
+        overlays = { hairline = 0.10, edge = 0.14, hover = 0.06, selected = 0.11 },
         defaultAlpha = 0.94,
         type = {
             windowTitle = 18, sectionTitle = 15, heading = 14, body = 13,

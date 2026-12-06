@@ -71,3 +71,12 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 - Show a red clear icon when no explicit value exists.
 - add visual objects in proportion to the number of items when a pooled or shared treatment is possible.
 
+## Phase 2 (deferred)
+
+Not part of phase 1; do not leave these half-wired:
+
+- Settings page restyle (the toggle applier `applyToggle` is built and tested but unused).
+- Header band usage (the sky header band exists in the panel applier but no surface requests it).
+- Login update popup in `Core/BiaoGe.lua`.
+- Rule: `textMuted` is not used on the sky band (4.29:1, below the 4.5:1 contrast floor).
+

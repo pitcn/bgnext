@@ -338,6 +338,61 @@ return function(test)
     test.eq(Style.applyPanel(broken), false, "an unskinnable frame returns false without raising")
     Style.refreshAll("classic")
 
+    -- Close button re-anchors inside the corner in preview, exact restore in classic.
+    local host = frame({ width = 300, height = 200 })
+    local edgeClose = frame({ button = true, width = 18, height = 20 })
+    edgeClose.parent = host
+    function edgeClose:GetParent() return self.parent end
+    edgeClose:SetPoint("TOPRIGHT", host, "TOPRIGHT", 5, 5)
+    Style.applyCloseButton(edgeClose)
+    test.eq(edgeClose.points[1][4], 5, "classic leaves the close anchor alone")
+    Style.refreshAll("preview")
+    test.eq(same({ edgeClose.points[1][1], edgeClose.points[1][4], edgeClose.points[1][5] },
+        { "TOPRIGHT", -4, -4 }), true, "preview anchors the close button at TOPRIGHT -4,-4")
+    test.eq(edgeClose.width == 24 and edgeClose.height == 24, true, "preview sizes the close button 24x24")
+    Style.refreshAll("classic")
+    test.eq(#edgeClose.points == 1 and edgeClose.points[1][2] == host and edgeClose.points[1][4] == 5
+        and edgeClose.points[1][5] == 5, true, "classic restores the close anchor exactly")
+    test.eq(edgeClose.width == 18 and edgeClose.height == 20, true, "classic restores the close size")
+
+    -- onRefresh listeners run after every refreshAll.
+    local seen = {}
+    test.eq(Style.onRefresh(function(id) seen[#seen + 1] = id end), true, "onRefresh accepts a listener")
+    test.eq(Style.onRefresh("nope"), false, "onRefresh rejects non-functions")
+    Style.onRefresh(function() error("listener failure is contained") end)
+    Style.refreshAll("preview")
+    Style.refreshAll("classic")
+    test.eq(table.concat(seen, ","), "preview,classic", "listeners receive the new theme after each refreshAll")
+
+    -- A build that throws partway is not repeated on every refresh.
+    local flaky = frame({ backdrop = true })
+    local calls = 0
+    local realCreate = flaky.CreateTexture
+    function flaky:CreateTexture(...)
+        calls = calls + 1
+        if calls == 3 then error("create failed") end
+        return realCreate(self, ...)
+    end
+    Style.applyCard(flaky)
+    Style.refreshAll("preview")
+    local afterFirst = calls
+    for _ = 1, 5 do Style.refreshAll("preview") end
+    test.eq(calls, afterFirst, "a failed build creates no further textures on later refreshes")
+    Style.refreshAll("classic")
+
+    local flakyBox = frame()
+    local boxCalls = 0
+    local boxCreate = flakyBox.CreateTexture
+    function flakyBox:CreateTexture(...)
+        boxCalls = boxCalls + 1
+        if boxCalls == 3 then error("create failed") end
+        return boxCreate(self, ...)
+    end
+    test.eq(Style.applySquareBox(flakyBox, { 0, 0, 0, 1 }, { 1, 1, 1, 1 }), false, "partial square box reports failure")
+    local boxAfterFirst = boxCalls
+    for _ = 1, 5 do Style.applySquareBox(flakyBox, { 0, 0, 0, 1 }, { 1, 1, 1, 1 }) end
+    test.eq(boxCalls, boxAfterFirst, "a failed square box is not rebuilt")
+
     -- Public token helpers used by migrations.
     local r, g, b, a = Style.rgba("accent", 0.5)
     isColor({ r, g, b, a }, "F5B230", 0.5, "rgba resolves colour tokens")

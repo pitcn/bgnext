@@ -59,7 +59,7 @@ local function ensureFrame()
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyPanel then
         Style.applyPanel(frame, { surface = "window", alpha = 0.96, title = frame.title, titleRole = "sectionTitle" })
-        Style.styleText(frame.message, "secondary", "FFFFFF")
+        Style.styleText(frame.message, "primary", "FFFFFF")
     end
 
     frame:SetScript("OnHide", function() decide("keep") end)

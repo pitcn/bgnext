@@ -141,9 +141,18 @@ local function createWindow()
     -- Preview look only; classic keeps the shared main-frame chrome as is.
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyPanel then
+        local cover = { frame.Bg, frame.titleBg }
+        -- CreateMainFrame's class-coloured title divider is an anonymous Line.
+        if type(frame.GetRegions) == "function" then
+            for _, region in ipairs({ frame:GetRegions() }) do
+                if type(region.GetObjectType) == "function" and region:GetObjectType() == "Line" then
+                    cover[#cover + 1] = region
+                end
+            end
+        end
         Style.applyPanel(frame, {
             surface = "window", alpha = 0.96, title = frame.titleText, titleRole = "sectionTitle",
-            closeButton = frame.CloseButton, cover = { frame.Bg, frame.titleBg },
+            closeButton = frame.CloseButton, cover = cover,
         })
         Style.applyCard(scroll, { surface = "window" })
         Style.applyScrollBar(scroll.scroll or scroll)

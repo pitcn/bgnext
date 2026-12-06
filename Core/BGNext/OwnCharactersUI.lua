@@ -1226,5 +1226,14 @@ function M.Refresh()
     if layout then M.Draw(layout) end
 end
 
+-- A live theme switch repaints the window ground; redraw the contents too, but
+-- only while the overview is open.
+local Style = BG.BGNext.UIStyle
+if Style and type(Style.onRefresh) == "function" then
+    Style.onRefresh(function()
+        if M.IsVisible() then M.Refresh() end
+    end)
+end
+
 BG.BGNext.OwnCharactersUI = M
 return M
