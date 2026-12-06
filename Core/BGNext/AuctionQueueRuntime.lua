@@ -4,6 +4,13 @@ BG.BGNext = BG.BGNext or {}
 local AddonName, ns = ...
 local L = ns and ns.L or setmetatable({}, { __index = function(_, key) return tostring(key) end })
 
+-- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+local function tipLine(role, text, wrap, r, g, b)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+    GameTooltip:AddLine(text, r, g, b, wrap)
+end
+
 -- Runtime wiring for the leader pending-auction queue. It owns one memory-only
 -- queue, resolves each item's expected starting price from the active leader
 -- scheme (read-only), gates every confirm, and reuses BG.StartAuction for the
@@ -828,7 +835,7 @@ function M.openFrame()
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 0, 0)
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(L["点击输入框后 Shift+点击背包中的装备；也可粘贴物品链接或输入物品ID。"], 1, 1, 1, true)
+            tipLine("body", L["点击输入框后 Shift+点击背包中的装备；也可粘贴物品链接或输入物品ID。"], true, 1, 1, 1)
             GameTooltip:Show()
         end)
         frame.input:SetScript("OnLeave", function()

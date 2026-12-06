@@ -340,6 +340,23 @@ function M.fontPath(fallback)
     return BIAOGE_TEXT_FONT or fallback or STANDARD_TEXT_FONT
 end
 
+-- tooltipLine(tooltip, role, text, wrap, r, g, b): one vocabulary for tooltip
+-- lines. Preview paints title, body, hint, warn and danger from the tokens;
+-- classic (and an unknown role) passes the caller's colour through the same
+-- AddLine call, so classic tooltips are unchanged.
+local tooltipRoleColors = {
+    title = "text", body = "textDim", hint = "textMuted", warn = "warning", danger = "danger",
+}
+
+function M.tooltipLine(tooltip, role, text, wrap, r, g, b)
+    if type(tooltip) ~= "table" or type(tooltip.AddLine) ~= "function" then return end
+    local key = tooltipRoleColors[role]
+    if key and M.isPreviewActive() then
+        r, g, b = M.rgba(key, 1)
+    end
+    tooltip:AddLine(text, r, g, b, wrap)
+end
+
 -- isPreviewActive reports the live theme: the last refreshAll choice in this
 -- session, otherwise the saved preference.
 function M.isPreviewActive()

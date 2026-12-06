@@ -58,6 +58,12 @@ local TITLES = {
     mail = "邮件记录（当前团）",
 }
 
+-- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+local function tipLine(role, text, wrap, r, g, b)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+    GameTooltip:AddLine(text, r, g, b, wrap)
+end
 local EMPTY_TEXT = {
     trade = "当前团还没有交易记录。",
     mail = "当前团还没有邮件记录。",
@@ -1341,8 +1347,8 @@ local function createWindow(kind)
         if type(GameTooltip) ~= "table" then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["清空当前团记录"], 1, 1, 1, true)
-        GameTooltip:AddLine(M.clearConfirmText(), 1, 0.82, 0, true)
+        tipLine("title", L["清空当前团记录"], true, 1, 1, 1)
+        tipLine("warn", M.clearConfirmText(), true, 1, 0.82, 0)
         GameTooltip:Show()
     end)
     clearButton:SetScript("OnLeave", function()
