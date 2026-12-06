@@ -67,6 +67,12 @@ local function buildPanel()
     description:SetTextColor(0.82, 0.82, 0.82)
     description:SetText(L["BGNext 不会读取或迁移旧版历史表格、交易记录和邮件记录。若旧数据仍保存在本地，可在这里手动清理以减少常驻内存。"])
 
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and type(Style.applyLabel) == "function" then
+        Style.applyLabel(heading, {role = "sectionTitle", color = "accent", plain = true})
+        Style.applyLabel(description, {role = "body", color = "textDim", plain = true})
+    end
+
     local status = panel:CreateFontString(nil, "OVERLAY")
     status:SetPoint("TOPLEFT", description, "BOTTOMLEFT", 0, -18)
     status:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")

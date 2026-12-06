@@ -107,7 +107,7 @@ function M.buildPanel()
             end
             UIStyle.applySegment(classicButton, {selected = current == "classic"})
             UIStyle.applySegment(previewButton, {selected = current == "preview", after = classicButton})
-            UIStyle.applyLabel(heading, {role = "sectionTitle", color = "text"})
+            UIStyle.applyLabel(heading, {role = "sectionTitle", color = "accent", plain = true})
             UIStyle.applyLabel(description, {color = "textDim", width = 520,
                 text = L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"]})
             UIStyle.applyLabel(status, {alpha = 0})

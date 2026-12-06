@@ -83,6 +83,7 @@ function M.buildPanel()
     local modeText = panel:CreateFontString()
     modeText:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     modeText:SetPoint("TOPLEFT", panel, 15, y)
+    if Style then Style.applyLabel(modeText, {role = "body", color = "textDim", plain = true}) end
     y = y - 28
 
     local fullButton = BG.CreateButton(panel)
@@ -107,7 +108,7 @@ function M.buildPanel()
             text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
             text:SetTextColor(0, 0.75, 1)
             headingPool[index] = text
-            if Style then Style.applyLabel(text, {role = "sectionTitle", color = "text"}) end
+            if Style then Style.applyLabel(text, {role = "sectionTitle", color = "accent", plain = true}) end
         end
         return text
     end
@@ -139,10 +140,43 @@ function M.buildPanel()
         line.summary:SetTextColor(0.75, 0.75, 0.75)
         if Style then
             Style.applyToggle(line.check, {keepCenter = true})
-            Style.applyLabel(line.name, {after = line.check, color = "text"})
+            Style.applyLabel(line.name, {after = line.check, color = "text", plain = true})
+            -- Description sits under the name, muted, one step larger than classic.
+            Style.applyLabel(line.summary, {role = "body", color = "textMuted", plain = true,
+                anchor = {"TOPLEFT", line.name, "BOTTOMLEFT", 0, -4}})
         end
         rowPool[index] = line
         return line
+    end
+
+    -- Preview-only required tag, created on first use (never in classic).
+    local tags = {}
+    local function requiredTag(line)
+        local tag = tags[line]
+        if not tag then
+            tag = line:CreateFontString()
+            tags[line] = tag
+            tag:SetFont(BIAOGE_TEXT_FONT, 12, "")
+            tag:SetJustifyH("CENTER")
+            tag:SetText(L["必需"])
+            tag:Hide()
+            if Style then Style.applyLabel(tag, {role = "caption", color = "textMuted", plain = true}) end
+        end
+        local width = 36
+        if type(tag.GetStringWidth) == "function" then
+            width = math.max(36, tonumber((tag:GetStringWidth())) or 0)
+        end
+        tag:SetWidth(width)
+        tag:ClearAllPoints()
+        tag:SetPoint("LEFT", line.check, "LEFT", 0, 0)
+        return tag
+    end
+
+    -- Preview row height follows the wrapped description: name band (26) +
+    -- description + 14 gap, never tighter than the classic 49.
+    local function rowStep(line)
+        local height = tonumber((line.summary:GetStringHeight())) or 0
+        return math.max(49, math.ceil(26 + (height or 0) + 14))
     end
 
     render = function()
@@ -151,9 +185,14 @@ function M.buildPanel()
             if Style then Style.hideSectionRule(widget) end
         end
         widgets, y = {}, -98
+        local preview = Style and Style.isPreviewActive() or false
         local model = M.viewModel(BG.BGNext.DB, family)
         local modeLabels = { full = L["完整模式"], basic = L["基础模式"], custom = L["自定义模式"] }
         modeText:SetText(L["当前模式："] .. (modeLabels[model.mode] or model.mode))
+        if Style and Style.setButtonSelected then
+            Style.setButtonSelected(fullButton, model.mode == "full")
+            Style.setButtonSelected(basicButton, model.mode == "basic")
+        end
         local headingIndex, rowIndex = 0, 0
         for _, group in ipairs(model.groups) do
             headingIndex = headingIndex + 1
@@ -164,7 +203,7 @@ function M.buildPanel()
             title:SetText(L[group.titleKey])
             title:Show()
             if Style then Style.applySectionRule(title) end
-            y = y - 25
+            y = y - (preview and 32 or 25)
             for _, row in ipairs(group.rows) do
                 rowIndex = rowIndex + 1
                 local line = rowFrame(rowIndex)
@@ -172,7 +211,19 @@ function M.buildPanel()
                 line:ClearAllPoints()
                 line:SetPoint("TOPLEFT", panel, 15, y)
                 line:Show()
-                if row.required then
+                if tags[line] then tags[line]:Hide() end
+                if row.required and preview then
+                    -- Preview: a muted tag sits in the toggle column so every
+                    -- name starts on the same edge.
+                    line.rowId = nil
+                    line.check:Hide(); line.required:Hide()
+                    local tag = requiredTag(line)
+                    line.name:SetText(L[row.nameKey])
+                    line.name:ClearAllPoints()
+                    line.name:SetPoint("LEFT", tag, "RIGHT", 4, 0)
+                    line.name:Show()
+                    tag:Show()
+                elseif row.required then
                     line.rowId = nil
                     line.check:Hide(); line.name:Hide()
                     line.required:SetText(L[row.nameKey] .. " |cff80c0ff" .. L["（必需）"] .. "|r")
@@ -183,18 +234,24 @@ function M.buildPanel()
                     line.check:SetChecked(row.enabled)
                     line.check:Show()
                     line.name:SetText(L[row.nameKey])
+                    if preview then
+                        line.name:ClearAllPoints()
+                        line.name:SetPoint("LEFT", line.check, "RIGHT", 4, 0)
+                    end
                     line.name:Show()
                 end
                 line.summary:SetText(L[row.summaryKey])
-                y = y - 49
+                y = y - (preview and rowStep(line) or 49)
             end
-            y = y - 8
+            y = y - (preview and 16 or 8)
         end
         panel:SetSize(650, math.max(1, -y + 20))
     end
     fullButton:SetScript("OnClick", function() M.applyMode(BG.BGNext.DB, family, "full"); refreshRuntimes(); render() end)
     basicButton:SetScript("OnClick", function() M.applyMode(BG.BGNext.DB, family, "basic"); refreshRuntimes(); render() end)
     render()
+    -- A theme switch re-lays the rows (tag column, spacing) in the new theme.
+    if Style and type(Style.onRefresh) == "function" then Style.onRefresh(function() render() end) end
     return panel
 end
 

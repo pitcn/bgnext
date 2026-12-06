@@ -22,6 +22,51 @@ end
 local function regions(frame) return {call(frame, "GetRegions")} end
 local function children(frame) return {call(frame, "GetChildren")} end
 
+-- A heading on the upstream pages is a whole string in the green STC_g1 markup.
+local function isHeading(text)
+    if type(text) ~= "string" then return false end
+    local lower = text:lower()
+    return lower:sub(1, 10) == "|cff00ff00" and lower:sub(-2) == "|r" and not lower:find("|c", 3, true)
+end
+
+local function skinText(Style, region)
+    if Style.isStyled(region) then return end
+    if isHeading(call(region, "GetText")) then
+        Style.applyLabel(region, {role = "sectionTitle", color = "accent", stripMarkup = true, plain = true})
+    else
+        Style.applyFontOnly(region)
+    end
+end
+
+-- Every control on a settings page, a few levels deep. Frames already owned
+-- by an applier (BGNext-built tabs style their own widgets) are left alone.
+local function skinContent(Style, node, depth)
+    if not node or depth > 3 then return end
+    for _, region in ipairs(regions(node)) do
+        if call(region, "GetObjectType") == "FontString" then skinText(Style, region) end
+    end
+    for _, child in ipairs(children(node)) do
+        local kind = call(child, "GetObjectType")
+        if kind == "CheckButton" then
+            if not Style.isStyled(child) then Style.applyToggle(child, {keepCenter = true}) end
+            if child.Text and not Style.isStyled(child.Text) then
+                if isHeading(call(child.Text, "GetText")) then
+                    Style.applyLabel(child.Text, {role = "heading", color = "text", stripMarkup = true, plain = true})
+                else
+                    Style.applyFontOnly(child.Text)
+                end
+            end
+        elseif kind == "Slider" then
+            if not Style.isStyled(child) then Style.applySlider(child) end
+        elseif kind == "Button" then
+            -- Only BG.CreateButton buttons (flat .bg ground) lose their glow.
+            if child.bg and not Style.isStyled(child) then Style.applySettingsButton(child) end
+        elseif kind == "Frame" then
+            skinContent(Style, child, depth + 1)
+        end
+    end
+end
+
 function M.skinPass()
     local Style = resolveStyle()
     if not Style then return end
@@ -52,6 +97,7 @@ function M.skinPass()
                     for _, region in ipairs(regions(content)) do
                         if call(region, "GetObjectType") == "Line" then Style.applyHairline(region) end
                     end
+                    if type(Style.isStyled) == "function" then skinContent(Style, content, 1) end
                 end
             end
         end
