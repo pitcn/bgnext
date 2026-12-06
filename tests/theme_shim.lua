@@ -18,6 +18,7 @@ M.excluded = {
     ["test_polestar_auction_skin"] = true,
     ["test_polestar_equipment_filter_skin"] = true,
     ["test_polestar_wishlist_skin"] = true,
+    ["test_polestar_leader_tools_skin"] = true,
     ["test_entry_menu_runtime"] = true,
     ["test_feature_runtime_gates"] = true,
     ["test_theme_shim"] = true,
