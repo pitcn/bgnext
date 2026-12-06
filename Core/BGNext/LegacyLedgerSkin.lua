@@ -200,6 +200,8 @@ local function restoreTab(tab, state)
     if style() and style().clearNavigationTab then style().clearNavigationTab(tab) end
 end
 
+local refreshClassicRaidTabs -- defined below, after the tab painters
+
 local function restoreSnapshot(registry, snap)
     restoreBorder(registry.main, snap.main)
     restoreTexture(registry.background, snap.background)
@@ -215,9 +217,14 @@ local function restoreSnapshot(registry, snap)
     for index, tab in ipairs(registry.moduleTabs or {}) do
         restoreTab(tab, snap.moduleTabs and snap.moduleTabs[index])
     end
+    local bare = {}
     for index, tab in ipairs(registry.raidTabs or {}) do
         restoreTab(tab, snap.raidTabs and snap.raidTabs[index])
+        if type(tab) == "table" and type(tab.bg) ~= "table" then bare[#bare + 1] = tab end
     end
+    -- Instance tabs without a background take their classic colour from the
+    -- current selection, not from the first-paint snapshot.
+    if #bare > 0 and refreshClassicRaidTabs then pcall(refreshClassicRaidTabs, bare) end
 end
 
 local function buildGeometryFrames(registry)
@@ -245,7 +252,8 @@ local function styleTabs(tabs, alpha, snapTabs)
             local hasRestorableBackground = snapBg and (snapBg.color or snapBg.texture or snapBg.gradient)
             local hasRestorableBorder = type(tab.SetBackdropBorderColor) ~= "function"
                 or (snapTab and snapTab.border)
-            if style() and snapTab and snapTab.text and hasRestorableBackground and hasRestorableBorder then
+            local bare = type(tab.bg) ~= "table"
+            if style() and snapTab and snapTab.text and (bare or (hasRestorableBackground and hasRestorableBorder)) then
                 style().applyNavigationTab(tab, enabled and "normal" or "selected", alpha)
             end
         end
@@ -324,7 +332,7 @@ function M.refreshNavigation(registry, legacyAlpha)
     return true
 end
 
-local function refreshClassicRaidTabs(tabs)
+refreshClassicRaidTabs = function(tabs)
     for _, tab in ipairs(tabs or {}) do
         local enabled = true
         if type(tab.IsEnabled) == "function" then

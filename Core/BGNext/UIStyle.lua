@@ -217,8 +217,10 @@ local function paintNavTab(button, state, alpha)
     end
     local ground = UITheme.tokens.preview.colors[id == "hover" and "panel" or "window"]
     local r, g, b = hexRGB(ground)
-    if type(button.bg.SetColorTexture) == "function" then button.bg:SetColorTexture(r, g, b, 1) end
-    if type(button.bg.SetAlpha) == "function" then button.bg:SetAlpha(boundedAlpha(alpha, 0)) end
+    -- The instance tabs (BG.Button<FB>) have no background texture: text and underline only.
+    local bg = button.bg
+    if bg and type(bg.SetColorTexture) == "function" then bg:SetColorTexture(r, g, b, 1) end
+    if bg and type(bg.SetAlpha) == "function" then bg:SetAlpha(boundedAlpha(alpha, 0)) end
     if type(button.SetBackdropBorderColor) == "function" then button:SetBackdropBorderColor(r, g, b, 0) end
     applyPreviewFont(button)
     local font = fontOf(button)
@@ -239,8 +241,9 @@ local function paintNavTab(button, state, alpha)
 end
 
 function M.applyButton(button, state, alpha)
-    if type(button) ~= "table" or not button.bg then return false end
+    if type(button) ~= "table" then return false end
     if button._BGNextNavTab then return (pcall(paintNavTab, button, state, alpha)) end
+    if not button.bg then return false end
     return (pcall(paintButton, button, state, alpha))
 end
 
@@ -248,6 +251,7 @@ end
 function M.clearNavigationTab(tab)
     local bar = navBars[tab]
     if bar then bar:Hide() end
+    restoreClassicFont(tab)
 end
 
 -- paintTabs(buttons, selectedKey, alpha): a { key = button } tab group in the

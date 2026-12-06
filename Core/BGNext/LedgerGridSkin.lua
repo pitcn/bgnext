@@ -30,6 +30,7 @@ M.PAINT = {
         altGround = { "white", 0.062 }, altHover = { "white", 0.095 } }, -- every second row: a quiet band
     summary = { ground = { "white", 0.05 }, hover = { "white", 0.08 }, edge = { "white", 0.16 } },
     key = { ground = { "accent", 0.10 }, hover = { "accent", 0.14 }, edge = { "accent", 0.55 } },
+    expense = { ground = { "success", 0.05 }, hover = { "success", 0.09 }, edge = { "success", 0.35 } },
     focus = { "accent", 1 },
 }
 M.TEXT = {
@@ -90,7 +91,8 @@ local function maxBoss(rootTable, FB)
     return highest
 end
 
-local function cellRole(kind, index, isSummary)
+local function cellRole(kind, index, isSummary, isExpense)
+    if isExpense then return "expense" end
     if not isSummary then return "cell" end
     if kind == "jine" and (index == 3 or index == 5) then return "key" end
     return "summary"
@@ -104,11 +106,19 @@ local function textRole(kind, index, isSummary, isExpense)
     return nil
 end
 
+-- One hairline per cell (the bottom): neighbouring cells sit 2px apart, so a full
+-- box on every cell read as doubled lines. Focus and the gold key cells keep the
+-- whole frame. The three hidden sides stay in place with zero alpha.
 local function paintEdge(entry)
     local parts = entry.parts
     if not parts then return end
     local spec = entry.focused and M.PAINT.focus or M.PAINT[entry.role].edge
-    for i = 1, 4 do parts[i]:SetColorTexture(rgba(spec)) end
+    local boxed = entry.focused or entry.role == "key"
+    for i = 1, 4 do
+        local r, g, b, a = rgba(spec)
+        if i ~= 2 and not boxed then a = 0 end
+        parts[i]:SetColorTexture(r, g, b, a)
+    end
 end
 
 local function paintGround(entry)
@@ -142,6 +152,26 @@ local function buildParts(cell)
     local right = line("TOPRIGHT", box.right, box.top, "BOTTOMRIGHT", box.right, box.bottom)
     right:SetWidth(1)
     return { top, bottom, left, right, ground }
+end
+
+-- The owner repaints pure green on expense rows whenever data loads; in preview
+-- that exact green is toned to the success token. Any other colour (a cleared
+-- row turns white) is the owner's and stays.
+local function hookTextColor(cell, entry)
+    if entry.textHooked or entry.textRole ~= "expense" or type(hooksecurefunc) ~= "function"
+        or type(cell.SetTextColor) ~= "function" then return end
+    entry.textHooked = true
+    hooksecurefunc(cell, "SetTextColor", function(_, r, g, b)
+        if current ~= "preview" or entry.painting or not entry.saved then return end
+        if type(r) == "number" and r < 0.1 and g > 0.9 and b < 0.1 then
+            entry.painting = true
+            local nr, ng, nb = rgba({ M.TEXT.expense, 1 })
+            pcall(cell.SetTextColor, cell, nr, ng, nb, 1)
+            entry.saved.color = { r, g, b, 1 }
+            entry.saved.painted = { nr, ng, nb }
+            entry.painting = nil
+        end
+    end)
 end
 
 local function hook(cell, entry)
@@ -260,19 +290,23 @@ end
 
 -- Boss names: same font and size, the stroke is dropped (the label colour
 -- token carries the contrast). Classic puts the saved font back.
+M.LABEL_SPACING = -2 -- one character per line: slightly tighter, text stays centred
+
 local function previewLabel(entry)
     local fs = entry.frame
-    if not entry.saved then entry.saved = { font = { fs:GetFont() } } end
+    if not entry.saved then entry.saved = { font = { fs:GetFont() }, spacing = call(fs, "GetSpacing") } end
     local path, size = entry.saved.font[1], entry.saved.font[2]
     local s = style()
     if s and s.fontPath then path = s.fontPath(path) end
     if path and size then fs:SetFont(path, size, "") end
+    if entry.saved.spacing ~= nil then call(fs, "SetSpacing", M.LABEL_SPACING) end
 end
 
 local function restoreLabel(entry)
     local saved = entry.saved
     if not saved then return end
     if saved.font[1] then entry.frame:SetFont(unpack(saved.font)) end
+    if saved.spacing ~= nil then call(entry.frame, "SetSpacing", saved.spacing) end
     entry.saved = nil
 end
 
@@ -299,6 +333,45 @@ local function syncEntry(entry)
     entry.generation = generation
 end
 
+local function addLabel(list, fontString)
+    if type(fontString) == "table" and type(fontString.SetFont) == "function" and not labels[fontString] then
+        local entry = { frame = fontString, label = true }
+        labels[fontString] = entry
+        list[#list + 1] = entry
+        return true
+    end
+    return false
+end
+
+-- Boss names (stored on each boss table) and the 工资 label, which the owner
+-- creates on its own small frame and never stores. Cheap enough to repeat on
+-- every skin call, so a label built after the first pass is still picked up.
+local wageFound = {}
+local function scanLabels(rootName, FB, list)
+    local root = type(BG[rootName]) == "table" and BG[rootName][FB]
+    if type(root) ~= "table" then return end
+    for bossKey, boss in pairs(root) do
+        if type(bossKey) == "string" and bossKey:match("^boss%d+$") and type(boss) == "table"
+            and type(boss.bossName) == "table" then
+            addLabel(list, boss.bossName.text)
+        end
+    end
+    local id = rootName .. ":" .. tostring(FB)
+    local parent = BG[rootName .. tostring(FB)]
+    if not wageFound[id] and type(parent) == "table" and type(parent.GetChildren) == "function" then
+        local wanted = L["工\n资"]
+        for _, child in ipairs({ parent:GetChildren() }) do
+            local text = type(child) == "table" and child.text
+            if type(text) == "table" and type(text.GetText) == "function" then
+                local value = text:GetText()
+                if value == wanted or value == "工\n资" then
+                    wageFound[id] = addLabel(list, text) or true
+                end
+            end
+        end
+    end
+end
+
 -- collect(rootName, FB): one walk per raid table per session. Returns the
 -- cached entry list on later calls.
 function M.collect(rootName, FB)
@@ -313,13 +386,6 @@ function M.collect(rootName, FB)
         if bossNum and type(boss) == "table" then
             local isSummary = rootName == "Frame" and bossNum == summary
             local isExpense = rootName == "Frame" and bossNum == summary - 1
-            local label = boss.bossName
-            local labelText = type(label) == "table" and label.text
-            if type(labelText) == "table" and type(labelText.SetFont) == "function" and not labels[labelText] then
-                local entry = { frame = labelText, label = true }
-                labels[labelText] = entry
-                list[#list + 1] = entry
-            end
             for key, cell in pairs(boss) do
                 local kind, index = nil, nil
                 if type(key) == "string" then
@@ -331,12 +397,13 @@ function M.collect(rootName, FB)
                     if art and not cells[cell] then
                         local entry = {
                             frame = cell, art = art, kind = kind,
-                            role = cellRole(kind, index, isSummary),
+                            role = cellRole(kind, index, isSummary, isExpense),
                             textRole = textRole(kind, index, isSummary, isExpense),
                             banded = index ~= nil and index % 2 == 0,
                         }
                         cells[cell] = entry
                         hook(cell, entry)
+                        hookTextColor(cell, entry)
                         list[#list + 1] = entry
                     end
                 end
@@ -372,6 +439,7 @@ function M.collect(rootName, FB)
             end
         end
     end
+    scanLabels(rootName, FB, list)
     collected[id] = list
     return list
 end
@@ -398,6 +466,7 @@ function M.skin(FB)
     local count = 0
     for _, rootName in ipairs(ROOTS) do
         local list = (current == "preview") and M.collect(rootName, FB) or collected[rootName .. ":" .. tostring(FB)]
+        if list and current == "preview" then pcall(scanLabels, rootName, FB, list) end
         if list then
             syncList(list)
             count = count + #list

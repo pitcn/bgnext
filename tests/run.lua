@@ -55,6 +55,7 @@ local suites = {
     "tests/test_polestar_regress_late.lua",
     "tests/test_polestar_ellesmere5.lua",
     "tests/test_polestar_ellesmere5_ledger.lua",
+    "tests/test_polestar_ellesmere6.lua",
     "tests/test_ui_theme_settings.lua",
     "tests/test_english_locale.lua",
     "tests/test_identity.lua",
