@@ -49,6 +49,7 @@ local suites = {
     "tests/test_ledger_scrollbars.lua",
     "tests/test_polestar_ledger_grid.lua",
     "tests/test_polestar_ellesmere2.lua",
+    "tests/test_polestar_ellesmere3.lua",
     "tests/test_ui_theme_settings.lua",
     "tests/test_english_locale.lua",
     "tests/test_identity.lua",

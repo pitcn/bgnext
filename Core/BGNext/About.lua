@@ -102,7 +102,7 @@ local function createPanel(info)
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyPanel then
         Style.applyPanel(panel, { surface = "window", alphaRole = "popup", title = title, closeButton = close })
-        Style.styleText(body, "secondary", "EBEBEB")
+        Style.applyInk(body, { role = "heading", color = "textDim", plain = true })
         Style.applyScrollBar(scroll)
     end
 

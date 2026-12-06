@@ -510,6 +510,7 @@ local function configureHeaderRow(row, category)
     row.text:SetText(categoryLabel(category))
     row.text:SetTextColor(0, 0.75, 1)
     row.text:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+    if Style and Style.applyInk then Style.applyInk(row.text, { role = "heading", color = "textDim", plain = true }) end
     if row.locateButton then
         row.locateButton:SetScript("OnClick", nil)
         row.locateButton:Hide()
@@ -531,6 +532,9 @@ local function configureEntryRow(row, entryData)
         row.text:SetTextColor(1, 0.35, 0.35)
     else
         row.text:SetTextColor(1, 0.82, 0)
+    end
+    if Style and Style.applyInk then
+        Style.applyInk(row.text, { role = "body", color = entryData.severity == "issue" and "danger" or "accent", plain = true })
     end
     -- The row keeps to one line; the tooltip carries the full reason so long
     -- English text is never lost to clipping.
@@ -574,6 +578,7 @@ local function renderChecklist(win, report)
         r, g, b = C.statusColor(report.status)
     end
     win.statusText:SetTextColor(r, g, b)
+    if Style and Style.applyInk then Style.applyInk(win.statusText, { role = "sectionTitle", color = false, plain = true }) end
     win.totalText:SetText(string.format(L["共 %s 项"], tostring(report.total)))
     for _, row in ipairs(win.rowPool) do
         row:Hide()
@@ -1184,6 +1189,7 @@ local function fillRow(win, row, data)
     if cells.player then
         cells.player.text:SetText(data.player or "")
         cells.player.text:SetTextColor(1, 0.82, 0)
+        if Style and Style.applyInk then Style.applyInk(cells.player.text, { role = "body", color = "text", plain = true }) end
     end
     if cells.amount then
         local text = data.amountText or ""
@@ -1192,20 +1198,24 @@ local function fillRow(win, row, data)
         end
         cells.amount.text:SetText(text)
         cells.amount.text:SetTextColor(1, 0.82, 0)
+        if Style and Style.applyInk then Style.applyInk(cells.amount.text, { role = "body", color = "accent", plain = true }) end
     end
     if cells.time then
         cells.time.text:SetText(data.timeText or "")
         cells.time.text:SetTextColor(0.8, 0.8, 0.8)
+        if Style and Style.applyInk then Style.applyInk(cells.time.text, { role = "body", color = "textMuted", plain = true }) end
     end
     if cells.direction then
         cells.direction.text:SetText(M.directionLabel(data.directionKey))
         cells.direction.text:SetTextColor(0.8, 0.8, 0.8)
+        if Style and Style.applyInk then Style.applyInk(cells.direction.text, { role = "body", color = "textMuted", plain = true }) end
     end
     if cells.status then
         local statusText = win.kind == "trade" and M.tradeStatusText(database(), data)
             or M.statusText(win.kind, data.statusKey, data.completedKey)
         cells.status.text:SetText(statusText)
         cells.status.text:SetTextColor(M.statusColor(win.kind, data.statusKey))
+        if Style and Style.applyInk then Style.applyInk(cells.status.text, { role = "body", color = false, plain = true }) end
     end
     row:Show()
 end
