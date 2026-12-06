@@ -412,7 +412,7 @@ return function(test)
         local P = assert(loadfile("Core/BGNext/BillResetPromptUI.lua"))("BGLite", { L = L })
         P.show({ fbName = "T", newTeam = true })
         local f = named.BGNextBillResetPromptFrame
-        return { frame = f, title = f.title, message = f.message }
+        return { frame = f, title = f.title, message = f.message, clear = f.clearButton, keep = f.keepButton }
     end, {
         classic = function(s)
             isRGBA(s.frame.bdColor, 0, 0, 0, 0.9, "bill: classic ground unchanged")
@@ -429,6 +429,8 @@ return function(test)
             test.eq(s.title.font[2], 15, "bill: preview title is 15")
             isColor(s.message.color, TOKEN_TEXT, 1, "bill: preview message uses primary text")
             test.eq(s.message.font[2], 14, "bill: message size is untouched")
+            test.eq(s.clear._BGNextVisualState, "danger", "bill: the destructive clear button rests in the danger state")
+            test.eq(s.keep._BGNextVisualState ~= "danger", true, "bill: the safe keep button is not styled as danger")
         end,
         back = function(s)
             isRGBA(s.frame.bdColor, 0, 0, 0, 0.9, "bill: switching back restores the ground")
