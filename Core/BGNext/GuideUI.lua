@@ -163,7 +163,7 @@ local function createWindow()
             end
         end
         Style.applyPanel(frame, {
-            surface = "window", alpha = 0.96, title = frame.titleText, titleRole = "windowTitle",
+            surface = "window", alphaRole = "window", title = frame.titleText, titleRole = "windowTitle",
             closeButton = frame.CloseButton, cover = cover,
         })
         Style.applyCard(scroll, { surface = "window" })

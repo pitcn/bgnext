@@ -303,6 +303,25 @@ function M.fontSize(role)
     return previewTokens().type[role] or previewTokens().type.body
 end
 
+-- alpha(role): window or popup ground opacity token. bodyAlpha(value) lifts a
+-- ground to the readable floor for panels that carry body text.
+function M.alpha(role)
+    local tokens = previewTokens()
+    return role == "popup" and tokens.popupAlpha or tokens.windowAlpha
+end
+
+function M.bodyAlpha(value)
+    local tokens = previewTokens()
+    value = tonumber(value) or tokens.windowAlpha
+    return math.max(value, tokens.minBodyAlpha)
+end
+
+local function panelAlpha(opts)
+    local value = opts.alphaRole and M.alpha(opts.alphaRole) or opts.alpha or previewTokens().defaultAlpha
+    if opts.body or opts.alphaRole then value = M.bodyAlpha(value) end
+    return value
+end
+
 function M.space(key)
     return previewTokens().spacing[key]
 end
@@ -756,7 +775,7 @@ kinds.panel = {
     preview = function(frame, entry)
         local parts, opts, saved = entry.parts, entry.opts, entry.saved
         local hairline = previewTokens().overlays.hairline
-        paint(parts.ground, opts.surface or "panel", opts.alpha or previewTokens().defaultAlpha)
+        paint(parts.ground, opts.surface or "panel", panelAlpha(opts))
         parts.ground:Show()
         for _, line in ipairs(parts.lines) do paint(line, "white", hairline); line:Show() end
         if parts.band then

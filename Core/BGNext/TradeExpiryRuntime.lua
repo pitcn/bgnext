@@ -333,7 +333,7 @@ local function createFrame(L)
     local Style = BG.BGNext and BG.BGNext.UIStyle
     if Style and Style.applyPanel then
         Style.applyPanel(frame, {
-            surface = "window", alpha = 0.96, title = frame.title, titleRole = "sectionTitle", closeButton = frame.close,
+            surface = "window", alphaRole = "popup", title = frame.title, titleRole = "sectionTitle", closeButton = frame.close,
         })
         Style.styleText(frame.empty, "muted", "808080")
         for _, row in ipairs(frame.buttons) do
