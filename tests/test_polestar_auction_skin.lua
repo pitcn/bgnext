@@ -222,4 +222,5 @@ return function(test)
         "applyInput(searchBox)", "applyTint(main.columnDivider", "applyTint(sliderThumb", "applyRow(row)",
         "setRowHover(self, true)", "applyPanel(main.itemScroll", "applyPanel(main.bossScroll",
         "applyInk(main.description" })
+    wires("queue", "Core/BGNext/AuctionQueueRuntime.lua", { "applyInput(frame.input)", "applyRow(row)", "applyPanel(row" })
 end

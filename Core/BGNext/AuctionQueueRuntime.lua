@@ -705,6 +705,16 @@ local function createRow(parent)
     row.priceEdit:SetPoint("BOTTOMLEFT", row.count, "BOTTOMRIGHT", 8, -1)
     row.priceEdit:SetAutoFocus(false)
     row.priceEdit:Hide()
+    -- Preview only (no-ops in classic): flat panel row, hairline, hover wash,
+    -- primary item name over secondary quantity and price.
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyPanel and Style.applyRow then
+        Style.applyPanel(row, { surface = "panel", alpha = 1 })
+        Style.applyRow(row)
+        Style.applyInk(row.name, { role = "body", color = "text" })
+        Style.applyInk(row.count, { role = "table", color = "textDim" })
+        Style.applyInk(row.price, { role = "table", color = "textDim" })
+    end
 
     row.minus = BG.CreateButton(row)
     row.minus:SetSize(24, 22)
@@ -822,6 +832,7 @@ function M.openFrame()
             if GameTooltip then GameTooltip:Hide() end
         end)
         installItemLinkHook()
+        if Style and Style.applyInput then Style.applyInput(frame.input) end
 
         frame.addButton = BG.CreateButton(frame)
         frame.addButton:SetSize(76, 24)
