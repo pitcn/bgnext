@@ -524,24 +524,17 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
         -- 背景材质透明度
         do
             local name = "alpha"
-            -- Preview fills a missing value with 0.94; a saved number (including
-            -- the old 0.8 default) is never overwritten. Classic stays 0.8.
-            local Theme = BG.BGNext and BG.BGNext.UITheme
-            local reset = 0.8
-            if Theme and type(Theme.ensureOptionsAlpha) == "function" then
-                local _, r = Theme.ensureOptionsAlpha(BiaoGe.options, BiaoGe.Alpha, BG.BGNext and BG.BGNext.DB)
-                reset = r
-            elseif not BiaoGe.options[name] then
+            BG.options[name .. "reset"] = 0.8
+            if not BiaoGe.options[name] then
                 if BiaoGe.Alpha then
                     BiaoGe.options[name] = BiaoGe.Alpha
                 else
-                    BiaoGe.options[name] = reset
+                    BiaoGe.options[name] = BG.options[name .. "reset"]
                 end
             end
             if type(BiaoGe.options[name]) ~= "number" then
-                BiaoGe.options[name] = reset
+                BiaoGe.options[name] = BG.options[name .. "reset"]
             end
-            BG.options[name .. "reset"] = reset
 
             local ontext = {
                 L["背景材质透明度"] .. L["|cff808080（右键还原设置）|r"],

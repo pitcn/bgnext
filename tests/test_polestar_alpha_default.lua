@@ -64,11 +64,26 @@ return function(test)
     for k in pairs(options) do keys[#keys + 1] = k end
     test.eq(table.concat(keys, ","), "alpha", "only options.alpha is written")
 
-    -- Options.lua uses this helper and no longer hard-codes the first-time write of 0.8.
-    local f = assert(io.open("Core/Options.lua", "rb")); local source = f:read("*a"); f:close()
-    test.eq(source:find("ensureOptionsAlpha", 1, true) ~= nil, true, "Options.lua uses the theme-aware default")
-    -- The first-time assignment must not be a bare 0.8 anymore; the shipped classic
-    -- fallback may still mention 0.8 as the no-theme-module backup.
-    local hardAssign = source:match('BG%.options%[name %.%. "reset"%] = 0%.8')
-    test.eq(hardAssign == nil, true, "Options.lua no longer hard-codes alphareset = 0.8 before the helper")
+    -- Options.lua is upstream and stays untouched. FeatureSettings fills a missing
+    -- value first (it registers BG.Init earlier); Options.lua then sees a number
+    -- and does not overwrite it. UIThemeSettings updates the in-memory reset.
+    local fs = assert(io.open("Core/BGNext/FeatureSettings.lua", "rb")); local featureSource = fs:read("*a"); fs:close()
+    test.eq(featureSource:find("ensureOptionsAlpha", 1, true) ~= nil, true, "FeatureSettings Init fills a missing alpha")
+    local opt = assert(io.open("Core/Options.lua", "rb")); local optionsSource = opt:read("*a"); opt:close()
+    test.eq(optionsSource:find("ensureOptionsAlpha", 1, true), nil, "Options.lua is not patched")
+    test.eq(optionsSource:find('BG.options[name .. "reset"] = 0.8', 1, true) ~= nil, true, "Options.lua still ships the classic reset")
+    local set = assert(io.open("Core/BGNext/UIThemeSettings.lua", "rb")); local settingsSource = set:read("*a"); set:close()
+    test.eq(settingsSource:find("alphareset", 1, true) ~= nil, true, "UIThemeSettings updates the in-memory reset")
+
+    -- Init order: the preview fill happens, then the classic Options.lua assignment.
+    local options = {}
+    Theme.ensureOptionsAlpha(options, nil, previewRoot)
+    test.eq(options.alpha, preview, "first Init writes 0.94")
+    if not options.alpha then options.alpha = 0.8 end
+    if type(options.alpha) ~= "number" then options.alpha = 0.8 end
+    test.eq(options.alpha, preview, "Options.lua Init does not overwrite a filled 0.94")
+    local already = { alpha = 0.8 }
+    Theme.ensureOptionsAlpha(already, nil, previewRoot)
+    if not already.alpha then already.alpha = 0.8 end
+    test.eq(already.alpha, 0.8, "a saved 0.8 is still 0.8 after both Init steps")
 end

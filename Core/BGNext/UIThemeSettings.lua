@@ -55,6 +55,11 @@ function M.choose(root, themeId, apply)
         root.settings = {}
     end
     root.settings.uiTheme = themeId
+    -- Right-click "还原设置" on 背景材质透明度 follows the current theme.
+    -- This only updates the in-memory reset; the saved alpha is not written.
+    if type(BG.options) == "table" then
+        BG.options.alphareset = UITheme.defaultSliderAlpha(root)
+    end
     return true
 end
 
@@ -161,6 +166,10 @@ end
 
 if type(BG) == "table" and type(BG.Init) == "function" then
     BG.Init(function()
+        -- After Options.lua's Init, which hard-codes alphareset = 0.8.
+        if type(BG.options) == "table" then
+            BG.options.alphareset = UITheme.defaultSliderAlpha(BG.BGNext and BG.BGNext.DB)
+        end
         M.buildPanel()
     end)
 end
