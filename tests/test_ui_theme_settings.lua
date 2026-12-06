@@ -68,4 +68,49 @@ return function(test)
     local settingsPos = toc:find("Core\\BGNext\\UIThemeSettings.lua", 1, true)
     test.eq(settingsPos ~= nil, true, "TOC loads settings module")
     test.eq(optionsPos and settingsPos and optionsPos < settingsPos, true, "settings loads after options")
+
+    local mock = dofile("tests/options_skin_mock.lua")()
+    local Style = dofile("Core/BGNext/UIStyle.lua")
+    local panel, buttons = mock.frame(), {}
+    BG.BGNext.DB = {settings={uiTheme="classic"}}
+    BG.OptionsCreateTab = function() return panel end
+    BG.CreateButton = function(parent)
+        local b = mock.frame({button=true, backdrop=true}); b.parent = parent
+        b.Text = mock.font(); b.bg = b:CreateTexture(nil,"BACKGROUND")
+        function b:SetText(text) self.Text:SetText(text) end
+        buttons[#buttons+1] = b
+        return b
+    end
+    BIAOGE_TEXT_FONT = "Fonts\\BGNEXT.TTF"
+    BiaoGe = {options={alpha=0.6}}
+    BG.BGNext.LegacyLedgerSkin = {apply=function() return true end, buildRuntimeRegistry=function() return {} end}
+    Settings = dofile("Core/BGNext/UIThemeSettings.lua")
+    Settings.buildPanel()
+    local classicClick, previewClick = buttons[1].scripts.OnClick, buttons[2].scripts.OnClick
+    local geometry = BG.BGNext.UITheme.captureGeometry(buttons)
+    previewClick()
+    test.eq(buttons[2]._BGNextVisualState, "selected", "preview segment is selected")
+    test.eq(buttons[1]._BGNextVisualState, "normal", "classic segment is unselected")
+    test.eq(buttons[1]:GetWidth(), 120, "preview segment width")
+    test.eq(buttons[2].points[1][4], 0, "segments have no gap")
+    test.eq(panel.fonts[3]:GetAlpha(), 0, "preview hides redundant status")
+    Style.setButtonState(buttons[1], "hover")
+    test.eq(buttons[1].bg:GetAlpha(), 0, "hover keeps native segment fill hidden")
+    test.eq(select(4, buttons[1]:GetBackdropBorderColor()), 0, "segments hide ordinary button borders")
+    classicClick()
+    test.eq(BG.BGNext.UITheme.geometryMatches(geometry, buttons), true, "classic restores segment geometry")
+    test.eq(panel.fonts[3]:GetAlpha(), 1, "classic restores status")
+    test.eq(buttons[1].scripts.OnClick == classicClick and buttons[2].scripts.OnClick == previewClick, true,
+        "theme switches preserve click handlers")
+
+    Style.refreshAll("preview")
+    local savedPreviewButton = mock.frame({button=true, backdrop=true})
+    savedPreviewButton.Text = mock.font(); savedPreviewButton.bg = mock.texture()
+    savedPreviewButton:SetSize(100,25)
+    Style.registerButton(savedPreviewButton)
+    Style.setButtonState(savedPreviewButton, "normal", 0.6)
+    Style.applySegment(savedPreviewButton, {selected=true})
+    Style.refreshAll("classic")
+    test.eq(select(1, savedPreviewButton:GetBackdropBorderColor()), 0.5,
+        "saved-preview session restores native segment border")
 end

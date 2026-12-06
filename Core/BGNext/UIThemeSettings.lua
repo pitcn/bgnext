@@ -1,3 +1,5 @@
+local _, ns = ...
+local L = ns and ns.L or setmetatable({}, {__index = function(_, key) return key end})
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
@@ -94,12 +96,26 @@ function M.buildPanel()
     status:SetTextColor(1, 0.82, 0)
     status:SetPoint("TOPLEFT", panel, 15, y)
 
+    local classicButton, previewButton, note
     local function refresh()
         local current = M.read(BG.BGNext.DB)
         status:SetText(current == "preview" and "当前：BGNext 预览" or "当前：经典外观")
+        if UIStyle and type(UIStyle.applySegment) == "function" and classicButton and previewButton and note then
+            if UIStyle.isPreviewActive() then
+                UIStyle.setButtonState(classicButton, current == "classic" and "selected" or "normal")
+                UIStyle.setButtonState(previewButton, current == "preview" and "selected" or "normal")
+            end
+            UIStyle.applySegment(classicButton, {selected = current == "classic"})
+            UIStyle.applySegment(previewButton, {selected = current == "preview", after = classicButton})
+            UIStyle.applyLabel(heading, {role = "sectionTitle", color = "text"})
+            UIStyle.applyLabel(description, {color = "textDim", width = 520,
+                text = L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"]})
+            UIStyle.applyLabel(status, {alpha = 0})
+            UIStyle.applyLabel(note, {role = "caption", color = "textMuted"})
+        end
     end
 
-    local classicButton = BG.CreateButton(panel)
+    classicButton = BG.CreateButton(panel)
     classicButton:SetSize(100, 25)
     classicButton:SetPoint("TOPLEFT", panel, 15, y - 32)
     classicButton:SetText("经典外观")
@@ -114,7 +130,7 @@ function M.buildPanel()
         end
     end)
 
-    local previewButton = BG.CreateButton(panel)
+    previewButton = BG.CreateButton(panel)
     previewButton:SetSize(100, 25)
     previewButton:SetPoint("LEFT", classicButton, "RIGHT", 10, 0)
     previewButton:SetText("BGNext 预览")
@@ -129,13 +145,14 @@ function M.buildPanel()
         end
     end)
 
-    local note = panel:CreateFontString()
+    note = panel:CreateFontString()
     note:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     note:SetTextColor(0.8, 0.8, 0.8)
     note:SetText("预览主题仍在测试；如遇显示问题可立即切回经典外观。")
     note:SetPoint("TOPLEFT", panel, 15, y - 72)
 
     refresh()
+    if UIStyle and type(UIStyle.onRefresh) == "function" then UIStyle.onRefresh(refresh) end
     M.refreshFeatureState()
 end
 

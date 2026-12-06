@@ -1,0 +1,133 @@
+return function(test)
+    local mock = dofile("tests/options_skin_mock.lua")()
+    BG = { BGNext = { DB = { settings = { uiTheme = "classic" } } }, options = {} }
+    local Theme = dofile("Core/BGNext/UITheme.lua")
+    local Style = dofile("Core/BGNext/UIStyle.lua")
+    local callbacks = {}
+    BG.Init = function(fn) callbacks[#callbacks + 1] = fn end
+    hooksecurefunc = function(object, method, fn)
+        local old = object[method]
+        object[method] = function(...) local result = old(...); fn(...); return result end
+    end
+    local main = mock.frame()
+    BG.optionsBackground = mock.frame({backdrop = true})
+    BG.optionsBackground.parent = main
+    local title, hint = mock.font(), mock.font()
+    title.objectType, hint.objectType = "FontString", "FontString"
+    title:SetText("|cff00bfffBGNext|r"); hint:SetText("|cff808080hint|r")
+    main.regions = {title, hint}
+    local geometry = {main = main}
+    local tabs = {}
+    for i = 1, 3 do
+        local tab, page, scroll, content = mock.frame({button=true}), mock.frame(), mock.frame(), mock.frame()
+        tab.Text = mock.font(); tab.parent = main; page.parent = tab; scroll.parent = page; content.parent = page
+        tab:SetPoint("TOPLEFT", main, "TOPLEFT", i * 80, -35)
+        page.children = {content, scroll}
+        scroll.objectType = "ScrollFrame"
+        function scroll:GetScrollChild() return content end
+        BG["ButtonOptions_"..i], BG["FrameOptions_"..i] = tab, page
+        geometry["tab"..i], geometry["page"..i], geometry["scroll"..i] = tab, page, scroll
+        tabs[i] = tab
+    end
+    local checks = {}
+    for i = 1, 4 do
+        local c = mock.frame({button=true, check=true, width=30, height=30})
+        c.parent = i == 4 and mock.frame() or main
+        c:SetPoint("TOPLEFT", c.parent, "TOPLEFT", 20, -50*i)
+        BG.options["button"..i], checks[i] = c, c
+    end
+    local snapshot = Theme.captureGeometry(geometry)
+    local function appearance()
+        local values = {}
+        local function add(...) for _, v in ipairs({...}) do values[#values+1] = tostring(v) end end
+        add(title:GetFont()); add(title:GetTextColor()); add(title:GetText())
+        add(hint:GetFont()); add(hint:GetTextColor()); add(hint:GetText())
+        add(BG.optionsBackground:GetBackdropColor()); add(BG.optionsBackground:GetBackdropBorderColor())
+        for _, tab in ipairs(tabs) do add(tab.Text:GetFont()); add(tab.Text:GetTextColor()); add(tab.highlight:GetAlpha()) end
+        for _, check in ipairs(checks) do add(check:GetAlpha()); add(check.normal:GetAlpha()); add(check.checked:GetAlpha()) end
+        return table.concat(values, ",")
+    end
+    local classicAppearance = appearance()
+    local slider = mock.frame()
+    slider.parent = main; slider.objectType = "Slider"
+    local thumb = mock.texture("OVERLAY")
+    thumb:SetTexture("nativeThumb"); thumb:SetSize(18,24)
+    function slider:GetThumbTexture() return thumb end
+    slider.Text, slider.Low, slider.High = mock.font(), mock.font(), mock.font()
+    BG.options.buttonSlider = slider
+    local drop = mock.frame(); drop.parent = main
+    drop.Left, drop.Middle, drop.Right = mock.texture(), mock.texture(), mock.texture()
+    drop.Button = mock.frame({button=true})
+    BG.options.buttonDrop = drop
+    local content = BG.FrameOptions_1.children[1]
+    local line = mock.texture()
+    line.objectType = "Line"
+    line:SetTexture("nativeLine"); line:SetVertexColor(0.5,0.5,0.5,1)
+    line.thickness = 1.5
+    function line:GetThickness() return self.thickness end
+    function line:SetThickness(v) self.thickness = v end
+    content.regions = {line}
+    local scroll = BG.FrameOptions_1.children[2]
+    local bar = mock.frame()
+    local barThumb = mock.texture(); barThumb:SetTexture("nativeScrollThumb"); barThumb:SetSize(18,24)
+    function bar:GetThumbTexture() return barThumb end
+    local backdrop = mock.texture(); backdrop:SetVertexColor(0,0,0,0.3)
+    bar.regions = {backdrop}; scroll.ScrollBar = bar
+    dofile("Core/BGNext/OptionsSkin.lua")
+    for _, fn in ipairs(callbacks) do fn() end
+    test.eq(#checks[1].textures, 0, "classic registration is lazy")
+    Style.refreshAll("preview")
+    test.eq(thumb:GetWidth(), 10, "slider thumb width")
+    test.eq(select(2, slider.Low:GetFont()), 12, "slider captions use 12px")
+    test.eq(line:GetThickness(), 1, "page divider is a hairline")
+    test.eq(drop.Left:GetAlpha(), 0, "dropdown art hidden")
+    test.eq(drop.Button:GetNormalTexture():GetAlpha(), 1, "native dropdown arrow untouched")
+    test.eq(backdrop:GetAlpha(), 0, "black scrollbar backdrop covered")
+    test.eq(barThumb:GetWidth(), 4, "scrollbar thumb thin")
+    for i=1,3 do
+        test.eq(checks[i]:GetHeight(), 18, "settings checks become toggles")
+        test.eq(checks[i].points[1][5] - checks[i]:GetHeight()/2, -50*i-15, "toggle centre preserved")
+    end
+    checks[1]:SetChecked(true); checks[1].scripts.OnClick()
+    test.eq(checks[1].textures[19].color[1], 245/255, "checked capsule track is gold")
+    checks[1].enabled = false; checks[1].scripts.OnDisable()
+    test.eq(checks[1]:GetAlpha(), 0.45, "disabled toggle fades to 45 percent")
+    checks[1].enabled = true; checks[1].scripts.OnEnable()
+    test.eq(checks[1]:GetAlpha(), 1, "enabled toggle restores alpha")
+    test.eq(checks[1].hit[3], -6, "hit area retains its original height")
+    test.eq(checks[4]:GetHeight(), 30, "outside-root check is untouched")
+    tabs[1]:SetEnabled(false)
+    test.eq(tabs[1].textures[1]:IsShown(), true, "selected tab underline follows SetEnabled")
+    tabs[1]:SetEnabled(true)
+    test.eq(tabs[1].textures[1]:IsShown(), false, "enabled tab hides underline")
+    test.eq(Theme.geometryMatches(snapshot, geometry), true, "tabs pages and scroll geometry stays fixed")
+    Style.refreshAll("classic")
+    test.eq(thumb:GetTexture(), "nativeThumb", "classic restores slider thumb")
+    test.eq(thumb:GetWidth(), 18, "classic restores slider thumb size")
+    test.eq(select(2, slider.Low:GetFont()), 11, "classic restores slider captions")
+    test.eq(line:GetThickness(), 1.5, "classic restores divider thickness")
+    test.eq(line:GetTexture(), "nativeLine", "classic restores divider art")
+    test.eq(select(1, line:GetVertexColor()), 0.5, "classic restores divider tint")
+    test.eq(drop.Left:GetAlpha(), 1, "classic restores dropdown art")
+    test.eq(backdrop:GetAlpha(), 1, "classic restores black backdrop")
+    test.eq(barThumb:GetWidth(), 18, "classic restores scrollbar thumb")
+    test.eq(checks[1]:GetHeight(), 30, "classic restores toggle size")
+    test.eq(checks[1].points[1][5], -50, "classic restores toggle anchors")
+    test.eq(title:GetText(), "|cff00bfffBGNext|r", "classic restores header markup")
+    test.eq(select(2, title:GetFont()), 11, "classic restores header size")
+    test.eq(Theme.geometryMatches(snapshot, geometry), true, "classic geometry equality")
+    test.eq(appearance(), classicAppearance, "classic font colour and artwork snapshot equality")
+    Style.refreshAll("preview")
+    checks[1]:ClearAllPoints(); checks[1]:SetPoint("TOPLEFT", main, "TOPLEFT", 20, -200)
+    Style.applyToggle(checks[1], {keepCenter=true, reanchored=true})
+    test.eq(checks[1].points[1][5], -206, "dynamic layout preserves the new toggle centre")
+    Style.refreshAll("classic")
+    test.eq(checks[1].points[1][5], -200, "classic restores the latest dynamic layout")
+    local f = assert(io.open("Core/BGNext/OptionsSkin.lua", "rb")); local source=f:read("*a"); f:close()
+    test.eq(source:find("OnUpdate", 1, true), nil, "skin has no update handler")
+    test.eq(source:find("C_Timer", 1, true), nil, "skin has no timers")
+    f = assert(io.open("BGLite.toc", "rb")); local toc=f:read("*a"):gsub("\r", ""); f:close()
+    test.eq(toc:find("Core\\Options.lua\nCore\\BGNext\\OptionsSkin.lua\nCore\\BGNext\\FeatureManagementUI.lua", 1, true) ~= nil,
+        true, "TOC loads settings skin immediately after Options")
+    hooksecurefunc = nil
+end

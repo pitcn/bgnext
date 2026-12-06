@@ -70,12 +70,14 @@ function M.buildPanel()
     if not family then return nil end
     local panel = BG.OptionsCreateTab("Options_featureManagement", L["功能管理"])
     if type(panel) ~= "table" then return nil end
+    local Style = BG.BGNext.UIStyle
     local widgets, y = {}, 0
 
     local title = panel:CreateFontString()
     title:SetFont(BIAOGE_TEXT_FONT, 16, "OUTLINE")
     title:SetPoint("TOPLEFT", panel, 15, y)
     title:SetText(L["BGNext 功能管理"])
+    if Style then Style.applyLabel(title, {role = "sectionTitle", color = "text"}) end
     y = y - 28
 
     local modeText = panel:CreateFontString()
@@ -94,7 +96,10 @@ function M.buildPanel()
     y = y - 42
 
     local function render()
-        for _, widget in ipairs(widgets) do widget:Hide() end
+        for _, widget in ipairs(widgets) do
+            widget:Hide()
+            if Style then Style.hideSectionRule(widget) end
+        end
         widgets, y = {}, -98
         local model = M.viewModel(BG.BGNext.DB, family)
         local modeLabels = { full = L["完整模式"], basic = L["基础模式"], custom = L["自定义模式"] }
@@ -106,6 +111,8 @@ function M.buildPanel()
             heading:SetTextColor(0, 0.75, 1)
             heading:SetPoint("TOPLEFT", panel, 15, y)
             heading:SetText(L[group.titleKey])
+            if Style then Style.applyLabel(heading, {role = "sectionTitle", color = "text", stripMarkup = true}) end
+            if Style then Style.applySectionRule(heading) end
             y = y - 25
             for _, row in ipairs(group.rows) do
                 local line = CreateFrame("Frame", nil, panel)
@@ -130,6 +137,10 @@ function M.buildPanel()
                     name:SetPoint("TOPLEFT", line, 24, 0)
                     name:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
                     name:SetText(L[row.nameKey])
+                    if Style then
+                        Style.applyToggle(check, {keepCenter = true})
+                        Style.applyLabel(name, {after = check, color = "text"})
+                    end
                 end
                 local summary = line:CreateFontString()
                 summary:SetPoint("TOPLEFT", line, 24, -20)

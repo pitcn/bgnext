@@ -3682,3 +3682,5 @@ do -- BGNext Forever bill reset prompt
     L["检测到副本进度已重置。表格< %s >仍有上次的账单内容，要清空上次账单吗？"] = "The raid progress was reset. Table <%s> still holds the previous bill. Clear the previous bill?"
     L["检测到你进入了新团队，且副本进度已重置。表格< %s >仍有上次的账单内容，要清空上次账单吗？"] = "You joined a new raid group and the raid progress was reset. Table <%s> still holds the previous bill. Clear the previous bill?"
 end
+
+L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"] = "The preview theme changes appearance only.\n• Ledger, settings, menus and windows"

@@ -7,6 +7,8 @@ M.BOSS_LABEL_FONT_SIZE = 15
 local registeredButtons = setmetatable({}, { __mode = "k" })
 local registeredTexts = setmetatable({}, { __mode = "k" })
 local registeredUtilityButtons = setmetatable({}, { __mode = "k" })
+local repaintSegment
+local captureButtonClassic
 
 -- Preview button palettes follow the UITheme surface ladder; gold is the only
 -- accent (selected border), cyan is retired.
@@ -131,6 +133,7 @@ function M.applyButton(button, state, alpha)
             font:SetTextColor(textR, textG, textB, 1)
         end
         button._BGNextVisualState = palette.id
+        if repaintSegment then repaintSegment(button, state) end
     end)
     return ok
 end
@@ -141,7 +144,7 @@ end
 
 function M.registerButton(button)
     if not button then return end
-    registeredButtons[button] = true
+    registeredButtons[button] = registeredButtons[button] or (captureButtonClassic and captureButtonClassic(button)) or true
     button._BGNextVisualState = button._BGNextVisualState or "normal"
 end
 
@@ -233,7 +236,7 @@ end
 -- BGNext shared appliers ------------------------------------------------------
 -- Preview-aware, reversible skins for BGNext-owned frames. Rules:
 --   * solid colours only (SetColorTexture on WHITE textures), square corners,
---     1px hairlines; no gradients, masks, texture files, scripts or timers;
+--     1px hairlines; no gradients, masks, texture files or timers;
 --   * nothing is created while classic is active; preview textures are created
 --     once per frame on first use and reused on every later switch;
 --   * entering preview captures exactly what will be changed; switching back to
@@ -308,7 +311,7 @@ local function hairlineBox(frame)
 end
 
 local function call(object, method, ...)
-    if object and type(object[method]) == "function" then
+    if (type(object) == "table" or type(object) == "userdata") and type(object[method]) == "function" then
         return object[method](object, ...)
     end
 end
@@ -383,6 +386,13 @@ local function restoreFont(fs, saved)
     if #saved.color >= 3 then call(fs, "SetTextColor", unpack(saved.color)) end
 end
 
+-- BG.CreateButton registers before painting its saved preview preference.
+-- Retain that native appearance for the appearance-tab segment wrapper.
+captureButtonClassic = function(button)
+    return {font = captureFont(fontOf(button)), bgAlpha = call(button.bg, "GetAlpha"),
+        edge = {call(button, "GetBackdropBorderColor")}}
+end
+
 -- applySquareBox(frame, ground, line): square solid ground plus a 1px hairline
 -- for BGNext-owned popups that are square in every theme (the minimap menu).
 -- ground and line are { r, g, b, a }. Texture-only: one ground texture and the
@@ -408,6 +418,208 @@ function M.applySquareBox(frame, ground, line)
 end
 
 local kinds = {}
+
+local function pointsOf(frame)
+    local points = {}
+    for i = 1, call(frame, "GetNumPoints") or 0 do points[i] = { call(frame, "GetPoint", i) } end
+    return points
+end
+
+local function restorePoints(frame, points)
+    call(frame, "ClearAllPoints")
+    for _, point in ipairs(points) do call(frame, "SetPoint", unpack(point)) end
+end
+
+-- Text registered by the options skin captures the actual font, colour and
+-- markup rather than assuming that classic was white.
+kinds.label = {
+    build = function() return {} end,
+    capture = function(frame)
+        return { font = captureFont(frame), text = call(frame, "GetText"), alpha = call(frame, "GetAlpha"),
+            width = call(frame, "GetWidth"), wrap = call(frame, "CanWordWrap"), points = pointsOf(frame) }
+    end,
+    preview = function(frame, entry)
+        local opts = entry.opts
+        styleFont(frame, opts.role or "body", opts.color or "text")
+        if opts.text then call(frame, "SetText", opts.text)
+        elseif opts.stripMarkup then
+            local text = entry.saved.text
+            if text then call(frame, "SetText", (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
+        end
+        if opts.alpha then call(frame, "SetAlpha", opts.alpha) end
+        if opts.width then call(frame, "SetWidth", opts.width); call(frame, "SetWordWrap", true) end
+        if opts.after then
+            call(frame, "ClearAllPoints"); call(frame, "SetPoint", "LEFT", opts.after, "RIGHT", 4, 0)
+        end
+    end,
+    restore = function(frame, _, saved)
+        restoreFont(frame, saved.font)
+        if saved.text then call(frame, "SetText", saved.text) end
+        if saved.alpha then call(frame, "SetAlpha", saved.alpha) end
+        if saved.width then call(frame, "SetWidth", saved.width) end
+        if saved.wrap ~= nil then call(frame, "SetWordWrap", saved.wrap) end
+        restorePoints(frame, saved.points)
+    end,
+}
+
+kinds.tab = {
+    build = function(frame)
+        local bar = newTexture(frame, "OVERLAY", 7)
+        bar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 8, 0)
+        bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 0)
+        bar:SetHeight(2)
+        return { bar = bar }
+    end,
+    capture = function(frame)
+        return { font = captureFont(fontOf(frame)), highlight = captureAlphas({call(frame, "GetHighlightTexture")}) }
+    end,
+    preview = function(frame, entry)
+        local selected = call(frame, "IsEnabled") == false
+        call(call(frame, "GetHighlightTexture"), "SetAlpha", 0)
+        call(fontOf(frame), "SetTextColor", M.rgba((selected or entry.hovered) and "text" or "textDim"))
+        paint(entry.parts.bar, "accent", 1)
+        entry.parts.bar:SetShown(selected)
+    end,
+    restore = function(frame, entry, saved)
+        entry.parts.bar:Hide()
+        restoreAlphas({call(frame, "GetHighlightTexture")}, saved.highlight)
+        restoreFont(fontOf(frame), saved.font)
+    end,
+}
+
+kinds.sectionRule = {
+    build = function(frame)
+        local parent = call(frame, "GetParent")
+        local rule = newTexture(parent, "BORDER", 1)
+        rule:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -4)
+        rule:SetPoint("RIGHT", parent, "RIGHT", -15, 0)
+        rule:SetHeight(1)
+        return {rule = rule}
+    end,
+    capture = function() return {} end,
+    preview = function(_, entry)
+        paint(entry.parts.rule, "white", 0.10); entry.parts.rule:SetShown(not entry.hidden)
+    end,
+    restore = function(_, entry) entry.parts.rule:Hide() end,
+}
+
+kinds.slider = {
+    build = function(frame)
+        local track = newTexture(frame, "ARTWORK", 0)
+        track:SetPoint("LEFT", frame, "LEFT", 0, 0)
+        track:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+        track:SetHeight(4)
+        return {track = track}
+    end,
+    capture = function(frame, entry)
+        local cover = {bar = frame.bar}
+        for i, region in ipairs({call(frame, "GetRegions")}) do
+            if region ~= call(frame, "GetThumbTexture") and region ~= entry.parts.track
+                and call(region, "GetObjectType") == "Texture" then cover[i] = region end
+        end
+        return { thumb = captureTexture(frame:GetThumbTexture()), title = captureFont(frame.Text),
+            low = captureFont(frame.Low), high = captureFont(frame.High), titleText = call(frame.Text, "GetText"),
+            cover = cover, alphas = captureAlphas(cover),
+            fill = {call(frame, "GetBackdropColor")}, edge = {call(frame, "GetBackdropBorderColor")} }
+    end,
+    preview = function(frame, entry)
+        paint(entry.parts.track, "control", 1); entry.parts.track:Show()
+        local thumb = frame:GetThumbTexture()
+        paint(thumb, "accent", 1); call(thumb, "SetSize", 10, 16)
+        setAlphas(entry.saved.cover, 0)
+        if #entry.saved.fill >= 3 then call(frame, "SetBackdropColor", 0, 0, 0, 0) end
+        if #entry.saved.edge >= 3 then call(frame, "SetBackdropBorderColor", 0, 0, 0, 0) end
+        styleFont(frame.Text, "body", "text")
+        if entry.saved.titleText then
+            call(frame.Text, "SetText", (entry.saved.titleText:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+        end
+        styleFont(frame.Low, "caption", "textMuted"); styleFont(frame.High, "caption", "textMuted")
+    end,
+    restore = function(frame, entry, saved)
+        entry.parts.track:Hide(); restoreTexture(frame:GetThumbTexture(), saved.thumb)
+        restoreFont(frame.Text, saved.title); restoreFont(frame.Low, saved.low); restoreFont(frame.High, saved.high)
+        if saved.titleText then call(frame.Text, "SetText", saved.titleText) end
+        restoreAlphas(saved.cover, saved.alphas)
+        if #saved.fill >= 3 then call(frame, "SetBackdropColor", unpack(saved.fill)) end
+        if #saved.edge >= 3 then call(frame, "SetBackdropBorderColor", unpack(saved.edge)) end
+    end,
+}
+
+kinds.line = {
+    build = function() return {} end,
+    capture = function(frame)
+        return { texture = captureTexture(frame), thickness = call(frame, "GetThickness") }
+    end,
+    preview = function(frame)
+        paint(frame, "white", 0.10); call(frame, "SetThickness", 1)
+    end,
+    restore = function(frame, _, saved)
+        -- Line endpoints are independent of Texture anchors and never move.
+        call(frame, "SetTexture", saved.texture.file)
+        if #saved.texture.vertex >= 3 then call(frame, "SetVertexColor", unpack(saved.texture.vertex)) end
+        call(frame, "SetThickness", saved.thickness)
+    end,
+}
+
+-- Capsules made from solid scan lines: no imported art or recurring work.
+local function capsule(frame, width, height, layer, inset)
+    local strips = {}
+    for y = 0, height - 1 do
+        local radius, dy = height / 2, y + 0.5 - height / 2
+        local cut = radius - math.sqrt(radius * radius - dy * dy)
+        local strip = newTexture(frame, layer, 1)
+        strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (inset or 0) + cut, -(inset or 0) - y)
+        strip:SetSize(width - cut * 2, 1)
+        strips[#strips + 1] = strip
+    end
+    return strips
+end
+
+kinds.optionsToggle = {
+    build = function(frame)
+        return { edge = capsule(frame, 36, 18, "BACKGROUND"),
+            track = capsule(frame, 34, 16, "BORDER", 1), knob = capsule(frame, 14, 14, "OVERLAY", 2) }
+    end,
+    capture = function(frame)
+        return {width = call(frame, "GetWidth"), height = call(frame, "GetHeight"), points = pointsOf(frame),
+            hit = {call(frame, "GetHitRectInsets")}, alpha = call(frame, "GetAlpha"),
+            art = captureAlphas(buttonArt(frame)), checked = call(call(frame, "GetCheckedTexture"), "GetAlpha")}
+    end,
+    preview = function(frame, entry)
+        local saved, on = entry.saved, call(frame, "GetChecked")
+        local delta = ((saved.height or 30) - 18) / 2
+        local points = {}
+        for i, point in ipairs(saved.points) do
+            points[i] = {unpack(point)}
+            if point[1]:find("TOP") then points[i][5] = (point[5] or 0) - delta
+            elseif point[1]:find("BOTTOM") then points[i][5] = (point[5] or 0) + delta end
+        end
+        restorePoints(frame, points); call(frame, "SetSize", 36, 18)
+        if #saved.hit == 4 then
+            call(frame, "SetHitRectInsets", math.min(saved.hit[1], 0),
+                math.min(saved.hit[2], (saved.hit[2] or 0) + 36 - (saved.width or 30)),
+                saved.hit[3] - delta, saved.hit[4] - delta)
+        end
+        setAlphas(buttonArt(frame), 0); call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
+        call(frame, "SetAlpha", (saved.alpha or 1) * (call(frame, "IsEnabled") == false and 0.45 or 1))
+        for _, strip in ipairs(entry.parts.edge) do paint(strip, on and "accent" or "white", on and 1 or 0.10); strip:Show() end
+        for _, strip in ipairs(entry.parts.track) do paint(strip, on and "accent" or "control", 1); strip:Show() end
+        for i, strip in ipairs(entry.parts.knob) do
+            local radius, dy = 7, i - 0.5 - 7
+            local cut = radius - math.sqrt(radius * radius - dy * dy)
+            strip:ClearAllPoints(); strip:SetPoint("TOPLEFT", frame, "TOPLEFT", (on and 20 or 2) + cut, -2 - (i-1))
+            paint(strip, "text", 1); strip:Show()
+        end
+    end,
+    restore = function(frame, entry, saved)
+        for _, list in pairs(entry.parts) do showAll(list, false) end
+        restorePoints(frame, saved.points); call(frame, "SetSize", saved.width, saved.height)
+        if #saved.hit == 4 then call(frame, "SetHitRectInsets", unpack(saved.hit)) end
+        call(frame, "SetAlpha", saved.alpha)
+        restoreAlphas(buttonArt(frame), saved.art)
+        call(call(frame, "GetCheckedTexture"), "SetAlpha", saved.checked)
+    end,
+}
 
 -- Panel / card: square ground + 1px hairlines, optional header band and title.
 kinds.panel = {
@@ -622,11 +834,12 @@ kinds.scroll = {
         parts.hover:SetAllPoints(thumb)
         return parts
     end,
-    capture = function(frame)
+    capture = function(frame, entry)
         local thumb = frame:GetThumbTexture()
         return {
             thumb = captureTexture(thumb), thumbAlpha = call(thumb, "GetAlpha"),
             arrows = captureAlphas(arrowButtons(frame)),
+            cover = captureAlphas(entry.opts.cover or {}),
         }
     end,
     preview = function(frame, entry)
@@ -634,6 +847,7 @@ kinds.scroll = {
         paint(thumb, "textMuted", 1)
         thumb:SetWidth(M.space("scrollTrack"))
         setAlphas(arrowButtons(frame), 0)
+        setAlphas(entry.opts.cover or {}, 0)
         paint(parts.track, "white", previewTokens().overlays.hover)
         paint(parts.hover, "textDim", 1)
         parts.track:Show()
@@ -646,6 +860,7 @@ kinds.scroll = {
         restoreTexture(thumb, saved.thumb)
         if saved.thumbAlpha then call(thumb, "SetAlpha", saved.thumbAlpha) end
         restoreAlphas(arrowButtons(frame), saved.arrows)
+        restoreAlphas(entry.opts.cover or {}, saved.cover)
     end,
 }
 
@@ -724,9 +939,134 @@ function M.setRowHover(row, hovered)
 end
 
 -- applyToggle(checkButton): 36x18 track + knob, gold when checked.
-function M.applyToggle(checkButton)
+function M.applyToggle(checkButton, opts)
     if type(checkButton) ~= "table" or type(checkButton.GetCheckedTexture) ~= "function" then return false end
+    if opts and opts.keepCenter then
+        local prior = entryOf("optionsToggle", checkButton)
+        if opts.reanchored and prior and prior.saved then prior.saved.points = pointsOf(checkButton) end
+        local result = register("optionsToggle", checkButton, opts)
+        local entry = entryOf("optionsToggle", checkButton)
+        if entry and not entry.hooked and type(checkButton.HookScript) == "function" then
+            entry.hooked = true
+            for _, event in ipairs({"OnClick", "OnShow", "OnEnable", "OnDisable"}) do
+                checkButton:HookScript(event, function() if M.isPreviewActive() then pcall(sync, checkButton, entry) end end)
+            end
+        end
+        return result
+    end
     return register("toggle", checkButton)
+end
+
+function M.applyLabel(region, opts) return register("label", region, opts) end
+
+function M.applyTextTab(button)
+    local result = register("tab", button)
+    local entry = entryOf("tab", button)
+    if entry and not entry.hooked then
+        entry.hooked = true
+        -- Only called for the addon's own OptionsCreateTab buttons.
+        if type(hooksecurefunc) == "function" and type(button.SetEnabled) == "function" then
+            hooksecurefunc(button, "SetEnabled", function()
+                if M.isPreviewActive() then pcall(sync, button, entry) end
+            end)
+        end
+        for _, event in ipairs({"OnEnter", "OnLeave"}) do
+            call(button, "HookScript", event, function()
+                entry.hovered = event == "OnEnter"
+                if M.isPreviewActive() then pcall(sync, button, entry) end
+            end)
+        end
+    end
+    return result
+end
+
+function M.applySlider(slider)
+    if not call(slider, "GetThumbTexture") then return false end
+    return register("slider", slider)
+end
+
+function M.applyHairline(line) return register("line", line) end
+function M.applySectionRule(heading) return register("sectionRule", heading) end
+function M.hideSectionRule(heading)
+    local entry = entryOf("sectionRule", heading)
+    if entry then entry.hidden = true; if entry.parts then entry.parts.rule:Hide() end end
+end
+
+-- SquareBox itself is also used by the always-square minimap menu. Wrap it
+-- here so settings art and preview boxes are fully reversible.
+kinds.squareControl = {
+    build = function() return {} end,
+    capture = function(_, entry) return {art = captureAlphas(entry.opts.cover or {})} end,
+    preview = function(frame, entry)
+        M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", 0.10)})
+        local box = squareBoxes[frame]
+        if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
+        setAlphas(entry.opts.cover or {}, 0)
+    end,
+    restore = function(frame, entry, saved)
+        local box = squareBoxes[frame]
+        if box and box.lines then box.ground:Hide(); showAll(box.lines, false) end
+        restoreAlphas(entry.opts.cover or {}, saved.art)
+    end,
+}
+function M.applySquareControl(frame, opts) return register("squareControl", frame, opts) end
+
+kinds.segment = {
+    build = function(frame)
+        local bar = newTexture(frame, "OVERLAY", 7)
+        bar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+        bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+        bar:SetHeight(2)
+        return {bar = bar}
+    end,
+    capture = function(frame, entry)
+        if entry.classic then return entry.classic end
+        local native = registeredButtons[frame]
+        if type(native) ~= "table" then native = captureButtonClassic(frame) end
+        return {points = pointsOf(frame), width = call(frame, "GetWidth"),
+            height = call(frame, "GetHeight"), bgAlpha = native.bgAlpha,
+            art = captureAlphas(buttonArt(frame)), font = native.font, edge = native.edge}
+    end,
+    preview = function(frame, entry)
+        call(frame, "SetSize", 120, 28)
+        if entry.opts.after then
+            call(frame, "ClearAllPoints"); call(frame, "SetPoint", "LEFT", entry.opts.after, "RIGHT", 0, 0)
+        end
+        local selected = entry.opts.selected
+        M.applySquareBox(frame, {M.rgba(selected and "sky" or "control")}, {M.rgba("white", 0.10)})
+        local box = squareBoxes[frame]
+        if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
+        call(frame.bg, "SetAlpha", 0); setAlphas(buttonArt(frame), 0)
+        call(frame, "SetBackdropBorderColor", 0, 0, 0, 0)
+        call(fontOf(frame), "SetTextColor", M.rgba((selected or entry.hovered) and "text" or "textDim"))
+        paint(entry.parts.bar, "accent", 1); entry.parts.bar:SetShown(selected)
+    end,
+    restore = function(frame, entry, saved)
+        restorePoints(frame, saved.points); call(frame, "SetSize", saved.width, saved.height)
+        call(frame.bg, "SetAlpha", saved.bgAlpha); restoreAlphas(buttonArt(frame), saved.art)
+        restoreFont(fontOf(frame), saved.font)
+        if #saved.edge >= 3 then call(frame, "SetBackdropBorderColor", unpack(saved.edge)) end
+        entry.parts.bar:Hide()
+        local box = squareBoxes[frame]
+        if box and box.lines then box.ground:Hide(); showAll(box.lines, false) end
+    end,
+}
+function M.applySegment(frame, opts)
+    local result = register("segment", frame, opts)
+    local entry = entryOf("segment", frame)
+    if entry and not entry.classic and not M.isPreviewActive() then
+        -- Capture before refreshButtons paints the ordinary button palette.
+        entry.classic = kinds.segment.capture(frame, entry)
+    end
+    return result
+end
+
+repaintSegment = function(frame, state)
+    local entry = entryOf("segment", frame)
+    if entry and M.isPreviewActive() then
+        entry.hovered = state == "hover"
+        pcall(sync, frame, entry)
+    end
 end
 
 -- applyCloseButton(button): text glyph close control with a hover wash.
@@ -736,7 +1076,7 @@ end
 
 -- applyScrollBar(scrollFrameOrBar): thin muted thumb. Bars without a thumb
 -- texture (modern minimal scroll bars) are left untouched and return false.
-function M.applyScrollBar(target)
+function M.applyScrollBar(target, opts)
     if type(target) ~= "table" then return false end
     local bar = target
     if type(bar.GetThumbTexture) ~= "function" then
@@ -748,7 +1088,7 @@ function M.applyScrollBar(target)
     end
     if type(bar) ~= "table" or type(bar.GetThumbTexture) ~= "function" then return false end
     if not bar:GetThumbTexture() then return false end
-    return register("scroll", bar)
+    return register("scroll", bar, opts)
 end
 
 -- onRefresh(fn): fn(themeId) runs after every refreshAll, once the appliers

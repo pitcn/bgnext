@@ -99,10 +99,10 @@ return function(test)
     for _, token in ipairs({ "SetPoint", "SetSize", "SetWidth", "SetHeight" }) do
         test.eq(ledgerPart:find(token, 1, true), nil, "ledger style section forbids " .. token)
     end
-    -- The whole module: no scripts, timers, reparenting, messaging, gradients,
+    -- Event hooks drive options controls; no new scripts, timers, reparenting, messaging,
     -- masks or texture files (solid colours only).
     for _, token in ipairs({
-        "SetParent", "SetScript", "HookScript", "OnUpdate", "C_Timer",
+        "SetParent", "SetScript", "OnUpdate", "C_Timer",
         "SendAddonMessage", "SendChatMessage", "BiaoGe.BGNext.settings =",
         "SetMask", "AddMaskTexture", ".tga", ".blp", "SetRotation",
     }) do

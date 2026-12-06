@@ -14,6 +14,7 @@ M.excluded = {
     ["test_ui_surfaces_preview"] = true,
     ["test_legacy_ledger_skin"] = true,
     ["test_ui_theme_settings"] = true,
+    ["test_options_skin"] = true,
     ["test_entry_menu_runtime"] = true,
     ["test_feature_runtime_gates"] = true,
     ["test_theme_shim"] = true,
