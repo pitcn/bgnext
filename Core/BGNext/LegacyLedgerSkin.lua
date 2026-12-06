@@ -161,11 +161,12 @@ local function restoreTexture(tex, state)
         if state.vertTile and type(tex.SetVertTile) == "function" then
             pcall(tex.SetVertTile, tex, true)
         end
-    elseif state.gradient and type(tex.SetGradient) == "function" then
+    elseif state.gradient and (type(tex.SetGradient) == "function" or type(tex.SetGradientAlpha) == "function") then
         if type(tex.SetTexture) == "function" then tex:SetTexture("Interface\\Buttons\\WHITE8x8") end
         local g = state.gradient
-        pcall(tex.SetGradient, tex, "VERTICAL",
-            makeColor(g[1], g[2], g[3], g[4]), makeColor(g[5], g[6], g[7], g[8]))
+        -- One helper knows every client's gradient signature (and the solid fallback).
+        UIStyle.setGradient(tex, { r = g[1], g = g[2], b = g[3], a = g[4] },
+            { r = g[5], g = g[6], b = g[7], a = g[8] })
     elseif state.color and type(tex.SetColorTexture) == "function" then
         local c = state.color
         pcall(tex.SetColorTexture, tex, c[1], c[2], c[3], c[4])

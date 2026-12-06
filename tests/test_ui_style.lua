@@ -142,9 +142,9 @@ return function(test)
         test.eq(source:find(token, 1, true), nil, "style source forbids " .. token)
     end
     local applierPart = source:sub(marker or #source)
-    local _, gradientCalls = applierPart:gsub('call%(opts.titleBg, "SetGradient"', "")
+    local _, gradientCalls = applierPart:gsub('M%.setGradient%(opts%.titleBg', "")
     test.eq(gradientCalls, 1, "only classic title restoration uses a gradient")
-    test.eq(applierPart:gsub('call%(opts.titleBg, "SetGradient"', ""):find("SetGradient", 1, true), nil,
+    test.eq(applierPart:gsub('M%.setGradient%(opts%.titleBg', ""):find("SetGradient", 1, true), nil,
         "preview appliers never use gradients")
     test.eq(applierPart:find("SetBackdrop(", 1, true), nil,
         "shared appliers only recolour an existing backdrop, never replace it")

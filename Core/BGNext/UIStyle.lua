@@ -195,6 +195,49 @@ local function makeColor(r, g, b, a)
     return { r = r, g = g, b = b, a = a }
 end
 
+-- r, g, b, a of a ColorMixin, a plain { r, g, b, a } table, a GetRGBA object or an array.
+local function colorParts(color)
+    if type(color) ~= "table" then return nil end
+    if color.r ~= nil then return color.r, color.g, color.b, color.a or 1 end
+    if type(color.GetRGBA) == "function" then
+        local ok, r, g, b, a = pcall(color.GetRGBA, color)
+        if ok and r ~= nil then return r, g, b, a or 1 end
+    end
+    if color[1] ~= nil then return color[1], color[2], color[3], color[4] or 1 end
+    return nil
+end
+
+-- setGradient(tex, low, high, orientation, noSolid): one place that knows the gradient
+-- signatures. Clients that merged SetGradientAlpha take colour objects; older ones take
+-- SetGradientAlpha(orientation, 8 numbers) or SetGradient(orientation, 6 numbers). Each
+-- form is tried under pcall (a wrong signature raises), and a client with none of them
+-- gets the midpoint as a solid colour unless noSolid. Returns "color", "alpha", "rgb",
+-- "solid" or false. Which family each client is in is unverified in game.
+function M.setGradient(tex, low, high, orientation, noSolid)
+    if type(tex) ~= "table" and type(tex) ~= "userdata" then return false end
+    local lr, lg, lb, la = colorParts(low)
+    local hr, hg, hb, ha = colorParts(high)
+    if not lr or not hr then return false end
+    orientation = orientation or "VERTICAL"
+    if type(tex.SetGradient) == "function"
+        and pcall(tex.SetGradient, tex, orientation, makeColor(lr, lg, lb, la), makeColor(hr, hg, hb, ha)) then
+        return "color"
+    end
+    if type(tex.SetGradientAlpha) == "function"
+        and pcall(tex.SetGradientAlpha, tex, orientation, lr, lg, lb, la, hr, hg, hb, ha) then
+        return "alpha"
+    end
+    if type(tex.SetGradient) == "function"
+        and pcall(tex.SetGradient, tex, orientation, lr, lg, lb, hr, hg, hb) then
+        return "rgb"
+    end
+    if not noSolid and type(tex.SetColorTexture) == "function"
+        and pcall(tex.SetColorTexture, tex, (lr + hr) / 2, (lg + hg) / 2, (lb + hb) / 2, (la + ha) / 2) then
+        return "solid"
+    end
+    return false
+end
+
 local function applyClassicButton(button, alpha)
     if not button or not button.bg then return end
     restoreClassicFont(button)
@@ -203,12 +246,14 @@ local function applyClassicButton(button, alpha)
         local ok, value = pcall(button.IsEnabled, button)
         if ok then enabled = value end
     end
-    if type(button.bg.SetGradient) == "function" then
-        if enabled then
-            button.bg:SetGradient("VERTICAL", makeColor(0, 0, 0, 0.7), makeColor(0.3, 0.3, 0.3, 0.7))
-        else
-            button.bg:SetGradient("VERTICAL", makeColor(0, 0, 0, 0.3), makeColor(0.5, 0.5, 0.5, 0.7))
-        end
+    local gradient
+    if enabled then
+        gradient = M.setGradient(button.bg, { r = 0, g = 0, b = 0, a = 0.7 }, { r = 0.3, g = 0.3, b = 0.3, a = 0.7 }, nil, true)
+    else
+        gradient = M.setGradient(button.bg, { r = 0, g = 0, b = 0, a = 0.3 }, { r = 0.5, g = 0.5, b = 0.5, a = 0.7 }, nil, true)
+    end
+    if gradient then
+        -- painted by the client's own gradient signature
     elseif type(button.bg.SetColorTexture) == "function" then
         button.bg:SetColorTexture(0.01, 0.01, 0.01, 1)
         if type(button.bg.SetAlpha) == "function" then button.bg:SetAlpha(UITheme.clampAlpha(alpha)) end
@@ -790,10 +835,10 @@ kinds.panel = {
             parts.bandLine:Show()
         end
         if saved.fill and saved.fill[1] then
-            frame:SetBackdropColor(saved.fill[1], saved.fill[2], saved.fill[3], 0)
+            call(frame, "SetBackdropColor", saved.fill[1], saved.fill[2], saved.fill[3], 0)
         end
         if saved.edge and saved.edge[1] then
-            frame:SetBackdropBorderColor(saved.edge[1], saved.edge[2], saved.edge[3], 0)
+            call(frame, "SetBackdropBorderColor", saved.edge[1], saved.edge[2], saved.edge[3], 0)
         end
         setAlphas(opts.cover or {}, 0)
         styleFont(opts.title, opts.titleRole or "windowTitle", "text")
@@ -803,8 +848,8 @@ kinds.panel = {
         parts.ground:Hide()
         showAll(parts.lines or {}, false)
         if parts.band then parts.band:Hide(); parts.bandLine:Hide() end
-        if saved.fill and saved.fill[1] then frame:SetBackdropColor(unpack(saved.fill)) end
-        if saved.edge and saved.edge[1] then frame:SetBackdropBorderColor(unpack(saved.edge)) end
+        if saved.fill and saved.fill[1] then call(frame, "SetBackdropColor", unpack(saved.fill)) end
+        if saved.edge and saved.edge[1] then call(frame, "SetBackdropBorderColor", unpack(saved.edge)) end
         restoreAlphas(entry.opts.cover or {}, saved.cover or {})
         restoreFont(entry.opts.title, saved.title)
     end,
@@ -1311,7 +1356,7 @@ kinds.titleBand = {
     restore = function(_, entry, saved)
         local opts = entry.opts
         call(opts.titleBg, "SetTexture", "Interface\\Buttons\\WHITE8x8")
-        call(opts.titleBg, "SetGradient", "VERTICAL", saved.low, saved.high)
+        M.setGradient(opts.titleBg, saved.low, saved.high)
         if saved.alpha then call(opts.titleBg, "SetAlpha", saved.alpha) end
         call(opts.line, "SetColorTexture", unpack(saved.line))
         restoreFont(opts.title, saved.title)
