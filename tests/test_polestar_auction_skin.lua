@@ -207,4 +207,19 @@ return function(test)
     test.eq(Style.applyTint(nil, {}), false, "tint refuses nil")
     test.eq(Style.applyInput(nil), false, "input refuses nil")
 
+    -- Wiring: each surface uses the shared layer and paints nothing itself.
+    local function source(path)
+        local f = assert(io.open(path, "rb")); local s = f:read("*a"); f:close(); return s
+    end
+    local function wires(label, path, needles)
+        local text = source(path)
+        for _, needle in ipairs(needles) do
+            test.eq(text:find(needle, 1, true) ~= nil, true, label .. " wires " .. needle)
+        end
+        test.eq(text:find("SetColorTexture%(M%.rgba") == nil, true, label .. " paints only through UIStyle")
+    end
+    wires("price page", "Core/BGNext/AuctionPriceUI.lua", { "applyInput(row.edit)", "applyInput(basePriceEdit)",
+        "applyInput(searchBox)", "applyTint(main.columnDivider", "applyTint(sliderThumb", "applyRow(row)",
+        "setRowHover(self, true)", "applyPanel(main.itemScroll", "applyPanel(main.bossScroll",
+        "applyInk(main.description" })
 end
