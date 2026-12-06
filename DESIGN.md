@@ -36,6 +36,9 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 
 - Type ladder: window title 18, section title 15, heading 14, body and control 13, table and caption 12. Buttons never outgrow classic: 13px, no outline, restored on switching back. Long-form reading (About, guide text) may stay at 14.
 - Opacity tokens: windows 94% (`UIStyle.alpha("window")`), popups and menus 97% (`UIStyle.alpha("popup")`). Any ground that carries body text is floored at 85% (`alphaRole` or `body` on `applyPanel`); user transparency sliders (the ledger) are not floored.
+- Tooltips: every line has a role (title, body, hint, warn, danger) through `UIStyle.tooltipLine`; preview paints it from the tokens, classic keeps the colour the caller passes. Hint text is always muted.
+- Focus: a focused input shows a gold edge (the existing hairline recoloured, no extra texture). Esc closes every top-level BGNext window; inner panels of the ledger close with the ledger.
+- Empty states say what to do next, never just "nothing here". Discoverability of the preview theme is a one-line pointer in the About window, never an automatic popup.
 - Overview rows: a single shared 11% white wash follows the pointer across the whole row. Sliders: a gold filled segment runs from the left end to the thumb centre, anchored to the thumb.
 - Use one font voice. Hierarchy comes from size and color, not a different color per section.
 - Avoid repeating labels inside every row when a column or mode already explains the meaning.
