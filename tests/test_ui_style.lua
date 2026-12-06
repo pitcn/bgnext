@@ -204,6 +204,14 @@ return function(test)
     test.eq(overlays[1].shown, false, "classic hides the preview hairline")
     Style.refreshAll("preview"); Style.refreshAll("classic")
     test.eq(#overlays, 1, "repeated switches reuse one hairline")
+    -- Consistency lint: white-overlay alphas come from the overlay tokens.
+    for _, path in ipairs({ "Core/BGNext/UIStyle.lua", "Core/BGNext/LegacyLedgerSkin.lua", "Core/BGNext/OwnCharactersUI.lua" }) do
+        local source = read(path)
+        test.eq(source:find('"white", 0%.%d'), nil, path .. " uses overlay tokens, not literal white alphas")
+    end
+    test.eq(Style.overlay("hairline"), 0.10, "hairline overlay token")
+    test.eq(Style.overlay("hover"), 0.06, "hover overlay token")
+    test.eq(Style.overlay("unknown"), 0.10, "unknown overlay falls back to hairline")
 
     BG = nil
 end

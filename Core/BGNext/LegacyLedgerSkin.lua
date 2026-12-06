@@ -288,7 +288,7 @@ local function applyPreview(registry, alpha)
             region:SetTextColor(UIStyle.rgba(key == "titleText" and "text" or "textDim"))
         end
     end
-    if registry.line and snapshot.line then registry.line:SetColorTexture(1, 1, 1, 0.10) end
+    if registry.line and snapshot.line then registry.line:SetColorTexture(1, 1, 1, UIStyle.overlay("hairline")) end
 
     styleTabs(registry.moduleTabs, alpha, snapshot and snapshot.moduleTabs)
     styleTabs(registry.raidTabs, alpha, snapshot and snapshot.raidTabs)

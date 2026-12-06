@@ -259,6 +259,11 @@ function M.rgba(key, alpha)
     return r, g, b, alpha == nil and 1 or alpha
 end
 
+-- overlay(key): the shared white-overlay alpha (hairline, edge, hover, selected).
+function M.overlay(key)
+    return previewTokens().overlays[key] or previewTokens().overlays.hairline
+end
+
 function M.fontSize(role)
     return previewTokens().type[role] or previewTokens().type.body
 end
@@ -518,7 +523,7 @@ kinds.sectionRule = {
     end,
     capture = function() return {} end,
     preview = function(_, entry)
-        paint(entry.parts.rule, "white", 0.10); entry.parts.rule:SetShown(not entry.hidden)
+        paint(entry.parts.rule, "white", M.overlay("hairline")); entry.parts.rule:SetShown(not entry.hidden)
     end,
     restore = function(_, entry) entry.parts.rule:Hide() end,
 }
@@ -590,11 +595,11 @@ kinds.line = {
     preview = function(frame, entry)
         local overlay = entry.parts.overlay
         if overlay then
-            paint(overlay, "white", 0.10); call(overlay, "SetThickness", 1)
+            paint(overlay, "white", M.overlay("hairline")); call(overlay, "SetThickness", 1)
             overlay:SetShown(call(frame, "IsShown") ~= false)
             call(frame, "SetAlpha", 0)
         else
-            paint(frame, "white", 0.10); call(frame, "SetThickness", 1)
+            paint(frame, "white", M.overlay("hairline")); call(frame, "SetThickness", 1)
         end
     end,
     restore = function(frame, entry, saved)
@@ -1061,7 +1066,7 @@ kinds.squareControl = {
     build = function() return {} end,
     capture = function(_, entry) return {art = captureAlphas(entry.opts.cover or {})} end,
     preview = function(frame, entry)
-        M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", 0.10)})
+        M.applySquareBox(frame, {M.rgba("control")}, {M.rgba("white", M.overlay("hairline"))})
         local box = squareBoxes[frame]
         if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
         setAlphas(entry.opts.cover or {}, 0)
@@ -1096,7 +1101,7 @@ kinds.segment = {
             call(frame, "ClearAllPoints"); call(frame, "SetPoint", "LEFT", entry.opts.after, "RIGHT", 0, 0)
         end
         local selected = entry.opts.selected
-        M.applySquareBox(frame, {M.rgba(selected and "sky" or "control")}, {M.rgba("white", 0.10)})
+        M.applySquareBox(frame, {M.rgba(selected and "sky" or "control")}, {M.rgba("white", M.overlay("hairline"))})
         local box = squareBoxes[frame]
         if box and box.lines then box.ground:Show(); showAll(box.lines, true) end
         call(frame.bg, "SetAlpha", 0); setAlphas(buttonArt(frame), 0)
@@ -1173,7 +1178,7 @@ kinds.titleBand = {
         styleFont(opts.title, "sectionTitle", "text")
         local path = call(opts.title, "GetFont")
         if path then call(opts.title, "SetFont", path, M.fontSize("sectionTitle"), "") end
-        call(opts.line, "SetColorTexture", 1, 1, 1, 0.10)
+        call(opts.line, "SetColorTexture", 1, 1, 1, M.overlay("hairline"))
     end,
     restore = function(_, entry, saved)
         local opts = entry.opts
@@ -1214,8 +1219,6 @@ function M.setControlGlyphHover(button, hovered)
     if entry then entry.hovered = hovered; return pcall(sync, button, entry) end
 end
 
--- applyScrollBar(scrollFrameOrBar): thin muted thumb. Bars without a thumb
--- texture (modern minimal scroll bars) are left untouched and return false.
 -- findScrollBarFill(bar): the solid fill BG.CreateSrollBarBackdrop anchors
 -- from the up button to the down button. A solid colour cannot be read back,
 -- so it is identified by its anchor.
@@ -1231,6 +1234,8 @@ function M.findScrollBarFill(bar)
     return found
 end
 
+-- applyScrollBar(scrollFrameOrBar): thin muted thumb. Bars without a thumb
+-- texture (modern minimal scroll bars) are left untouched and return false.
 function M.applyScrollBar(target, opts)
     if type(target) ~= "table" then return false end
     local bar = target

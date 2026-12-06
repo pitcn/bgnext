@@ -72,9 +72,9 @@ local function syncPalette()
                 if key == "stripeDark" then
                     r, g, b, a = Style.rgba("white", 0)
                 elseif key == "stripeLight" then
-                    r, g, b, a = Style.rgba("white", 0.06)
+                    r, g, b, a = Style.rgba("white", Style.overlay("hover"))
                 elseif key == "line" then
-                    r, g, b, a = Style.rgba("white", 0.10)
+                    r, g, b, a = Style.rgba("white", Style.overlay("hairline"))
                 elseif previewColorKeys[key] then
                     r, g, b, a = Style.rgba(previewColorKeys[key], 1)
                 end
