@@ -7,6 +7,12 @@ local function style() return BG.BGNext and BG.BGNext.UIStyle end
 
 local M = {}
 
+-- The bill grid cells follow the ledger theme; resolved at call time.
+local function syncGrid(themeId)
+    local grid = BG.BGNext and BG.BGNext.LedgerGridSkin
+    if grid and type(grid.apply) == "function" then pcall(grid.apply, themeId) end
+end
+
 -- In-memory classic snapshot. Captured once on the first successful apply and
 -- kept only in this run; it is never written to SavedVariables.
 local snapshot = nil
@@ -344,6 +350,8 @@ function M.refreshRaidSelection(registry, legacyAlpha)
         return false, "ledger-not-ready"
     end
     if runtimeTheme == "preview" then
+        local grid = BG.BGNext and BG.BGNext.LedgerGridSkin
+        if grid and type(grid.skin) == "function" then pcall(grid.skin, BG.FB1) end
         return M.refreshNavigation(registry, legacyAlpha)
     end
 
@@ -371,6 +379,7 @@ function M.apply(themeId, registry, legacyAlpha)
     if themeId == "classic" then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
+        syncGrid("classic")
         return true
     end
 
@@ -382,16 +391,19 @@ function M.apply(themeId, registry, legacyAlpha)
     if not ok then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
+        syncGrid("classic")
         return false, "apply-error"
     end
 
     if not theme().geometryMatches(geometryBefore, frames) then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
+        syncGrid("classic")
         return false, "geometry-mismatch"
     end
 
     runtimeTheme = "preview"
+    syncGrid("preview")
     return true
 end
 
