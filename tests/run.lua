@@ -36,6 +36,8 @@ local suites = {
     "tests/test_polestar_leader_tools_skin.lua",
     "tests/test_polestar_robustness.lua",
     "tests/test_polestar_compat.lua",
+    "tests/test_polestar_compat2.lua",
+    "tests/test_polestar_era_client.lua",
     "tests/test_legacy_ledger_skin.lua",
     "tests/test_ledger_scrollbars.lua",
     "tests/test_ui_theme_settings.lua",
