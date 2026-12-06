@@ -53,6 +53,30 @@ return function(test)
 
     test.eq(Theme.tokens.classic.colors, nil, "classic theme owns no palette")
 
+    -- Review pass (20261206): contrast floors the tokens must keep.
+    local function lum(hex)
+        local c = {}
+        for i = 1, 3 do
+            local v = tonumber(hex:sub(i * 2 - 1, i * 2), 16) / 255
+            c[i] = v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+        end
+        return 0.2126 * c[1] + 0.7152 * c[2] + 0.0722 * c[3]
+    end
+    local function contrast(a, b)
+        local x, y = lum(p.colors[a]), lum(p.colors[b])
+        if x < y then x, y = y, x end
+        return (x + 0.05) / (y + 0.05)
+    end
+    test.eq(p.colors.controlEdge, "5A7099", "control edge token exists")
+    for _, ground in ipairs({ "window", "panel" }) do
+        test.eq(contrast("controlEdge", ground) >= 3, true, "non-text control edge keeps 3:1 on " .. ground)
+    end
+    for _, ground in ipairs({ "window", "panel", "control" }) do
+        test.eq(contrast("textMuted", ground) >= 4.5, true, "muted text keeps 4.5:1 on " .. ground)
+        test.eq(contrast("textDim", ground) >= 7, true, "secondary text keeps 7:1 on " .. ground)
+    end
+    test.eq(contrast("onAccent", "accent") >= 7, true, "text on the gold fill keeps 7:1")
+
     local frame = {
         GetParent = function() return "parent" end,
         GetNumPoints = function() return 1 end,

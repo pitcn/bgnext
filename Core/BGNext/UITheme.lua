@@ -11,6 +11,8 @@ M.tokens = {
         colors = {
             side = "0B1220", window = "101A2C", panel = "15223A",
             control = "1C2B47", sky = "22345A",
+            -- Non-text edge of off-state controls and tracks: 3:1 on window/panel.
+            controlEdge = "5A7099",
             accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
             text = "F2F6FB", textDim = "BAC6D8", textMuted = "8C99B0",
             success = "38C878", warning = "FF9F5A", danger = "FF8098",

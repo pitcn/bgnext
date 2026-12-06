@@ -3600,3 +3600,11 @@ do -- BGNext Forever bill reset prompt
 end
 
 L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"] = true
+L["外观预览"] = true
+L["BGNext 外观"] = true
+L["预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。"] = true
+L["当前：BGNext 预览"] = true
+L["当前：经典外观"] = true
+L["经典外观"] = true
+L["BGNext 预览"] = true
+L["预览主题仍在测试；如遇显示问题可立即切回经典外观。"] = true

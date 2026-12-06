@@ -113,4 +113,28 @@ return function(test)
     Style.refreshAll("classic")
     test.eq(select(1, savedPreviewButton:GetBackdropBorderColor()), 0.5,
         "saved-preview session restores native segment border")
+
+    -- Review pass: every player-facing string of the appearance tab goes through L,
+    -- so English and Traditional Chinese clients do not see Simplified Chinese.
+    do
+        local ns = { L = setmetatable({}, { __index = function(_, key) return "<" .. key .. ">" end }) }
+        local panel2, buttons2, tabName = mock.frame(), {}, nil
+        BG.OptionsCreateTab = function(_, name) tabName = name; return panel2 end
+        BG.CreateButton = function(parent)
+            local b = mock.frame({button=true, backdrop=true}); b.parent = parent
+            b.Text = mock.font(); b.bg = b:CreateTexture(nil, "BACKGROUND")
+            function b:SetText(text) self.Text:SetText(text) end
+            buttons2[#buttons2 + 1] = b
+            return b
+        end
+        BG.BGNext.DB = {settings={uiTheme="classic"}}
+        loadfile("Core/BGNext/UIThemeSettings.lua")("BGNext", ns).buildPanel()
+        test.eq(tabName, "<外观预览>", "appearance tab name is localized")
+        test.eq(#panel2.fonts, 4, "appearance tab has four texts")
+        for index, fs in ipairs(panel2.fonts) do
+            test.eq(tostring(fs:GetText()):sub(1, 1), "<", "appearance text " .. index .. " is localized")
+        end
+        test.eq(buttons2[1].Text:GetText(), "<经典外观>", "classic button label is localized")
+        test.eq(buttons2[2].Text:GetText(), "<BGNext 预览>", "preview button label is localized")
+    end
 end
