@@ -588,12 +588,23 @@ kinds.slider = {
         track:SetPoint("LEFT", frame, "LEFT", 0, 0)
         track:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
         track:SetHeight(4)
-        return {track = track}
+        -- Filled segment: left end to the thumb centre. Anchored to the thumb
+        -- texture, so the client moves it with the value; no script is needed.
+        local thumb = call(frame, "GetThumbTexture")
+        local fill
+        if thumb then
+            fill = newTexture(frame, "ARTWORK", 1)
+            fill:SetPoint("LEFT", frame, "LEFT", 0, 0)
+            fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
+            fill:SetHeight(4)
+            fill:Hide()
+        end
+        return {track = track, fill = fill}
     end,
     capture = function(frame, entry)
         local cover = {bar = frame.bar}
         for i, region in ipairs({call(frame, "GetRegions")}) do
-            if region ~= call(frame, "GetThumbTexture") and region ~= entry.parts.track
+            if region ~= call(frame, "GetThumbTexture") and region ~= entry.parts.track and region ~= entry.parts.fill
                 and call(region, "GetObjectType") == "Texture" then cover[i] = region end
         end
         return { thumb = captureTexture(frame:GetThumbTexture()), title = captureFont(frame.Text),
@@ -603,6 +614,7 @@ kinds.slider = {
     end,
     preview = function(frame, entry)
         paint(entry.parts.track, "controlEdge", 1); entry.parts.track:Show()
+        if entry.parts.fill then paint(entry.parts.fill, "accent", 1); entry.parts.fill:Show() end
         local thumb = frame:GetThumbTexture()
         paint(thumb, "accent", 1); call(thumb, "SetSize", 10, 16)
         setAlphas(entry.saved.cover, 0)
@@ -615,7 +627,8 @@ kinds.slider = {
         styleFont(frame.Low, "caption", "textMuted"); styleFont(frame.High, "caption", "textMuted")
     end,
     restore = function(frame, entry, saved)
-        entry.parts.track:Hide(); restoreTexture(frame:GetThumbTexture(), saved.thumb)
+        entry.parts.track:Hide(); if entry.parts.fill then entry.parts.fill:Hide() end
+        restoreTexture(frame:GetThumbTexture(), saved.thumb)
         restoreFont(frame.Text, saved.title); restoreFont(frame.Low, saved.low); restoreFont(frame.High, saved.high)
         if saved.titleText then call(frame.Text, "SetText", saved.titleText) end
         restoreAlphas(saved.cover, saved.alphas)
