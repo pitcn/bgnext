@@ -3684,3 +3684,11 @@ do -- BGNext Forever bill reset prompt
 end
 
 L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"] = "The preview theme changes appearance only.\n• Ledger, settings, menus and windows"
+L["外观预览"] = "Appearance Preview"
+L["BGNext 外观"] = "BGNext Appearance"
+L["预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。"] = "The preview theme changes appearance only (ledger, minimap menu, popups, guide, About window, character overview). It does not change layout, transparency, auctions or ledger data."
+L["当前：BGNext 预览"] = "Current: BGNext Preview"
+L["当前：经典外观"] = "Current: Classic"
+L["经典外观"] = "Classic"
+L["BGNext 预览"] = "BGNext Preview"
+L["预览主题仍在测试；如遇显示问题可立即切回经典外观。"] = "The preview theme is still in testing. If anything looks wrong, switch back to Classic at any time."

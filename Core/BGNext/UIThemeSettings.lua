@@ -69,7 +69,7 @@ function M.buildPanel()
 
     local Skin = BG.BGNext.LegacyLedgerSkin
     local UIStyle = BG.BGNext.UIStyle
-    local panel = BG.OptionsCreateTab("Options_appearance", "外观预览")
+    local panel = BG.OptionsCreateTab("Options_appearance", L["外观预览"])
     if type(panel) ~= "table" then
         return
     end
@@ -80,14 +80,14 @@ function M.buildPanel()
     local heading = panel:CreateFontString()
     heading:SetFont(BIAOGE_TEXT_FONT, 16, "OUTLINE")
     heading:SetTextColor(1, 1, 1)
-    heading:SetText("BGNext 外观")
+    heading:SetText(L["BGNext 外观"])
     heading:SetPoint("TOPLEFT", panel, 15, y)
     y = y - 32
 
     local description = panel:CreateFontString()
     description:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     description:SetTextColor(1, 1, 1)
-    description:SetText("预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。")
+    description:SetText(L["预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。"])
     description:SetPoint("TOPLEFT", panel, 15, y)
     y = y - 40
 
@@ -99,7 +99,7 @@ function M.buildPanel()
     local classicButton, previewButton, note
     local function refresh()
         local current = M.read(BG.BGNext.DB)
-        status:SetText(current == "preview" and "当前：BGNext 预览" or "当前：经典外观")
+        status:SetText(current == "preview" and L["当前：BGNext 预览"] or L["当前：经典外观"])
         if UIStyle and type(UIStyle.applySegment) == "function" and classicButton and previewButton and note then
             if UIStyle.isPreviewActive() then
                 UIStyle.setButtonState(classicButton, current == "classic" and "selected" or "normal")
@@ -118,7 +118,7 @@ function M.buildPanel()
     classicButton = BG.CreateButton(panel)
     classicButton:SetSize(100, 25)
     classicButton:SetPoint("TOPLEFT", panel, 15, y - 32)
-    classicButton:SetText("经典外观")
+    classicButton:SetText(L["经典外观"])
     classicButton:SetScript("OnClick", function()
         local ok = M.choose(BG.BGNext.DB, "classic", function(id)
             local applied, err = Skin.apply(id, Skin.buildRuntimeRegistry(), BiaoGe.options.alpha)
@@ -133,7 +133,7 @@ function M.buildPanel()
     previewButton = BG.CreateButton(panel)
     previewButton:SetSize(100, 25)
     previewButton:SetPoint("LEFT", classicButton, "RIGHT", 10, 0)
-    previewButton:SetText("BGNext 预览")
+    previewButton:SetText(L["BGNext 预览"])
     previewButton:SetScript("OnClick", function()
         local ok = M.choose(BG.BGNext.DB, "preview", function(id)
             local applied, err = Skin.apply(id, Skin.buildRuntimeRegistry(), BiaoGe.options.alpha)
@@ -148,7 +148,7 @@ function M.buildPanel()
     note = panel:CreateFontString()
     note:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     note:SetTextColor(0.8, 0.8, 0.8)
-    note:SetText("预览主题仍在测试；如遇显示问题可立即切回经典外观。")
+    note:SetText(L["预览主题仍在测试；如遇显示问题可立即切回经典外观。"])
     note:SetPoint("TOPLEFT", panel, 15, y - 72)
 
     refresh()
