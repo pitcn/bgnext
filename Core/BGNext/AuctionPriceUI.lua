@@ -541,6 +541,8 @@ if runtimeReady() then
                     -rowInColumn * layout.rowHeight
                 )
                 row:SetWidth(layout.columnWidth)
+                -- Preview only: alternate rows in a column get a faint band.
+                if Style.setRowBand then Style.setRowBand(row, rowInColumn % 2 == 1) end
             end
         end
 
@@ -677,9 +679,12 @@ if runtimeReady() then
         local leaderControls = { presetButton, activeLabel, basePriceEdit, newButton, copyButton, renameButton, deleteButton, importButton, exportButton }
         local personalControls = { countLabel, clearPersonalButton, importPersonalButton, exportPersonalButton }
 
+        -- Raid and mode bars are tab strips: navigation-tab look in preview.
         local function applySelection(bt, selected)
             if not Style.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then return end
-            if selected then
+            if Style.applyNavigationTab then
+                Style.applyNavigationTab(bt, selected and "selected" or "normal", BiaoGe.options.alpha)
+            elseif selected then
                 Style.setButtonState(bt, "selected", BiaoGe.options.alpha)
             else
                 Style.setButtonState(bt, "normal", BiaoGe.options.alpha)

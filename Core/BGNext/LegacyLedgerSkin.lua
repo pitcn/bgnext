@@ -197,6 +197,7 @@ local function restoreTab(tab, state)
         end
     end
     tab._BGNextVisualState = nil
+    if style() and style().clearNavigationTab then style().clearNavigationTab(tab) end
 end
 
 local function restoreSnapshot(registry, snap)

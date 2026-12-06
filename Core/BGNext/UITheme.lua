@@ -21,7 +21,7 @@ M.tokens = {
             border = "2E4366",
         },
         -- White overlays expressed as alpha over the surface below.
-        overlays = { hairline = 0.10, edge = 0.14, hover = 0.06, selected = 0.11 },
+        overlays = { hairline = 0.10, edge = 0.14, hover = 0.06, selected = 0.11, band = 0.03 },
         -- Window ground opacity: large windows 94%, dialogs and menus 97%. Any ground
         -- that carries body text never drops below minBodyAlpha.
         windowAlpha = 0.94, popupAlpha = 0.97, minBodyAlpha = 0.85,
