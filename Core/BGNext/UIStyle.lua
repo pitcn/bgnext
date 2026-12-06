@@ -873,7 +873,8 @@ kinds.close = {
         setAlphas(buttonArt(frame), 0)
         parts.glyph:SetFont(M.fontPath(), M.fontSize("sectionTitle"), "")
         parts.glyph:SetText("×")
-        parts.glyph:SetTextColor(M.rgba("textDim"))
+        -- Same ladder as the overview control glyphs: dim at rest, bright on hover.
+        parts.glyph:SetTextColor(M.rgba(entry.hovered and "text" or "textDim"))
         paint(parts.hover, "white", previewTokens().overlays.hover)
         parts.glyph:Show()
         parts.hover:Show()
@@ -1156,7 +1157,20 @@ end
 
 -- applyCloseButton(button): text glyph close control with a hover wash.
 function M.applyCloseButton(button, opts)
-    return register("close", button, opts)
+    local result = register("close", button, opts)
+    local entry = entryOf("close", button)
+    -- Hover brightens the glyph. HookScript only, on the addon's own close
+    -- buttons; the hook does nothing unless preview is active.
+    if entry and not entry.hooked and type(button.HookScript) == "function" then
+        entry.hooked = true
+        for _, event in ipairs({"OnEnter", "OnLeave"}) do
+            call(button, "HookScript", event, function()
+                entry.hovered = event == "OnEnter"
+                if M.isPreviewActive() then pcall(sync, button, entry) end
+            end)
+        end
+    end
+    return result
 end
 
 -- Only the native 22px title strip is painted; no content anchors change.

@@ -167,6 +167,25 @@ return function(test)
     local glyph = close.fonts[1]
     test.eq(glyph ~= nil and glyph.shown and glyph.text == "×", true, "preview close draws a text glyph")
     isColor(glyph.color, "BAC6D8", 1, "close glyph is dim text")
+    -- Hover brightens the glyph through HookScript only (no SetScript on the button).
+    local hooks = {}
+    close.HookScript = close.HookScript or function(self, event, fn) hooks[event] = hooks[event] or {}; table.insert(hooks[event], fn) end
+    local lateClose = frame()
+    lateClose.GetNumPoints = function() return 0 end
+    lateClose.HookScript = function(self, event, fn) hooks[event] = hooks[event] or {}; table.insert(hooks[event], fn) end
+    lateClose.GetParent = function() return panel end
+    lateClose.normal = texture("ARTWORK")
+    lateClose.GetNormalTexture = function(self) return self.normal end
+    Style.applyCloseButton(lateClose)
+    test.eq(#(hooks.OnEnter or {}), 1, "close registers one OnEnter hook")
+    test.eq(#(hooks.OnLeave or {}), 1, "close registers one OnLeave hook")
+    Style.applyCloseButton(lateClose)
+    test.eq(#hooks.OnEnter, 1, "applying twice does not stack hooks")
+    local lateGlyph = lateClose.fonts[1]
+    hooks.OnEnter[1]()
+    isColor(lateGlyph.color, "F2F6FB", 1, "close glyph brightens on hover")
+    hooks.OnLeave[1]()
+    isColor(lateGlyph.color, "BAC6D8", 1, "close glyph dims again on leave")
     local panelTextures, closeTextures = #panel.textures, #close.textures
 
     -- Back to classic: exact restore.
