@@ -3579,6 +3579,7 @@ do -- BGNext feature management and guide catalog
     L["自定义模式"] = "Custom Mode"
     L["当前模式："] = "Current mode: "
     L["（必需）"] = "(Required)"
+    L["必需"] = "Required"
     L["个人工具"] = "Personal Tools"
     L["拍卖工具"] = "Auction Tools"
     L["结算工具"] = "Settlement Tools"

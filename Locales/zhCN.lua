@@ -3495,6 +3495,7 @@ do -- BGNext feature management and guide catalog
     L["自定义模式"] = true
     L["当前模式："] = true
     L["（必需）"] = true
+    L["必需"] = true
     L["个人工具"] = true
     L["拍卖工具"] = true
     L["结算工具"] = true

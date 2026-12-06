@@ -504,11 +504,12 @@ local function captureFont(fs)
     return { font = { fs:GetFont() }, color = { call(fs, "GetTextColor") } }
 end
 
-local function styleFont(fs, role, colorKey)
+local function styleFont(fs, role, colorKey, plain)
     if not fs or type(fs.SetFont) ~= "function" then return end
     local path, _, flags = fs:GetFont()
-    fs:SetFont(M.fontPath(path), M.fontSize(role), flags or "")
-    call(fs, "SetTextColor", M.rgba(colorKey))
+    fs:SetFont(M.fontPath(path), M.fontSize(role), plain and "" or flags or "")
+    -- colorKey false keeps the owner's colour (disabled greys, status colours).
+    if colorKey ~= false then call(fs, "SetTextColor", M.rgba(colorKey)) end
 end
 
 local function restoreFont(fs, saved)
@@ -573,12 +574,14 @@ kinds.label = {
         if opts.text or opts.stripMarkup then saved.text = call(frame, "GetText") end
         if opts.alpha then saved.alpha = call(frame, "GetAlpha") end
         if opts.width then saved.width = call(frame, "GetWidth"); saved.wrap = call(frame, "CanWordWrap") end
-        if opts.after then saved.points = pointsOf(frame) end
+        if opts.after or opts.anchor then saved.points = pointsOf(frame) end
         return saved
     end,
     preview = function(frame, entry)
         local opts = entry.opts
-        styleFont(frame, opts.role or "body", opts.color or "text")
+        local color = opts.color or "text"
+        if opts.keepColor then color = false end
+        styleFont(frame, opts.role or "body", color, opts.plain)
         if opts.text then call(frame, "SetText", opts.text)
         elseif opts.stripMarkup then
             local text = entry.saved.text
@@ -588,6 +591,8 @@ kinds.label = {
         if opts.width then call(frame, "SetWidth", opts.width); call(frame, "SetWordWrap", true) end
         if opts.after then
             call(frame, "ClearAllPoints"); call(frame, "SetPoint", "LEFT", opts.after, "RIGHT", 4, 0)
+        elseif opts.anchor then
+            call(frame, "ClearAllPoints"); call(frame, "SetPoint", unpack(opts.anchor))
         end
     end,
     restore = function(frame, _, saved)
@@ -597,6 +602,67 @@ kinds.label = {
         if saved.width then call(frame, "SetWidth", saved.width) end
         if saved.wrap ~= nil then call(frame, "SetWordWrap", saved.wrap) end
         if saved.points then restorePoints(frame, saved.points) end
+    end,
+}
+
+-- Font-only text: the settings pages' own labels keep their colour and text;
+-- preview drops the heavy outline and caps the size at the heading step.
+kinds.fontOnly = {
+    build = function() return {} end,
+    capture = function(frame) return { font = { call(frame, "GetFont") } } end,
+    preview = function(frame, entry)
+        local font = entry.saved.font
+        if not font[1] then return end
+        local cap = entry.opts.cap or M.fontSize("heading")
+        call(frame, "SetFont", M.fontPath(font[1]), math.min(tonumber(font[2]) or cap, cap), "")
+    end,
+    restore = function(frame, _, saved)
+        if saved.font[1] then call(frame, "SetFont", unpack(saved.font, 1, 3)) end
+    end,
+}
+
+-- Settings buttons (BG.CreateButton): the flat palette comes from
+-- refreshButtons; this applier hides native glow art (LockHighlight squares)
+-- and draws the selected state as the gold palette plus a 2px gold base bar.
+local glowArt = function(button)
+    return { highlight = call(button, "GetHighlightTexture"), pushed = call(button, "GetPushedTexture") }
+end
+
+local function buttonAlpha()
+    local options = type(BiaoGe) == "table" and BiaoGe.options
+    return type(options) == "table" and options.alpha or nil
+end
+
+local function paintSelection(frame, entry)
+    if entry.selected == nil or not frame.bg then return end
+    local state = entry.selected and "selected" or (call(frame, "IsEnabled") == false and "disabled" or "normal")
+    if frame._BGNextRestState ~= nil then
+        -- Hovered: the shared leave handler restores this state afterwards.
+        frame._BGNextRestState = state
+    else
+        M.applyButton(frame, state, buttonAlpha())
+    end
+end
+
+kinds.settingsButton = {
+    build = function(frame)
+        local bar = newTexture(frame, "OVERLAY", 7)
+        bar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1)
+        bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
+        bar:SetHeight(2)
+        bar:Hide()
+        return { bar = bar }
+    end,
+    capture = function(frame) return { art = captureAlphas(glowArt(frame)) } end,
+    preview = function(frame, entry)
+        setAlphas(glowArt(frame), 0)
+        paint(entry.parts.bar, "accent", 1)
+        entry.parts.bar:SetShown(entry.selected == true)
+        paintSelection(frame, entry)
+    end,
+    restore = function(frame, entry, saved)
+        entry.parts.bar:Hide()
+        restoreAlphas(glowArt(frame), saved.art)
     end,
 }
 
@@ -1258,6 +1324,39 @@ function M.applySlider(slider)
 end
 
 function M.applyHairline(line) return register("line", line) end
+
+-- applyFontOnly(fontString, opts): outline-free font capped at opts.cap
+-- (default heading 14); colour, text and anchors stay with the owner.
+function M.applyFontOnly(region, opts)
+    if type(region) ~= "table" then return false end
+    return register("fontOnly", region, opts or {})
+end
+
+-- applySettingsButton(button): glow-free BG.CreateButton inside settings.
+function M.applySettingsButton(button)
+    if type(button) ~= "table" then return false end
+    return register("settingsButton", button, entryOf("settingsButton", button) and nil or {})
+end
+
+-- setButtonSelected(button, selected): the current choice of a button group
+-- (sort order, mode). Classic is untouched; preview paints it gold.
+function M.setButtonSelected(button, selected)
+    if type(button) ~= "table" then return false end
+    if not entryOf("settingsButton", button) then M.applySettingsButton(button) end
+    local entry = entryOf("settingsButton", button)
+    if not entry then return false end
+    entry.selected = selected and true or false
+    if not M.isPreviewActive() then return true end
+    return (pcall(sync, button, entry))
+end
+
+-- isStyled(frame): true when any applier already owns the frame.
+function M.isStyled(frame)
+    for _, registry in pairs(registries) do
+        if registry[frame] then return true end
+    end
+    return false
+end
 function M.applySectionRule(heading)
     local entry = entryOf("sectionRule", heading)
     if entry then entry.hidden = nil end -- a pooled heading shown again

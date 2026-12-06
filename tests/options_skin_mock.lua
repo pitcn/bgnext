@@ -52,6 +52,10 @@ return function()
         function fs:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
         function fs:GetTextColor() return unpack(self.color) end
         function fs:SetJustifyH() end
+        function fs:GetStringWidth() return #(self.text or "") * 3 end
+        function fs:GetStringHeight() return self.font[2] or 12 end
+        function fs:SetWordWrap(v) self.wrap = v end
+        function fs:CanWordWrap() return self.wrap end
         return fs
     end
 

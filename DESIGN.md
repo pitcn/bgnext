@@ -80,6 +80,8 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 
 Done behind 外观预览: settings page skin (text tabs, capsule toggles, thin sliders, hairlines), 22px title bands on the bill window, auction queue and settlement windows (`UIStyle.applyTitleBand`), auction price page, settlement filters, equipment filter, wishlist, leader tools, thin scroll bars on the bill boss lists. White-overlay alphas (hairline, hover, selected) always come from `UITheme.tokens.preview.overlays` through `UIStyle.overlay`; never write a literal alpha.
 
+Settings window (preview, 20261206): every page is walked once per theme switch. BG.CreateButton buttons lose native glow and pushed art (`UIStyle.applySettingsButton`); the current choice of a button group (sort order, feature mode) is the selected palette plus a 2px gold base bar (`UIStyle.setButtonSelected`). Every check on a page is the shared capsule toggle; page labels drop the outline and cap at 14 (`UIStyle.applyFontOnly`); a whole-green upstream heading becomes a gold section title. 功能管理: gold section headers over a hairline rule, a muted 「必需」 tag in the toggle column, the description under the name in textMuted 13, row height following the wrapped description.
+
 Still open; do not leave these half-wired:
 
 - Settings left rail (phase 3).
