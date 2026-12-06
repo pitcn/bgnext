@@ -151,13 +151,47 @@ local suites = {
     "tests/test_auction_two_client_sim.lua",
     "tests/test_forever_ubrs_raid_gate.lua",
     "tests/test_full_table_sound_throttle.lua",
+    "tests/test_theme_shim.lua",
 }
 
-for _, path in ipairs(suites) do
-    T.run(path, dofile(path))
+-- Theme selection: classic (default, unchanged behaviour), preview (inject the
+-- preview theme via tests/theme_shim.lua), or both (classic, then a fresh
+-- process for the preview pass so globals never leak between passes).
+local theme = os.getenv("BGN_TEST_THEME") or "classic"
+if theme ~= "classic" and theme ~= "preview" and theme ~= "both" then
+    io.stderr:write("BGN_TEST_THEME must be classic, preview or both, got " .. tostring(theme) .. "\n")
+    os.exit(2)
 end
 
-print(string.format("passed=%d failed=%d", T.passed, T.failed))
-if T.failed > 0 then
+local shim = dofile("tests/theme_shim.lua")
+local prefix = ""
+if theme == "preview" then
+    shim.install("preview")
+    prefix = "[preview] "
+end
+
+for _, path in ipairs(suites) do
+    if theme ~= "preview" or not shim.isExcluded(path) then
+        T.run(prefix .. path, dofile(path))
+    end
+end
+
+print(string.format("%spassed=%d failed=%d", prefix, T.passed, T.failed))
+local failed = T.failed > 0
+
+if theme == "both" then
+    local interpreter = (arg and arg[-1]) or "lua"
+    local cmd
+    if package.config:sub(1, 1) == "\\" then
+        cmd = 'set "BGN_TEST_THEME=preview"&& "' .. interpreter .. '" tests/run.lua'
+    else
+        cmd = "BGN_TEST_THEME=preview '" .. interpreter .. "' tests/run.lua"
+    end
+    local r1, _, r3 = os.execute(cmd)
+    -- Lua 5.1 returns the status code; 5.2+ returns true/"exit"/code.
+    if not (r1 == 0 or (r1 == true and r3 == 0)) then failed = true end
+end
+
+if failed then
     os.exit(1)
 end
