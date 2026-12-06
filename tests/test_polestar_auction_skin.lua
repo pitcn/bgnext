@@ -167,7 +167,7 @@ return function(test)
     -- Preview paints tokens.
     Style.refreshAll("preview")
     isColor(divider.color, "FFFFFF", 0.10, "preview divider is a hairline")
-    isColor(thumb.vertex, "8C99B0", 1, "preview thumb is muted, cyan retired")
+    isColor(thumb.vertex, "9AA7BD", 1, "preview thumb is muted, cyan retired")
     test.eq(box.art[1].alpha + box.art[2].alpha + box.art[3].alpha, 0, "preview hides template input art")
     test.eq(box.insets[1] >= 4 and box.insets[2] >= 4, true, "preview input text clears the hairline")
     test.eq(shownCount(box) >= 5, true, "preview input has ground and four hairlines")

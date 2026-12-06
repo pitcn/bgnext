@@ -269,7 +269,7 @@ return function(test)
         test.eq(totalTextures(), textures, label .. ": switching themes never creates textures again")
     end
 
-    local TOKEN_TEXT, TOKEN_DIM, TOKEN_MUTED = "F2F6FB", "BAC6D8", "8C99B0"
+    local TOKEN_TEXT, TOKEN_DIM, TOKEN_MUTED = "F2F6FB", "BAC6D8", "9AA7BD"
 
     local function nativeMainFrames()
         local frames = {}
