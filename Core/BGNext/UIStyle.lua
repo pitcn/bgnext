@@ -1936,32 +1936,38 @@ end
 -- returns the owner's own label colour so classic is restored from the live
 -- selection rather than from a stale snapshot.
 kinds.flatRadio = {
-    build = function(frame)
+    build = function(frame, entry)
+        -- opts.box / opts.markSize: larger squares for the 30px check buttons.
+        -- Only textures are sized; the button itself is never resized or moved.
+        local box = entry.opts.box or 13
         local parts = {
             edge = newTexture(frame, "BACKGROUND", 1), ground = newTexture(frame, "BACKGROUND", 2),
             dot = newTexture(frame, "OVERLAY", 7),
         }
-        parts.edge:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.edge:SetSize(13, 13)
-        parts.ground:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.ground:SetSize(11, 11)
-        parts.dot:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.dot:SetSize(5, 5)
+        parts.edge:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.edge:SetSize(box, box)
+        parts.ground:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.ground:SetSize(box - 2, box - 2)
+        parts.dot:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.dot:SetSize(entry.opts.markSize or 5, entry.opts.markSize or 5)
         return parts
     end,
     capture = function(frame, entry)
         return { art = captureAlphas(buttonArt(frame)), checked = call(call(frame, "GetCheckedTexture"), "GetAlpha"),
-            font = captureFont(entry.opts.text or frame.Text) }
+            font = (not entry.opts.keepText) and captureFont(entry.opts.text or frame.Text) or nil }
     end,
     preview = function(frame, entry)
         local parts = entry.parts
         local on = call(frame, "GetChecked") and true or false
         setAlphas(buttonArt(frame), 0)
         call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
-        local lit = entry.hovered and call(frame, "IsEnabled") ~= false
-        paint(parts.edge, on and "accent" or (lit and "textDim" or "controlEdge"), 1)
+        local enabled = call(frame, "IsEnabled") ~= false
+        local lit = entry.hovered and enabled
+        local fade = enabled and 1 or 0.45
+        paint(parts.edge, on and "accent" or (lit and "textDim" or "controlEdge"), fade)
         paint(parts.ground, "control", 1)
-        paint(parts.dot, "accent", 1)
+        paint(parts.dot, "accent", fade)
         parts.edge:Show(); parts.ground:Show(); parts.dot:SetShown(on)
         local text = entry.opts.text or frame.Text
-        if text then styleFont(text, "control", on and "text" or "textDim", true) end
+        -- keepText: the owner colours and sizes its own label; leave it alone.
+        if text and not entry.opts.keepText then styleFont(text, "control", on and "text" or "textDim", true) end
     end,
     restore = function(frame, entry, saved)
         showAll(entry.parts, false)
@@ -1991,8 +1997,13 @@ function M.applyFlatRadio(button, opts)
                 hooksecurefunc(button, "SetChecked", resync)
             end
             -- The owner recolours the labels after SetChecked; repaint after it.
+            for _, method in ipairs({"Enable", "Disable", "SetEnabled"}) do
+                if type(hooksecurefunc) == "function" and type(button[method]) == "function" then
+                    hooksecurefunc(button, method, resync)
+                end
+            end
             local text = entry.opts.text or button.Text
-            if type(hooksecurefunc) == "function" and type(text) == "table" and type(text.SetTextColor) == "function" then
+            if not entry.opts.keepText and type(hooksecurefunc) == "function" and type(text) == "table" and type(text.SetTextColor) == "function" then
                 hooksecurefunc(text, "SetTextColor", function()
                     if entry.painting or not M.isPreviewActive() then return end
                     entry.painting = true

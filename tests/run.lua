@@ -35,6 +35,7 @@ local suites = {
     "tests/test_polestar_options.lua",
     "tests/test_polestar_sidebar.lua",
     "tests/test_polestar_popups.lua",
+    "tests/test_polestar_popups2.lua",
     "tests/test_ui_surfaces_preview.lua",
     "tests/test_polestar_auction_skin.lua",
     "tests/test_polestar_equipment_filter_skin.lua",
