@@ -346,11 +346,30 @@ local function hookShown()
     end
 end
 
+-- The module tabs' click handler (upstream) recolours their text white / gold
+-- after painting; in preview the navigation look is repainted right after it.
+-- A secure post-hook: the handler itself is never replaced.
+local clickHooked = false
+function M.hookModuleTabs()
+    if clickHooked or type(hooksecurefunc) ~= "function" or type(BG.ClickTabButton) ~= "function" then return false end
+    clickHooked = true
+    hooksecurefunc(BG, "ClickTabButton", function()
+        if current ~= "preview" then return end
+        local skin = BG.BGNext and BG.BGNext.LegacyLedgerSkin
+        if not (skin and skin.buildRuntimeRegistry and skin.refreshNavigation) then return end
+        local registry = skin.buildRuntimeRegistry()
+        local alpha = type(BiaoGe) == "table" and type(BiaoGe.options) == "table" and BiaoGe.options.alpha or nil
+        if registry then pcall(skin.refreshNavigation, registry, alpha) end
+    end)
+    return true
+end
+
 -- apply(themeId): live switch. Preview paints the visible raid now and every
 -- other raid when it is first shown; classic restores every painted raid.
 function M.apply(themeId)
     current = themeId == "preview" and "preview" or "classic"
     generation = generation + 1
+    pcall(M.hookModuleTabs)
     pcall(hookShown)
     for _, list in pairs(collected) do syncList(list) end
     if current == "preview" then

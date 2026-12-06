@@ -343,7 +343,8 @@ updateRuleButtons = function()
         title:SetTextColor(section.key == "tankOnly" and .2 or 0, section.key == "tankOnly" and .65 or 1, 1)
         -- Preview only: one neutral heading voice (re-applied after every recolour).
         local Style = BG.BGNext and BG.BGNext.UIStyle
-        if Style and Style.applyInk then Style.applyInk(title, { role = "heading", color = "text" }) end
+        -- Low-key section header (Ellesmere-derived): small, muted, no outline.
+        if Style and Style.applyInk then Style.applyInk(title, { role = "caption", color = "textMuted", plain = true }) end
         y = y - 22
         local values
         if section.boolean then
