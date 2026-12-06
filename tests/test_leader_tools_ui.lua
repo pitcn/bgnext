@@ -18,6 +18,19 @@ return function(test)
     test.eq(scale < 1, true, "window shrinks to fit a narrow UI parent")
     test.eq(frame.scale, scale, "computed scale is applied to the real frame boundary")
 
+    -- Esc closes the window like the other BGNext windows, once, never twice.
+    local previousSpecial = UISpecialFrames
+    UISpecialFrames = { "SomethingElse" }
+    test.eq(ui.registerEscClose("BGNextLeaderToolsFrame"), true, "Esc registration succeeds")
+    test.eq(ui.registerEscClose("BGNextLeaderToolsFrame"), true, "Esc registration is idempotent")
+    local seen = 0
+    for _, name in ipairs(UISpecialFrames) do if name == "BGNextLeaderToolsFrame" then seen = seen + 1 end end
+    test.eq(seen, 1, "the frame is listed in UISpecialFrames exactly once")
+    test.eq(UISpecialFrames[1], "SomethingElse", "existing entries are untouched")
+    UISpecialFrames = nil
+    test.eq(ui.registerEscClose("BGNextLeaderToolsFrame"), false, "no UISpecialFrames table means a harmless no-op")
+    UISpecialFrames = previousSpecial
+
     local file = assert(io.open("Core/BGNext/LeaderToolsUI.lua", "rb"))
     local source = file:read("*a")
     file:close()
@@ -29,6 +42,8 @@ return function(test)
         "template editor reserves its footer actions")
     test.eq(source:find('panel.text:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -28, geometry.textBottom)', 1, true) ~= nil, true,
         "settlement text reserves its confirmation footer")
+    test.eq(source:find('M.registerEscClose("BGNextLeaderToolsFrame")', 1, true) ~= nil, true,
+        "the real window registers for Esc")
     test.eq(source:find('frame:SetScript("OnHide", function(self)', 1, true) ~= nil, true,
         "closing leader tools has an explicit focus-release lifecycle")
     test.eq(source:find('panels.templates.name', 1, true) ~= nil, true,
