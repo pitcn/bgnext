@@ -97,7 +97,14 @@ local function render()
         heading:SetFont(BIAOGE_TEXT_FONT, 16, "OUTLINE")
         heading:SetTextColor(0, 0.75, 1)
         heading:SetText(section.title)
-        if Style then Style.styleText(heading, "primary", "00BFFF") end
+        if Style then
+            Style.styleText(heading, "primary", "00BFFF")
+            -- Preview type ladder: section title 15 under the 18 window title, no outline
+            -- on the solid ground. render() runs again on every theme switch.
+            if Style.isPreviewActive() then
+                heading:SetFont(Style.fontPath(BIAOGE_TEXT_FONT), Style.fontSize("sectionTitle"), "")
+            end
+        end
         y = y - 28
         for _, value in ipairs(section.lines) do
             index = index + 1
@@ -113,7 +120,12 @@ local function render()
             line:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
             line:SetTextColor(0.9, 0.9, 0.9)
             line:SetText("• " .. value)
-            if Style then Style.styleText(line, "secondary", "E6E6E6") end
+            if Style then
+                Style.styleText(line, "secondary", "E6E6E6")
+                if Style.isPreviewActive() then
+                    line:SetFont(Style.fontPath(BIAOGE_TEXT_FONT), Style.fontSize("body"), "")
+                end
+            end
             local height = math.max(18, line:GetStringHeight())
             y = y - height - 8
         end
@@ -151,13 +163,17 @@ local function createWindow()
             end
         end
         Style.applyPanel(frame, {
-            surface = "window", alpha = 0.96, title = frame.titleText, titleRole = "sectionTitle",
+            surface = "window", alpha = 0.96, title = frame.titleText, titleRole = "windowTitle",
             closeButton = frame.CloseButton, cover = cover,
         })
         Style.applyCard(scroll, { surface = "window" })
         Style.applyScrollBar(scroll.scroll or scroll)
     end
     frame:SetScript("OnShow", render)
+    -- Pooled lines keep the font they were drawn with; redraw on a live theme switch.
+    if Style and type(Style.onRefresh) == "function" then
+        Style.onRefresh(function() if window and window.frame:IsShown() then render() end end)
+    end
     frame:SetScript("OnHide", releaseLines)
     return window
 end

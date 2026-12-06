@@ -523,16 +523,19 @@ return function(test)
             test.eq(s.frame.divider.alpha, 0, "guide: classic title divider is covered in preview")
             hasGround(s.frame, "101A2C", 0.96, "guide: preview ground is the window token")
             isColor(s.frame.titleText.color, TOKEN_TEXT, 1, "guide: preview title uses the text token")
-            test.eq(s.frame.titleText.font[2], 15, "guide: preview title is 15")
+            test.eq(s.frame.titleText.font[2], 18, "guide: preview title is the 18 window title")
             test.eq(s.scroll.bdColor[4], 0, "guide: content backdrop hidden under the card")
             hasGround(s.scroll, "101A2C", 1, "guide: content card uses the window token")
             local heading, body
             for _, o in ipairs(created) do
-                if o.kind == "font" and o.font[2] == 16 then heading = heading or o end
+                if o.kind == "font" and o.font[2] == 15 then heading = heading or o end
                 if o.kind == "font" and o.font[2] == 13 then body = body or o end
             end
             isColor(heading.color, TOKEN_TEXT, 1, "guide: headings use the text token, not cyan")
             isColor(body.color, TOKEN_DIM, 1, "guide: body lines use textDim")
+            test.eq(heading.font[2] < s.frame.titleText.font[2], true, "guide: headings stay below the window title")
+            test.eq(heading.font[3], "", "guide: preview headings drop the outline on the solid ground")
+            test.eq(body.font[3], "", "guide: preview body drops the outline on the solid ground")
         end,
         back = function(s)
             test.eq(s.frame.Bg.alpha, 1, "guide: switching back restores the ground")
@@ -545,6 +548,8 @@ return function(test)
                 if o.kind == "font" and o.font[2] == 16 then heading = heading or o end
                 if o.kind == "font" and o.font[2] == 13 then body = body or o end
             end
+            test.eq(heading.font[3], "OUTLINE", "guide: switching back restores the heading outline")
+            test.eq(body.font[3], "OUTLINE", "guide: switching back restores the body outline")
             isRGBA(heading.color, 0, 0.749, 1, 1, "guide: switching back restores the cyan heading")
             isRGBA(body.color, 0.9, 0.9, 0.9, 1, "guide: switching back restores the body grey")
         end,
