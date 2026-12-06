@@ -133,5 +133,6 @@ Core\Module\minimap.lua
 Core\Options.lua
 Core\BGNext\OptionsSkin.lua
 Core\BGNext\FeatureManagementUI.lua
+Core\BGNext\AuctionHappySayDefault.lua
 Core\BGNext\UIThemeSettings.lua
 Core\BGNext\LegacyHistoryCleanup.lua
