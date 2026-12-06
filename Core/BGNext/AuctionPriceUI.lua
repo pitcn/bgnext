@@ -1019,6 +1019,8 @@ if runtimeReady() then
             -- rows visible or interactive. `items` is capped at pageCapacity,
             -- so a pool row above it reads a nil item and is hidden here too.
             M.poolShown(main.rows, pageCapacity)
+            -- Asked once per refresh, not once per row.
+            local previewOn = Style.isPreviewEnabled(BiaoGe and BiaoGe.BGNext)
             for i = 1, #main.rows do
                 local row = main.rows[i]
                 local item = items[i]
@@ -1060,7 +1062,7 @@ if runtimeReady() then
                     end
                     row.price:SetText(displayText)
                     row.clear:SetShown(canClear)
-                    if Style.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
+                    if previewOn then
                         Style.applyText(row.price, textRole)
                     end
                 else

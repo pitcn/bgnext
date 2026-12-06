@@ -2,7 +2,8 @@
 -- settings and LibUIDropDownMenu list frames are never registered.
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
-local Style = BG.BGNext.UIStyle
+-- UIStyle is resolved when used, so file load order cannot disable the skin.
+local function resolveStyle() return BG.BGNext and BG.BGNext.UIStyle end
 local M = {}
 local done = setmetatable({}, {__mode = "k"})
 local function call(object, method, ...)
@@ -22,6 +23,7 @@ local function regions(frame) return {call(frame, "GetRegions")} end
 local function children(frame) return {call(frame, "GetChildren")} end
 
 function M.skinPass()
+    local Style = resolveStyle()
     if not Style then return end
     local ground = BG.optionsBackground
     local main = call(ground, "GetParent")
@@ -66,8 +68,10 @@ function M.skinPass()
     end
 end
 
-if Style and type(BG.Init) == "function" then
+if type(BG.Init) == "function" then
     BG.Init(function()
+        local Style = resolveStyle()
+        if not Style then return end
         local main = call(BG.optionsBackground, "GetParent")
         if not main then return end
         call(main, "HookScript", "OnShow", M.skinPass)
