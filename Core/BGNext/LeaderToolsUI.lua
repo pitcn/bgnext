@@ -452,7 +452,7 @@ function M.buildWindow()
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton") close:SetPoint("TOPRIGHT", -3, -3)
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyPanel then
-        Style.applyPanel(frame, { surface = "window", alpha = 0.96, title = title, titleRole = "sectionTitle", closeButton = close })
+        Style.applyPanel(frame, { surface = "window", alphaRole = "window", title = title, titleRole = "sectionTitle", closeButton = close })
     end
     local content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", 10, -Layout.HEADER_HEIGHT)

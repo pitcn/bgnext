@@ -313,6 +313,25 @@ function M.fontSize(role)
     return previewTokens().type[role] or previewTokens().type.body
 end
 
+-- alpha(role): window or popup ground opacity token. bodyAlpha(value) lifts a
+-- ground to the readable floor for panels that carry body text.
+function M.alpha(role)
+    local tokens = previewTokens()
+    return role == "popup" and tokens.popupAlpha or tokens.windowAlpha
+end
+
+function M.bodyAlpha(value)
+    local tokens = previewTokens()
+    value = tonumber(value) or tokens.windowAlpha
+    return math.max(value, tokens.minBodyAlpha)
+end
+
+local function panelAlpha(opts)
+    local value = opts.alphaRole and M.alpha(opts.alphaRole) or opts.alpha or previewTokens().defaultAlpha
+    if opts.body or opts.alphaRole then value = M.bodyAlpha(value) end
+    return value
+end
+
 function M.space(key)
     return previewTokens().spacing[key]
 end
@@ -579,12 +598,23 @@ kinds.slider = {
         track:SetPoint("LEFT", frame, "LEFT", 0, 0)
         track:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
         track:SetHeight(4)
-        return {track = track}
+        -- Filled segment: left end to the thumb centre. Anchored to the thumb
+        -- texture, so the client moves it with the value; no script is needed.
+        local thumb = call(frame, "GetThumbTexture")
+        local fill
+        if thumb then
+            fill = newTexture(frame, "ARTWORK", 1)
+            fill:SetPoint("LEFT", frame, "LEFT", 0, 0)
+            fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
+            fill:SetHeight(4)
+            fill:Hide()
+        end
+        return {track = track, fill = fill}
     end,
     capture = function(frame, entry)
         local cover = {bar = frame.bar}
         for i, region in ipairs({call(frame, "GetRegions")}) do
-            if region ~= call(frame, "GetThumbTexture") and region ~= entry.parts.track
+            if region ~= call(frame, "GetThumbTexture") and region ~= entry.parts.track and region ~= entry.parts.fill
                 and call(region, "GetObjectType") == "Texture" then cover[i] = region end
         end
         return { thumb = captureTexture(frame:GetThumbTexture()), title = captureFont(frame.Text),
@@ -594,6 +624,7 @@ kinds.slider = {
     end,
     preview = function(frame, entry)
         paint(entry.parts.track, "controlEdge", 1); entry.parts.track:Show()
+        if entry.parts.fill then paint(entry.parts.fill, "accent", 1); entry.parts.fill:Show() end
         local thumb = frame:GetThumbTexture()
         paint(thumb, "accent", 1); call(thumb, "SetSize", 10, 16)
         setAlphas(entry.saved.cover, 0)
@@ -606,7 +637,8 @@ kinds.slider = {
         styleFont(frame.Low, "caption", "textMuted"); styleFont(frame.High, "caption", "textMuted")
     end,
     restore = function(frame, entry, saved)
-        entry.parts.track:Hide(); restoreTexture(frame:GetThumbTexture(), saved.thumb)
+        entry.parts.track:Hide(); if entry.parts.fill then entry.parts.fill:Hide() end
+        restoreTexture(frame:GetThumbTexture(), saved.thumb)
         restoreFont(frame.Text, saved.title); restoreFont(frame.Low, saved.low); restoreFont(frame.High, saved.high)
         if saved.titleText then call(frame.Text, "SetText", saved.titleText) end
         restoreAlphas(saved.cover, saved.alphas)
@@ -780,7 +812,7 @@ kinds.panel = {
     preview = function(frame, entry)
         local parts, opts, saved = entry.parts, entry.opts, entry.saved
         local hairline = previewTokens().overlays.hairline
-        paint(parts.ground, opts.surface or "panel", opts.alpha or previewTokens().defaultAlpha)
+        paint(parts.ground, opts.surface or "panel", panelAlpha(opts))
         parts.ground:Show()
         for _, line in ipairs(parts.lines or {}) do paint(line, "white", hairline); line:Show() end
         if parts.band then

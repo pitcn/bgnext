@@ -757,7 +757,7 @@ if runtimeReady() then
         heading:SetText(title)
         local Style = BG.BGNext.UIStyle
         if Style and Style.applyPanel then
-            Style.applyPanel(panel, { surface = "panel", alpha = 0.96 })
+            Style.applyPanel(panel, { surface = "panel", alphaRole = "popup" })
             Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
         end
 

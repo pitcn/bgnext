@@ -1351,7 +1351,7 @@ if runtimeReady() then
             heading:SetTextColor(1, 1, 1)
             heading:SetText(L["导出价格"] or "导出价格")
             if Style.applyPanel then
-                Style.applyPanel(panel, { surface = "panel", alpha = 0.96 })
+                Style.applyPanel(panel, { surface = "panel", alphaRole = "popup" })
                 Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
             end
 
@@ -1451,7 +1451,7 @@ if runtimeReady() then
             heading:SetTextColor(1, 1, 1)
             heading:SetText(L["导入价格"] or "导入价格")
             if Style.applyPanel then
-                Style.applyPanel(panel, { surface = "panel", alpha = 0.96 })
+                Style.applyPanel(panel, { surface = "panel", alphaRole = "popup" })
                 Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
             end
 

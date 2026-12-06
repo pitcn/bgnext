@@ -642,11 +642,46 @@ local function acquireTexture(parent, index)
     return item
 end
 
+-- Preview-only full-row hover: one shared wash (the "selected" overlay, so it
+-- reads over both the light and the transparent stripe) follows the pointer.
+-- Classic never creates it. Every button that sits over a row forwards here.
+local hoverWash, hoverOwner, hoverWidth
+
+local function setRowHover(row)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    local active = Style and type(Style.isPreviewActive) == "function" and Style.isPreviewActive()
+    if not row or not active or not frame or type(frame.CreateTexture) ~= "function" then
+        if hoverWash then hoverWash:Hide() end
+        return
+    end
+    if not hoverWash or hoverOwner ~= frame then
+        hoverWash, hoverOwner = frame:CreateTexture(nil, "BACKGROUND", nil, 7), frame
+    end
+    hoverWash:SetColorTexture(Style.rgba("white", Style.overlay("selected")))
+    hoverWash:ClearAllPoints()
+    hoverWash:SetPoint("TOPLEFT", frame, M.metrics.padding, row.y)
+    hoverWash:SetSize(hoverWidth or 0, M.metrics.rowHeight)
+    hoverWash:Show()
+end
+
+local function withRowHover(onEnter, onLeave)
+    return function(self, ...)
+        if onEnter then onEnter(self, ...) end
+        setRowHover(self.__row)
+    end, function(self, ...)
+        if onLeave then onLeave(self, ...) end
+        setRowHover(nil)
+    end
+end
+
 local function acquireRowButton(parent, index)
     local item = pool.buttons[index]
     if not item then
         item = CreateFrame("Button", nil, parent)
         item:RegisterForClicks("RightButtonUp")
+        item:SetScript("OnEnter", (withRowHover()))
+        local _, leave = withRowHover()
+        item:SetScript("OnLeave", leave)
         item:SetScript("OnMouseDown", function(self, mouseButton)
             if mouseButton == "RightButton" and rowHandler then
                 rowHandler(self.__section, self.__row)
@@ -799,8 +834,9 @@ local function acquireItemButton(parent, index)
     local item = pool.itemButtons[index]
     if not item then
         item = CreateFrame("Button", nil, parent)
-        item:SetScript("OnEnter", showItemTooltip)
-        item:SetScript("OnLeave", hideItemTooltip)
+        local enter, leave = withRowHover(showItemTooltip, hideItemTooltip)
+        item:SetScript("OnEnter", enter)
+        item:SetScript("OnLeave", leave)
         item:SetScript("OnMouseDown", function(self, mouseButton)
             if mouseButton == "RightButton" and rowHandler then
                 rowHandler(self.__section, self.__row)
@@ -818,8 +854,9 @@ local function acquireValueButton(parent, index)
     local item = pool.valueButtons[index]
     if not item then
         item = CreateFrame("Button", nil, parent)
-        item:SetScript("OnEnter", showValueTooltip)
-        item:SetScript("OnLeave", hideItemTooltip)
+        local enter, leave = withRowHover(showValueTooltip, hideItemTooltip)
+        item:SetScript("OnEnter", enter)
+        item:SetScript("OnLeave", leave)
         item:SetScript("OnMouseDown", function(self, mouseButton)
             if mouseButton == "RightButton" and rowHandler then
                 rowHandler(self.__section, self.__row)
@@ -841,6 +878,7 @@ local function resetPool()
     for _, item in ipairs(pool.headerButtons) do item:Hide() end
     for _, item in ipairs(pool.addButtons) do item:Hide() end
     for _, item in ipairs(pool.valueButtons) do item:Hide() end
+    if hoverWash then hoverWash:Hide() end
 end
 
 local function cellText(cell, column)
@@ -885,6 +923,7 @@ function M.Draw(layout)
     resetPool()
 
     frame:SetSize(layout.width, layout.height)
+    hoverWidth = layout.width - M.metrics.padding * 2
     local entry = BG.BGNext.RoleOverviewEntry
     if entry and type(entry.RefreshScale) == "function" then entry.RefreshScale() end
 

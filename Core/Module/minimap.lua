@@ -131,7 +131,7 @@ local function previewMenu()
     local overlays = BG.BGNext.UITheme.tokens.preview.overlays
     return {
         style = Style,
-        ground = { Style.rgba("panel", 0.96) },
+        ground = { Style.rgba("panel", Style.alpha("popup")) },
         line = { Style.rgba("white", overlays.edge) },
         divider = { Style.rgba("white", overlays.hairline) },
     }
