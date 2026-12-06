@@ -1035,7 +1035,11 @@ function M.applySlider(slider)
 end
 
 function M.applyHairline(line) return register("line", line) end
-function M.applySectionRule(heading) return register("sectionRule", heading) end
+function M.applySectionRule(heading)
+    local entry = entryOf("sectionRule", heading)
+    if entry then entry.hidden = nil end -- a pooled heading shown again
+    return register("sectionRule", heading)
+end
 function M.hideSectionRule(heading)
     local entry = entryOf("sectionRule", heading)
     if entry then entry.hidden = true; if entry.parts then entry.parts.rule:Hide() end end

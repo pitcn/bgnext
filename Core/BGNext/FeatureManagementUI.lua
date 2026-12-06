@@ -95,6 +95,55 @@ function M.buildPanel()
     basicButton:SetSize(math.max(95, basicButton:GetFontString():GetStringWidth() + 24), 24)
     y = y - 42
 
+    -- Headings and rows are pooled by position: a refresh after a toggle or a
+    -- mode click reuses the same widgets instead of creating new ones.
+    local headingPool, rowPool = {}, {}
+
+    local function heading(index)
+        local text = headingPool[index]
+        if not text then
+            text = panel:CreateFontString()
+            text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
+            text:SetTextColor(0, 0.75, 1)
+            headingPool[index] = text
+            if Style then Style.applyLabel(text, {role = "sectionTitle", color = "text"}) end
+        end
+        return text
+    end
+
+    local function rowFrame(index)
+        local line = rowPool[index]
+        if line then return line end
+        line = CreateFrame("Frame", nil, panel)
+        line:SetSize(620, 46)
+        line.required = line:CreateFontString()
+        line.required:SetPoint("TOPLEFT", line, 24, 0)
+        line.required:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
+        line.check = CreateFrame("CheckButton", nil, line, "UICheckButtonTemplate")
+        line.check:SetPoint("TOPLEFT", line, 0, 4)
+        line.check:SetScript("OnClick", function(self)
+            if not line.rowId then return end
+            M.toggleFeature(BG.BGNext.DB, family, line.rowId, self:GetChecked() and true or false)
+            refreshRuntimes()
+            M.render()
+        end)
+        line.name = line:CreateFontString()
+        line.name:SetPoint("TOPLEFT", line, 24, 0)
+        line.name:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
+        line.summary = line:CreateFontString()
+        line.summary:SetPoint("TOPLEFT", line, 24, -20)
+        line.summary:SetWidth(570)
+        line.summary:SetJustifyH("LEFT")
+        line.summary:SetFont(BIAOGE_TEXT_FONT, 12, "OUTLINE")
+        line.summary:SetTextColor(0.75, 0.75, 0.75)
+        if Style then
+            Style.applyToggle(line.check, {keepCenter = true})
+            Style.applyLabel(line.name, {after = line.check, color = "text"})
+        end
+        rowPool[index] = line
+        return line
+    end
+
     local function render()
         for _, widget in ipairs(widgets) do
             widget:Hide()
@@ -104,58 +153,45 @@ function M.buildPanel()
         local model = M.viewModel(BG.BGNext.DB, family)
         local modeLabels = { full = L["完整模式"], basic = L["基础模式"], custom = L["自定义模式"] }
         modeText:SetText(L["当前模式："] .. (modeLabels[model.mode] or model.mode))
+        local headingIndex, rowIndex = 0, 0
         for _, group in ipairs(model.groups) do
-            local heading = panel:CreateFontString()
-            widgets[#widgets + 1] = heading
-            heading:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
-            heading:SetTextColor(0, 0.75, 1)
-            heading:SetPoint("TOPLEFT", panel, 15, y)
-            heading:SetText(L[group.titleKey])
-            if Style then Style.applyLabel(heading, {role = "sectionTitle", color = "text", stripMarkup = true}) end
-            if Style then Style.applySectionRule(heading) end
+            headingIndex = headingIndex + 1
+            local title = heading(headingIndex)
+            widgets[#widgets + 1] = title
+            title:ClearAllPoints()
+            title:SetPoint("TOPLEFT", panel, 15, y)
+            title:SetText(L[group.titleKey])
+            title:Show()
+            if Style then Style.applySectionRule(title) end
             y = y - 25
             for _, row in ipairs(group.rows) do
-                local line = CreateFrame("Frame", nil, panel)
+                rowIndex = rowIndex + 1
+                local line = rowFrame(rowIndex)
                 widgets[#widgets + 1] = line
+                line:ClearAllPoints()
                 line:SetPoint("TOPLEFT", panel, 15, y)
-                line:SetSize(620, 46)
+                line:Show()
                 if row.required then
-                    local name = line:CreateFontString()
-                    name:SetPoint("TOPLEFT", line, 24, 0)
-                    name:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
-                    name:SetText(L[row.nameKey] .. " |cff80c0ff" .. L["（必需）"] .. "|r")
+                    line.rowId = nil
+                    line.check:Hide(); line.name:Hide()
+                    line.required:SetText(L[row.nameKey] .. " |cff80c0ff" .. L["（必需）"] .. "|r")
+                    line.required:Show()
                 else
-                    local check = CreateFrame("CheckButton", nil, line, "UICheckButtonTemplate")
-                    check:SetPoint("TOPLEFT", line, 0, 4)
-                    check:SetChecked(row.enabled)
-                    check:SetScript("OnClick", function(self)
-                        M.toggleFeature(BG.BGNext.DB, family, row.id, self:GetChecked() and true or false)
-                        refreshRuntimes()
-                        render()
-                    end)
-                    local name = line:CreateFontString()
-                    name:SetPoint("TOPLEFT", line, 24, 0)
-                    name:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
-                    name:SetText(L[row.nameKey])
-                    if Style then
-                        Style.applyToggle(check, {keepCenter = true})
-                        Style.applyLabel(name, {after = check, color = "text"})
-                    end
+                    line.rowId = row.id
+                    line.required:Hide()
+                    line.check:SetChecked(row.enabled)
+                    line.check:Show()
+                    line.name:SetText(L[row.nameKey])
+                    line.name:Show()
                 end
-                local summary = line:CreateFontString()
-                summary:SetPoint("TOPLEFT", line, 24, -20)
-                summary:SetWidth(570)
-                summary:SetJustifyH("LEFT")
-                summary:SetFont(BIAOGE_TEXT_FONT, 12, "OUTLINE")
-                summary:SetTextColor(0.75, 0.75, 0.75)
-                summary:SetText(L[row.summaryKey])
+                line.summary:SetText(L[row.summaryKey])
                 y = y - 49
             end
             y = y - 8
         end
         panel:SetSize(650, math.max(1, -y + 20))
     end
-
+    M.render = render
     fullButton:SetScript("OnClick", function() M.applyMode(BG.BGNext.DB, family, "full"); refreshRuntimes(); render() end)
     basicButton:SetScript("OnClick", function() M.applyMode(BG.BGNext.DB, family, "basic"); refreshRuntimes(); render() end)
     render()

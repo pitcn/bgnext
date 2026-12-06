@@ -44,4 +44,37 @@ return function(test)
     local source = file:read("*a")
     file:close()
     test.eq(source:find("GetStringWidth", 1, true) ~= nil, true, "localized buttons calculate their width")
+
+    -- Repeated renders (toggle clicks, mode clicks) reuse pooled widgets.
+    local created = 0
+    local function widget(kind)
+        created = created + 1
+        local w = { kind = kind, shown = true, scripts = {} }
+        setmetatable(w, { __index = function() return function() end end })
+        function w:Show() self.shown = true end
+        function w:Hide() self.shown = false end
+        function w:SetScript(event, fn) self.scripts[event] = fn end
+        function w:SetText(text) self.text = text end
+        function w:SetChecked(v) self.checked = v end
+        function w:GetChecked() return self.checked end
+        function w:CreateFontString() return widget("font") end
+        function w:CreateTexture() return widget("texture") end
+        function w:GetFontString() return widget("font") end
+        function w:GetStringWidth() return 40 end
+        return w
+    end
+    CreateFrame = function(kind) return widget(kind) end
+    local buttons = {}
+    BG.OptionsCreateTab = function() return widget("panel") end
+    BG.CreateButton = function() local b = widget("Button"); buttons[#buttons + 1] = b; return b end
+    BG.BGNext.DB = { settings = {} }
+    BG.IsTitan = true
+    local panelRoot = ui.buildPanel()
+    test.eq(type(panelRoot), "table", "panel builds with WoW helpers")
+    local afterFirst = created
+    for _ = 1, 5 do buttons[1].scripts.OnClick(); buttons[2].scripts.OnClick() end
+    test.eq(created, afterFirst, "mode clicks create no new widgets")
+    local before = ui.viewModel(BG.BGNext.DB, "titan").mode
+    test.eq(before, "basic", "last mode click applied")
+    CreateFrame, BG.OptionsCreateTab, BG.CreateButton, BG.IsTitan = nil, nil, nil, nil
 end

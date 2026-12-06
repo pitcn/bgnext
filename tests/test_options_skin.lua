@@ -28,6 +28,20 @@ return function(test)
         BG["ButtonOptions_"..i], BG["FrameOptions_"..i] = tab, page
         geometry["tab"..i], geometry["page"..i], geometry["scroll"..i] = tab, page, scroll
         tabs[i] = tab
+        -- Classic tab fonts come from per-state font objects (blue 15 / white 18).
+        local function fontObject(size, r, g, b)
+            return { GetFont = function() return "Fonts\\TAB.TTF", size, "OUTLINE" end,
+                GetTextColor = function() return r, g, b, 1 end }
+        end
+        tab.normalFont, tab.disabledFont = fontObject(15, 0, 0.75, 1), fontObject(18, 1, 1, 1)
+        function tab:GetNormalFontObject() return self.normalFont end
+        function tab:GetDisabledFontObject() return self.disabledFont end
+        tab.Text.font, tab.Text.color = { "Fonts\\TAB.TTF", 15, "OUTLINE" }, { 0, 0.75, 1, 1 }
+        function tab:SetEnabled(v) -- like the client: the state font object is applied
+            self.enabled = v
+            local object = v and self.normalFont or self.disabledFont
+            self.Text.font, self.Text.color = { object.GetFont() }, { object.GetTextColor() }
+        end
     end
     local checks = {}
     for i = 1, 4 do
@@ -71,8 +85,12 @@ return function(test)
     local bar = mock.frame()
     local barThumb = mock.texture(); barThumb:SetTexture("nativeScrollThumb"); barThumb:SetSize(18,24)
     function bar:GetThumbTexture() return barThumb end
-    local backdrop = mock.texture(); backdrop:SetVertexColor(0,0,0,0.3)
-    bar.regions = {backdrop}; scroll.ScrollBar = bar
+    bar.ScrollUpButton, bar.ScrollDownButton = mock.frame(), mock.frame()
+    -- Production shape: a solid fill anchored between the arrow buttons.
+    local backdrop = mock.texture(); backdrop.objectType = "Texture"; backdrop:SetColorTexture(0,0,0,0.3)
+    backdrop:SetPoint("TOPLEFT", bar.ScrollUpButton, 0, 0); backdrop:SetPoint("BOTTOMRIGHT", bar.ScrollDownButton, 0, 0)
+    local otherArt = mock.texture(); otherArt.objectType = "Texture"; otherArt:SetPoint("TOP", bar, "TOP", 0, 0)
+    bar.regions = {backdrop, otherArt}; scroll.ScrollBar = bar
     dofile("Core/BGNext/OptionsSkin.lua")
     for _, fn in ipairs(callbacks) do fn() end
     test.eq(#checks[1].textures, 0, "classic registration is lazy")
@@ -100,8 +118,15 @@ return function(test)
     test.eq(tabs[1].textures[1]:IsShown(), true, "selected tab underline follows SetEnabled")
     tabs[1]:SetEnabled(true)
     test.eq(tabs[1].textures[1]:IsShown(), false, "enabled tab hides underline")
+    test.eq(otherArt:GetAlpha(), 1, "only the anchored black fill is covered")
+    tabs[2]:SetEnabled(false) -- user switches to tab 2 while preview is on
     test.eq(Theme.geometryMatches(snapshot, geometry), true, "tabs pages and scroll geometry stays fixed")
     Style.refreshAll("classic")
+    test.eq(select(2, tabs[2].Text:GetFont()), 18, "tab selected during preview restores the classic selected font")
+    test.eq(tabs[2].Text.color[1], 1, "tab selected during preview restores white")
+    test.eq(select(2, tabs[1].Text:GetFont()), 15, "unselected tab restores the classic normal font")
+    test.eq(tabs[1].Text.color[3], 1, "unselected tab restores blue")
+    tabs[2]:SetEnabled(true)
     test.eq(thumb:GetTexture(), "nativeThumb", "classic restores slider thumb")
     test.eq(thumb:GetWidth(), 18, "classic restores slider thumb size")
     test.eq(select(2, slider.Low:GetFont()), 11, "classic restores slider captions")
