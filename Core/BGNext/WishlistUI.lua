@@ -790,6 +790,7 @@ if runtimeReady() then
         edit:SetAutoFocus(false)
         edit:EnableMouse(true)
         edit:SetTextInsets(5, 5, 5, 10)
+        if Style and Style.applyInk then Style.applyInk(edit, { role = "body", color = "text", plain = true }) end
         scroll:SetScrollChild(edit)
         edit:SetScript("OnEscapePressed", function() panel:Hide() end)
         panel:SetScript("OnHide", function() edit:ClearFocus() end)

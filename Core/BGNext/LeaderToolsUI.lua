@@ -72,6 +72,10 @@ end
 local function setStatus(panel, value, bad)
     panel.status:SetText(value or "")
     panel.status:SetTextColor(bad and 1 or 0.3, bad and 0.3 or 1, 0.3)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyInk then
+        Style.applyInk(panel.status, { role = "caption", color = bad and "danger" or "success", plain = true })
+    end
 end
 
 local function parseTemplate(panel)

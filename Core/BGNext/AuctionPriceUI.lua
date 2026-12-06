@@ -1367,6 +1367,7 @@ if runtimeReady() then
             scopeLabel:SetPoint("TOPLEFT", 10, -34)
             scopeLabel:SetTextColor(1, 1, 1)
             scopeLabel:SetText(L["导出范围"] or "导出范围")
+            Style.applyInk(scopeLabel, { role = "table", color = "textDim", plain = true })
 
             local scopeButton = BG.CreateButton(panel)
             scopeButton:SetPoint("LEFT", scopeLabel, "RIGHT", 6, 0)
@@ -1401,6 +1402,7 @@ if runtimeReady() then
             edit:SetAutoFocus(false)
             edit:EnableMouse(true)
             edit:SetTextInsets(5, 5, 5, 10)
+            Style.applyInk(edit, { role = "body", color = "text", plain = true })
             scroll:SetScrollChild(edit)
             edit:SetScript("OnEscapePressed", function() panel:Hide() end)
             panel:SetScript("OnHide", function() edit:ClearFocus() end)
@@ -1484,6 +1486,7 @@ if runtimeReady() then
             edit:SetAutoFocus(false)
             edit:EnableMouse(true)
             edit:SetTextInsets(5, 5, 5, 10)
+            Style.applyInk(edit, { role = "body", color = "text", plain = true })
             scroll:SetScrollChild(edit)
             edit:SetScript("OnEscapePressed", function() panel:Hide() end)
             edit:SetScript("OnTextChanged", function() refreshImportPreview(panel) end)
@@ -1502,6 +1505,7 @@ if runtimeReady() then
             modeLabel:SetPoint("TOPLEFT", 8, -250)
             modeLabel:SetTextColor(1, 1, 1)
             modeLabel:SetText(L["导入方式"] or "导入方式")
+            Style.applyInk(modeLabel, { role = "table", color = "textDim", plain = true })
 
             local mode1 = BG.CreateButton(panel)
             mode1:SetPoint("LEFT", modeLabel, "RIGHT", 6, 0)
@@ -1557,6 +1561,7 @@ if runtimeReady() then
             if not preview.ok then
                 panel.summary:SetText((L["无法导入："] or "无法导入：") .. tostring(preview.reason or "未知错误"))
                 panel.summary:SetTextColor(1, 0.4, 0.4)
+                Style.applyInk(panel.summary, { role = "table", color = "danger", plain = true })
             else
                 local typeLabel = preview.type == "leader" and (L["团长起拍价"] or "团长起拍价") or (L["我的心理价"] or "我的心理价")
                 local parts = { typeLabel }
@@ -1574,6 +1579,7 @@ if runtimeReady() then
                 end
                 panel.summary:SetText(table.concat(parts, "  "))
                 panel.summary:SetTextColor(0.6, 1, 0.6)
+                Style.applyInk(panel.summary, { role = "table", color = "success", plain = true })
             end
             panel.choiceIsExplicit = preview.ok and panel.mode ~= nil
             panel.commit:SetEnabled(panel.preview.ok and panel.choiceIsExplicit)

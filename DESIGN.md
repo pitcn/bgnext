@@ -56,6 +56,7 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 - Avoid repeating labels inside every row when a column or mode already explains the meaning.
 
 - Spacing rhythm: 4, 8, 12 and 16 px steps for padding between a panel edge and its content, between rows and between a heading and its first row. Existing geometry is not moved in preview; only new BGNext surfaces follow the rhythm. Guide lines gain 3 px of line spacing in preview (restored in classic).
+- State text (status lines, warnings, import summaries) uses the success, warning and danger tokens in preview with the plain 12-13 px voice; the owner keeps its colours in classic. Tooltip detail lines go through `UIStyle.tooltipLine` (body textDim, hint textMuted); title lines and item hyperlinks stay native. Multi-line text boxes are plain 13 px primary text. Still 尚待游戏内验收.
 - Minimap menu: square, rows get a soft 11% white band and a 2px gold marker on the left edge on hover; text stays primary and the icon turns gold. Still 尚待游戏内验收.
 
 ## Controls

@@ -18,6 +18,19 @@ local View = BG.BGNext.OwnCharactersView
 
 local M = {}
 
+-- Detail lines of the hover tooltips follow the shared tooltip vocabulary in the
+-- preview theme. Returns false in classic so the caller issues its original
+-- AddLine call unchanged.
+local function previewTipLine(tooltip, role, text, wrap)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if not (Style and type(Style.isPreviewActive) == "function" and Style.isPreviewActive()
+        and type(Style.tooltipLine) == "function") then
+        return false
+    end
+    Style.tooltipLine(tooltip, role, text, wrap)
+    return true
+end
+
 -- Geometry is shared with the projection so the computed window size and the
 -- drawn contents can never drift apart. These are the constants in-game
 -- screenshot calibration adjusts.
@@ -272,7 +285,7 @@ function M.showCurrencyTooltip(tooltip, cell, currencyInfo)
     tooltip:SetText(info.name or L["货币"])
     if type(tooltip.AddLine) == "function" then
         for _, line in ipairs(info.lines) do
-            tooltip:AddLine(line)
+            if not previewTipLine(tooltip, "body", line) then tooltip:AddLine(line) end
         end
     end
     return true
@@ -330,7 +343,7 @@ function M.showRaidTooltip(tooltip, cell)
     tooltip:SetText(info.name or "")
     if type(tooltip.AddLine) == "function" then
         for _, line in ipairs(info.lines) do
-            tooltip:AddLine(line)
+            if not previewTipLine(tooltip, "body", line) then tooltip:AddLine(line) end
         end
     end
     return true
@@ -772,24 +785,26 @@ local function showValueTooltip(self)
         local info = M.secondarySkillTooltip(self.__cell)
         if info then
             GameTooltip:SetText(info.title)
-            for _, line in ipairs(info.lines) do GameTooltip:AddLine(line, 1, 1, 1, true) end
+            for _, line in ipairs(info.lines) do
+                if not previewTipLine(GameTooltip, "body", line, true) then GameTooltip:AddLine(line, 1, 1, 1, true) end
+            end
             shown = true
         end
     end
     if not shown and self.__cell and self.__cell.activity then
         GameTooltip:SetText(L["角色活动进度"])
         if self.__cell.professionDaily then
-            GameTooltip:AddLine(L["以今日交付日常任务为准；未学习对应专业时显示不适用。"], 1, 1, 1, true)
+            if not previewTipLine(GameTooltip, "body", L["以今日交付日常任务为准；未学习对应专业时显示不适用。"], true) then GameTooltip:AddLine(L["以今日交付日常任务为准；未学习对应专业时显示不适用。"], 1, 1, 1, true) end
         end
         if self.__cell.weeklyQuest then
-            GameTooltip:AddLine(L["以本周交付任务为准；缺少可靠的任务或周重置接口时显示未知。"], 1, 1, 1, true)
+            if not previewTipLine(GameTooltip, "body", L["以本周交付任务为准；缺少可靠的任务或周重置接口时显示未知。"], true) then GameTooltip:AddLine(L["以本周交付任务为准；缺少可靠的任务或周重置接口时显示未知。"], 1, 1, 1, true) end
         end
         if self.__cell.reason == "farm-observation-required" then
-            GameTooltip:AddLine(L["仅在当前角色于日歌农场实际收获作物后标记完成；未捕获到收获时显示未知。"], 1, 1, 1, true)
+            if not previewTipLine(GameTooltip, "body", L["仅在当前角色于日歌农场实际收获作物后标记完成；未捕获到收获时显示未知。"], true) then GameTooltip:AddLine(L["仅在当前角色于日歌农场实际收获作物后标记完成；未捕获到收获时显示未知。"], 1, 1, 1, true) end
         elseif self.__cell.state == "unknown" then
-            GameTooltip:AddLine(L["记录已过期或暂时无法读取，请登录该角色刷新。"], 1, 1, 1, true)
+            if not previewTipLine(GameTooltip, "body", L["记录已过期或暂时无法读取，请登录该角色刷新。"], true) then GameTooltip:AddLine(L["记录已过期或暂时无法读取，请登录该角色刷新。"], 1, 1, 1, true) end
         else
-            GameTooltip:AddLine(L["仅显示该角色最近一次登录时读取到的状态。"], 1, 1, 1, true)
+            if not previewTipLine(GameTooltip, "body", L["仅显示该角色最近一次登录时读取到的状态。"], true) then GameTooltip:AddLine(L["仅显示该角色最近一次登录时读取到的状态。"], 1, 1, 1, true) end
         end
         shown = true
     end

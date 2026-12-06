@@ -544,7 +544,7 @@ local function configureEntryRow(row, entryData)
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 0, 0)
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(self.fullReason or "", 1, 0.82, 0, true)
+        tipLine("body", self.fullReason or "", true, 1, 0.82, 0)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function()
@@ -1091,7 +1091,7 @@ local function acquireRow(win, index)
                 M.showItemTooltip(GameTooltip, entries[1].itemId)
             elseif #entries > 1 then
                 for _, line in ipairs(M.itemTooltipLines(row.data)) do
-                    GameTooltip:AddLine(line, 1, 1, 1, true)
+                    tipLine("body", line, true, 1, 1, 1)
                 end
             end
             GameTooltip:Show()
