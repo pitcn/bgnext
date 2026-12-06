@@ -18,6 +18,12 @@ return function(test)
     test.eq(scale < 1, true, "window shrinks to fit a narrow UI parent")
     test.eq(frame.scale, scale, "computed scale is applied to the real frame boundary")
 
+    -- Empty states say what to do next; a filtered-out list keeps its own message.
+    test.eq(ui.historyEmptyText(0, ""), "尚无本地成交摘要。拍卖成交后点“保存当前成交摘要”即可记录。", "empty history explains how to record")
+    test.eq(ui.historyEmptyText(5, "x"), "没有符合条件的摘要。", "a filter with no match keeps the filter message")
+    test.eq(ui.historyEmptyText(0, "x"), "尚无本地成交摘要。拍卖成交后点“保存当前成交摘要”即可记录。", "no records at all wins over the filter message")
+    test.eq(ui.templatesEmptyText(), "尚无支出模板。在右侧填写名称和“项目=金额”后点“保存”。", "empty template list explains how to start")
+
     -- Esc closes the window like the other BGNext windows, once, never twice.
     local previousSpecial = UISpecialFrames
     UISpecialFrames = { "SomethingElse" }

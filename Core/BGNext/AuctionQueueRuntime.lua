@@ -900,10 +900,12 @@ function M.openFrame()
         frame.emptyText:SetPoint("CENTER", frame, "CENTER", 0, -8)
         frame.emptyText:SetText(L["暂无待拍装备\n可粘贴装备链接，或从拾取窗口加入。"])
         frame.emptyText:SetTextColor(0.55, 0.65, 0.73)
+        if Style and Style.applyInk then Style.applyInk(frame.emptyText, { role = "body", color = "textMuted" }) end
         frame.hintText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         frame.hintText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 15)
         frame.hintText:SetText(L["点击装备确认价格并开拍"])
         frame.hintText:SetTextColor(0.55, 0.65, 0.73)
+        if Style and Style.applyInk then Style.applyInk(frame.hintText, { role = "caption", color = "textMuted" }) end
         state.frame = frame
     end
     frame:Show()

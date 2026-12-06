@@ -94,9 +94,20 @@ local function templateBody(template)
     return table.concat(lines, "\n")
 end
 
+-- Empty states say what to do next. A filter that matches nothing keeps its own message.
+function M.historyEmptyText(total, query)
+    if (tonumber(total) or 0) == 0 then return L["尚无本地成交摘要。拍卖成交后点“保存当前成交摘要”即可记录。"] end
+    return L["没有符合条件的摘要。"]
+end
+
+function M.templatesEmptyText()
+    return L["尚无支出模板。在右侧填写名称和“项目=金额”后点“保存”。"]
+end
+
 local function refreshTemplates(panel)
     local templates = Store.listTemplates(BG.BGNext.DB)
     for index, row in ipairs(panel.templateRows) do row:SetShown(templates[index] ~= nil) end
+    if panel.emptyHint then panel.emptyHint:SetShown(#templates == 0) end
     for index, template in ipairs(templates) do
         local row = panel.templateRows[index]
         if not row then
@@ -125,6 +136,13 @@ local function buildTemplates(parent)
     hint:SetText(L["每行填写：项目=金额（金币整数）"])
     local Style = BG.BGNext.UIStyle
     if Style and Style.applyLabel then Style.applyLabel(hint, { role = "caption", color = "textDim" }) end
+    panel.emptyHint = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    panel.emptyHint:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -46)
+    panel.emptyHint:SetWidth(math.max(60, geometry.editorLeft - 24))
+    panel.emptyHint:SetJustifyH("LEFT")
+    panel.emptyHint:SetText(M.templatesEmptyText())
+    panel.emptyHint:Hide()
+    if Style and Style.applyLabel then Style.applyLabel(panel.emptyHint, { role = "caption", color = "textMuted" }) end
     panel.name = edit(panel, 475, 24)
     panel.name:SetPoint("TOPLEFT", geometry.editorLeft, -38)
     if Style and Style.applyInput then Style.applyInput(panel.name) end
@@ -291,7 +309,8 @@ local function buildHistory(parent)
                     itemName or ("item:" .. entry.itemId), entry.amount, entry.mine and L["本人"] or "")
             end
         end
-        panel.body:SetText(#lines > 0 and table.concat(lines, "\n") or L["没有符合条件的摘要。"])
+        panel.body:SetText(#lines > 0 and table.concat(lines, "\n")
+            or M.historyEmptyText(#(BG.BGNext.DB.leaderTools.localHistory or {}), query))
     end
     search:SetScript("OnClick", panel.refresh)
     return panel
