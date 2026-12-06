@@ -50,6 +50,9 @@ return function(test)
     summary.zhuangbei1.textColor = { 0.93, 0.51, 0.93, 1 }
     summary.jine3.textColor = { 0.93, 0.51, 0.93, 1 }
     summary.jine5.textColor = { 0, 0.75, 1, 1 }
+    local expense = BG.Frame.NAXX.boss3
+    expense.zhuangbei1.textColor = { 0, 1, 0, 1 }
+    expense.jine1.textColor = { 0, 1, 0, 1 }
 
     local parent = mock.frame({ width = 900, height = 600 })
     local headerTexts = {}
@@ -112,6 +115,9 @@ return function(test)
     test.eq(summary.jine5.textColor[1], gr, "wage per player gold")
     test.eq(summary.zhuangbei1.textColor[1], (Style.rgba("textDim")), "summary label dim")
     test.eq(BG.Frame.NAXX.boss1.jine1.textColor[1], 1, "ordinary amount colour untouched")
+    local sr, sg = Style.rgba("success")
+    test.eq(expense.jine1.textColor[2], sg, "expense amounts use the success token")
+    test.eq(expense.maijia1.textColor[1], 1, "hidden expense buyer cell keeps its colour")
 
     -- Focus and hover: hooks run after the owner's scripts, which still run.
     local entry = Grid.entryOf(sample)
@@ -142,6 +148,17 @@ return function(test)
     test.eq(summary.jine3.textColor[1], 0.93, "classic net income colour")
     test.eq(summary.jine5.textColor[3], 1, "classic wage colour")
     test.eq(summary.zhuangbei1.textColor[1], 0.93, "classic summary label colour")
+    test.eq(expense.jine1.textColor[2], 1, "classic expense green")
+    test.eq(expense.jine1.textColor[1], 0, "classic expense green (red channel)")
+
+    -- An owner recolour during preview wins over the snapshot in classic.
+    expense.zhuangbei2.textColor = { 0, 1, 0, 1 }
+    Grid.apply("preview")
+    expense.zhuangbei2:SetTextColor(1, 1, 1, 1) -- e.g. the row was cleared
+    Grid.apply("classic")
+    test.eq(expense.zhuangbei2.textColor[2], 1, "owner colour kept")
+    test.eq(expense.zhuangbei2.textColor[1], 1, "owner colour kept (white, not the old green)")
+    expense.zhuangbei2.textColor = { 0, 1, 0, 1 }
 
     -- Focus while classic paints nothing.
     sample.scripts.OnEditFocusGained(sample)

@@ -34,6 +34,7 @@ M.PAINT = {
 M.TEXT = {
     header = { size = 13, color = "textMuted" },
     summaryLabel = "textDim",
+    expense = "success",
     summaryValue = "text",
     key = "accent",
 }
@@ -93,7 +94,8 @@ local function cellRole(kind, index, isSummary)
     return "summary"
 end
 
-local function textRole(kind, index, isSummary)
+local function textRole(kind, index, isSummary, isExpense)
+    if isExpense then return (kind == "zhuangbei" or kind == "jine") and "expense" or nil end
     if not isSummary then return nil end
     if kind == "zhuangbei" then return "summaryLabel" end
     if kind == "jine" then return (index == 3 or index == 5) and "key" or "summaryValue" end
@@ -178,7 +180,20 @@ local function previewCell(entry)
     paintEdge(entry)
     paintGround(entry)
     for _, tex in ipairs(entry.parts) do tex:Show() end
-    if entry.textRole then call(cell, "SetTextColor", rgba({ M.TEXT[entry.textRole], 1 })) end
+    if entry.textRole then
+        local r, g, b = rgba({ M.TEXT[entry.textRole], 1 })
+        call(cell, "SetTextColor", r, g, b, 1)
+        entry.saved.painted = { r, g, b }
+    end
+end
+
+-- The owner may recolour a cell while preview is shown (a cleared row turns
+-- white). Classic then keeps the owner's newer colour instead of the snapshot.
+local function stillPainted(cell, painted)
+    if not painted then return false end
+    local r, g, b = call(cell, "GetTextColor")
+    if r == nil then return false end
+    return math.abs(r - painted[1]) < 0.01 and math.abs(g - painted[2]) < 0.01 and math.abs(b - painted[3]) < 0.01
 end
 
 local function restoreCell(entry)
@@ -190,7 +205,9 @@ local function restoreCell(entry)
     for i, tex in ipairs(entry.art) do
         if saved.art[i] ~= nil then tex:SetAlpha(saved.art[i]) end
     end
-    if saved.color and #saved.color >= 3 then call(entry.frame, "SetTextColor", unpack(saved.color)) end
+    if saved.color and #saved.color >= 3 and stillPainted(entry.frame, saved.painted) then
+        call(entry.frame, "SetTextColor", unpack(saved.color))
+    end
     entry.saved = nil
 end
 
@@ -243,6 +260,7 @@ function M.collect(rootName, FB)
         local bossNum = type(bossKey) == "string" and tonumber(bossKey:match("^boss(%d+)$"))
         if bossNum and type(boss) == "table" then
             local isSummary = rootName == "Frame" and bossNum == summary
+            local isExpense = rootName == "Frame" and bossNum == summary - 1
             for key, cell in pairs(boss) do
                 local kind, index = nil, nil
                 if type(key) == "string" then
@@ -255,7 +273,7 @@ function M.collect(rootName, FB)
                         local entry = {
                             frame = cell, art = art, kind = kind,
                             role = cellRole(kind, index, isSummary),
-                            textRole = textRole(kind, index, isSummary),
+                            textRole = textRole(kind, index, isSummary, isExpense),
                         }
                         cells[cell] = entry
                         hook(cell, entry)
