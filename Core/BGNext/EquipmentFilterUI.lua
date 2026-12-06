@@ -188,10 +188,15 @@ local function updateProfileRows()
             local background = disableButton:CreateTexture(nil, "ARTWORK")
             background:SetAllPoints()
             background:SetColorTexture(.08, .08, .08, .9)
+            local Style = BG.BGNext and BG.BGNext.UIStyle
+            if Style and Style.applyTint then
+                Style.applyTint(background, { color = "control", classic = { .08, .08, .08, .9 } })
+            end
             local disableText = disableButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
             disableText:SetPoint("CENTER", 0, 1)
             disableText:SetText("×")
             disableText:SetTextColor(1, .12, .12)
+            if Style and Style.applyInk then Style.applyInk(disableText, { role = "sectionTitle", color = "danger" }) end
             disableButton:SetHighlightTexture("Interface/Buttons/ButtonHilight-Square", "ADD")
             disableButton:SetScript("OnClick", function()
                 local current = state()
@@ -320,6 +325,9 @@ updateRuleButtons = function()
         title:SetPoint("TOPLEFT", 10, y)
         title:SetText(L[section.title] or section.title)
         title:SetTextColor(section.key == "tankOnly" and .2 or 0, section.key == "tankOnly" and .65 or 1, 1)
+        -- Preview only: one neutral heading voice (re-applied after every recolour).
+        local Style = BG.BGNext and BG.BGNext.UIStyle
+        if Style and Style.applyInk then Style.applyInk(title, { role = "heading", color = "text" }) end
         y = y - 22
         local values
         if section.boolean then
@@ -335,6 +343,8 @@ updateRuleButtons = function()
                 button:SetSize(24, 24)
                 button.Text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                 button.Text:SetPoint("LEFT", button, "RIGHT", 1, 0)
+                local Style = BG.BGNext and BG.BGNext.UIStyle
+                if Style and Style.applyInk then Style.applyInk(button.Text, { role = "table", color = "textDim" }) end
                 button:SetScript("OnClick", function(self)
                     local selected = activeProfile()
                     if not selected then return end
@@ -435,6 +445,10 @@ local function createUI()
     local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -7)
     title:SetText(L["< 装备过滤 >"])
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(main, { surface = "window", alpha = 0.97, title = title, titleRole = "sectionTitle" })
+    end
 
     local profileRow = CreateFrame("Frame", nil, main)
     profileRow:SetPoint("TOP", 30, -40)
@@ -444,6 +458,7 @@ local function createUI()
     local chooseText = profileRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     chooseText:SetPoint("RIGHT", profileRow, "LEFT", -10, 0)
     chooseText:SetText(L["选择方案："])
+    if Style and Style.applyInk then Style.applyInk(chooseText, { role = "body", color = "textDim" }) end
 
     local add = BG.CreateButton(main)
     add:SetSize(25, 25)
@@ -482,13 +497,18 @@ local function createUI()
     main.EditFrame = edit
     edit.Title = edit:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     edit.Title:SetPoint("TOP", 0, -15)
+    if Style and Style.applyPanel then
+        Style.applyPanel(edit, { surface = "panel", alpha = 0.98, title = edit.Title, titleRole = "sectionTitle" })
+    end
     local nameLabel = edit:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", 25, -45)
     nameLabel:SetText(L["名称："])
+    if Style and Style.applyInk then Style.applyInk(nameLabel, { role = "body", color = "textDim" }) end
     edit.NameEdit = CreateFrame("EditBox", nil, edit, "InputBoxTemplate")
     edit.NameEdit:SetSize(150, 20)
     edit.NameEdit:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", 0, -5)
     edit.NameEdit:SetAutoFocus(false)
+    if Style and Style.applyInput then Style.applyInput(edit.NameEdit) end
     edit:SetScript("OnHide", function() releaseEditFocus(edit.NameEdit) end)
     edit.Icon = edit:CreateTexture(nil, "ARTWORK")
     edit.Icon:SetSize(40, 40)
@@ -506,6 +526,7 @@ local function createUI()
     local iconLabel = edit:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     iconLabel:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", 0, -45)
     iconLabel:SetText(L["图标："])
+    if Style and Style.applyInk then Style.applyInk(iconLabel, { role = "body", color = "textDim" }) end
     for index, iconPath in ipairs(iconChoices) do
         local button = CreateFrame("Button", nil, edit)
         button:SetSize(30, 30)
