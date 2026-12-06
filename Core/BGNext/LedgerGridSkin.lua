@@ -1,0 +1,352 @@
+local _, ns = ...
+BG = BG or {}
+BG.BGNext = BG.BGNext or {}
+
+-- LedgerGridSkin: preview look for the bill grid cells (装备 / 买家 / 金额 edit
+-- boxes), the column headers and the 总览/工资 summary values. Visual only:
+-- every cell keeps its size, points, scripts, text and saved data. The skin
+-- adds five textures per cell the first time that raid is seen in preview,
+-- hides the template's Left/Middle/Right art by alpha, and restores both
+-- exactly in classic. Hover and focus use HookScript; nothing is replaced.
+local M = {}
+
+local L = (type(ns) == "table" and type(ns.L) == "table") and ns.L
+    or setmetatable({}, { __index = function(_, key) return key end })
+
+local function style() return BG.BGNext and BG.BGNext.UIStyle end
+
+local ROOTS = { "Frame", "ReceiveFrame" }
+local CELL_KINDS = { zhuangbei = true, maijia = true, jine = true }
+local HEADER_TEXTS = { "  项目", "装备", "事由", "买家", "罚款人", "金额" }
+
+-- Cell box inside the old template footprint: 4px left padding for the text,
+-- a 2px gutter between neighbouring cells and between stacked rows.
+M.BOX = { left = -4, right = -1, top = -1, bottom = 1 }
+
+-- Preview paint per cell role. Alphas are white (or gold) overlays over the
+-- ledger ground, so the row hover and leader highlight tints stay visible.
+M.PAINT = {
+    cell = { ground = { "white", 0.04 }, hover = { "white", 0.075 }, edge = { "white", 0.14 } },
+    summary = { ground = { "white", 0.05 }, hover = { "white", 0.08 }, edge = { "white", 0.16 } },
+    key = { ground = { "accent", 0.10 }, hover = { "accent", 0.14 }, edge = { "accent", 0.55 } },
+    focus = { "accent", 1 },
+}
+M.TEXT = {
+    header = { size = 13, color = "textMuted" },
+    summaryLabel = "textDim",
+    summaryValue = "text",
+    key = "accent",
+}
+
+local cells = setmetatable({}, { __mode = "k" })   -- cell -> entry
+local headers = setmetatable({}, { __mode = "k" }) -- font string -> entry
+local collected = {}                                 -- "Frame:NAXX" -> list of entries
+local shownHooks = {}                                -- "Frame:NAXX" -> true
+local current = "classic"
+local generation = 0 -- bumped on every theme switch; a cell repaints once per switch
+local regenFrame, pendingRegen
+
+local function call(object, method, ...)
+    if type(object) == "table" and type(object[method]) == "function" then
+        return object[method](object, ...)
+    end
+end
+
+local function rgba(spec)
+    local s = style()
+    if s and s.rgba then return s.rgba(spec[1], spec[2]) end
+    return 1, 1, 1, spec[2]
+end
+
+local function headerSet()
+    local set = {}
+    for _, key in ipairs(HEADER_TEXTS) do
+        set[L[key]] = true
+        set[key] = true
+    end
+    return set
+end
+
+local function templateArt(cell)
+    local left, middle, right = cell.Left, cell.Middle, cell.Right
+    if type(left) == "table" and type(middle) == "table" and type(right) == "table"
+        and type(left.SetAlpha) == "function" then
+        return { left, middle, right }
+    end
+    return nil
+end
+
+local function maxBoss(rootTable, FB)
+    local maxb = type(ns) == "table" and type(ns.Maxb) == "table" and tonumber(ns.Maxb[FB])
+    if maxb then return maxb + 2 end
+    local highest = 0
+    for key in pairs(rootTable) do
+        local n = type(key) == "string" and tonumber(key:match("^boss(%d+)$"))
+        if n and n > highest then highest = n end
+    end
+    return highest
+end
+
+local function cellRole(kind, index, isSummary)
+    if not isSummary then return "cell" end
+    if kind == "jine" and (index == 3 or index == 5) then return "key" end
+    return "summary"
+end
+
+local function textRole(kind, index, isSummary)
+    if not isSummary then return nil end
+    if kind == "zhuangbei" then return "summaryLabel" end
+    if kind == "jine" then return (index == 3 or index == 5) and "key" or "summaryValue" end
+    return nil
+end
+
+local function paintEdge(entry)
+    local parts = entry.parts
+    if not parts then return end
+    local spec = entry.focused and M.PAINT.focus or M.PAINT[entry.role].edge
+    for i = 1, 4 do parts[i]:SetColorTexture(rgba(spec)) end
+end
+
+local function paintGround(entry)
+    local parts = entry.parts
+    if not parts then return end
+    local paint = M.PAINT[entry.role]
+    parts[5]:SetColorTexture(rgba(entry.hovered and paint.hover or paint.ground))
+end
+
+local function buildParts(cell)
+    local box = M.BOX
+    local ground = cell:CreateTexture(nil, "BACKGROUND", nil, -8)
+    ground:SetPoint("TOPLEFT", cell, "TOPLEFT", box.left, box.top)
+    ground:SetPoint("BOTTOMRIGHT", cell, "BOTTOMRIGHT", box.right, box.bottom)
+    local function line(a1, x1, y1, a2, x2, y2)
+        local tex = cell:CreateTexture(nil, "BACKGROUND", nil, -7)
+        tex:SetPoint(a1, cell, a1, x1, y1)
+        tex:SetPoint(a2, cell, a2, x2, y2)
+        return tex
+    end
+    local top = line("TOPLEFT", box.left, box.top, "TOPRIGHT", box.right, box.top)
+    top:SetHeight(1)
+    local bottom = line("BOTTOMLEFT", box.left, box.bottom, "BOTTOMRIGHT", box.right, box.bottom)
+    bottom:SetHeight(1)
+    local left = line("TOPLEFT", box.left, box.top, "BOTTOMLEFT", box.left, box.bottom)
+    left:SetWidth(1)
+    local right = line("TOPRIGHT", box.right, box.top, "BOTTOMRIGHT", box.right, box.bottom)
+    right:SetWidth(1)
+    return { top, bottom, left, right, ground }
+end
+
+local function hook(cell, entry)
+    if entry.hooked or type(cell.HookScript) ~= "function" then return end
+    entry.hooked = true
+    cell:HookScript("OnEditFocusGained", function()
+        entry.focused = true
+        if current == "preview" then pcall(paintEdge, entry) end
+    end)
+    cell:HookScript("OnEditFocusLost", function()
+        entry.focused = nil
+        if current == "preview" then pcall(paintEdge, entry) end
+    end)
+    cell:HookScript("OnEnter", function()
+        entry.hovered = true
+        if current == "preview" then pcall(paintGround, entry) end
+    end)
+    cell:HookScript("OnLeave", function()
+        entry.hovered = nil
+        if current == "preview" then pcall(paintGround, entry) end
+    end)
+end
+
+local function protectedInCombat(frame)
+    return type(InCombatLockdown) == "function" and InCombatLockdown() and call(frame, "IsProtected") == true
+end
+
+local function previewCell(entry)
+    local cell = entry.frame
+    if not entry.parts then
+        entry.broken = true -- a build that throws is never retried
+        entry.parts = buildParts(cell)
+        entry.broken = nil
+    end
+    if not entry.saved then
+        local saved = { art = {} }
+        for i, tex in ipairs(entry.art) do saved.art[i] = tex:GetAlpha() end
+        if entry.textRole then saved.color = { call(cell, "GetTextColor") } end
+        entry.saved = saved
+    end
+    for _, tex in ipairs(entry.art) do tex:SetAlpha(0) end
+    paintEdge(entry)
+    paintGround(entry)
+    for _, tex in ipairs(entry.parts) do tex:Show() end
+    if entry.textRole then call(cell, "SetTextColor", rgba({ M.TEXT[entry.textRole], 1 })) end
+end
+
+local function restoreCell(entry)
+    if entry.parts then
+        for _, tex in ipairs(entry.parts) do tex:Hide() end
+    end
+    local saved = entry.saved
+    if not saved then return end
+    for i, tex in ipairs(entry.art) do
+        if saved.art[i] ~= nil then tex:SetAlpha(saved.art[i]) end
+    end
+    if saved.color and #saved.color >= 3 then call(entry.frame, "SetTextColor", unpack(saved.color)) end
+    entry.saved = nil
+end
+
+local function previewHeader(entry)
+    local fs = entry.frame
+    if not entry.saved then
+        entry.saved = { font = { fs:GetFont() }, color = { call(fs, "GetTextColor") } }
+    end
+    local path = entry.saved.font[1]
+    local s = style()
+    if s and s.fontPath then path = s.fontPath(path) end
+    if path then fs:SetFont(path, M.TEXT.header.size, "") end
+    call(fs, "SetTextColor", rgba({ M.TEXT.header.color, 1 }))
+end
+
+local function restoreHeader(entry)
+    local saved = entry.saved
+    if not saved then return end
+    if saved.font[1] then entry.frame:SetFont(unpack(saved.font)) end
+    if #saved.color >= 3 then call(entry.frame, "SetTextColor", unpack(saved.color)) end
+    entry.saved = nil
+end
+
+local function syncEntry(entry)
+    if entry.broken or entry.generation == generation then return end
+    if protectedInCombat(entry.frame) then
+        pendingRegen = true
+        return
+    end
+    if current == "preview" then
+        if entry.header then previewHeader(entry) else previewCell(entry) end
+    elseif entry.header then
+        restoreHeader(entry)
+    else
+        restoreCell(entry)
+    end
+    entry.generation = generation
+end
+
+-- collect(rootName, FB): one walk per raid table per session. Returns the
+-- cached entry list on later calls.
+function M.collect(rootName, FB)
+    local id = rootName .. ":" .. tostring(FB)
+    if collected[id] then return collected[id] end
+    local root = type(BG[rootName]) == "table" and BG[rootName][FB]
+    if type(root) ~= "table" then return nil end
+    local list = {}
+    local summary = maxBoss(root, FB)
+    for bossKey, boss in pairs(root) do
+        local bossNum = type(bossKey) == "string" and tonumber(bossKey:match("^boss(%d+)$"))
+        if bossNum and type(boss) == "table" then
+            local isSummary = rootName == "Frame" and bossNum == summary
+            for key, cell in pairs(boss) do
+                local kind, index = nil, nil
+                if type(key) == "string" then
+                    kind, index = key:match("^(%a+)(%d+)$")
+                end
+                index = tonumber(index)
+                if kind and CELL_KINDS[kind] and type(cell) == "table" and type(cell.CreateTexture) == "function" then
+                    local art = templateArt(cell)
+                    if art and not cells[cell] then
+                        local entry = {
+                            frame = cell, art = art, kind = kind,
+                            role = cellRole(kind, index, isSummary),
+                            textRole = textRole(kind, index, isSummary),
+                        }
+                        cells[cell] = entry
+                        hook(cell, entry)
+                        list[#list + 1] = entry
+                    end
+                end
+            end
+        end
+    end
+    local parent = BG[rootName .. tostring(FB)]
+    if type(parent) == "table" and type(parent.GetRegions) == "function" then
+        local wanted = headerSet()
+        for _, region in ipairs({ parent:GetRegions() }) do
+            if call(region, "GetObjectType") == "FontString" and wanted[call(region, "GetText") or false]
+                and not headers[region] then
+                local entry = { frame = region, header = true }
+                headers[region] = entry
+                list[#list + 1] = entry
+            end
+        end
+    end
+    collected[id] = list
+    return list
+end
+
+local function syncList(list)
+    for _, entry in ipairs(list) do pcall(syncEntry, entry) end
+end
+
+local function ensureRegen()
+    if regenFrame or type(CreateFrame) ~= "function" then return end
+    regenFrame = CreateFrame("Frame")
+    regenFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    regenFrame:HookScript("OnEvent", function()
+        if pendingRegen then
+            pendingRegen = nil
+            M.apply(current)
+        end
+    end)
+end
+
+-- skin(FB): collect (once) and paint the given raid in the current theme.
+function M.skin(FB)
+    if FB == nil then return 0 end
+    local count = 0
+    for _, rootName in ipairs(ROOTS) do
+        local list = (current == "preview") and M.collect(rootName, FB) or collected[rootName .. ":" .. tostring(FB)]
+        if list then
+            syncList(list)
+            count = count + #list
+        end
+    end
+    if pendingRegen then ensureRegen() end
+    return count
+end
+
+local function hookShown()
+    if type(BG.FBtable) ~= "table" then return end
+    for _, FB in ipairs(BG.FBtable) do
+        for _, rootName in ipairs(ROOTS) do
+            local id = rootName .. ":" .. tostring(FB)
+            local frame = BG[rootName .. tostring(FB)]
+            if not shownHooks[id] and type(frame) == "table" and type(frame.HookScript) == "function" then
+                shownHooks[id] = true
+                frame:HookScript("OnShow", function()
+                    if current == "preview" then pcall(M.skin, FB) end
+                end)
+            end
+        end
+    end
+end
+
+-- apply(themeId): live switch. Preview paints the visible raid now and every
+-- other raid when it is first shown; classic restores every painted raid.
+function M.apply(themeId)
+    current = themeId == "preview" and "preview" or "classic"
+    generation = generation + 1
+    pcall(hookShown)
+    for _, list in pairs(collected) do syncList(list) end
+    if current == "preview" then
+        local FB = BG.FB1 or (type(BiaoGe) == "table" and BiaoGe.FB)
+        if FB then M.skin(FB) end
+    end
+    if pendingRegen then ensureRegen() end
+    return true
+end
+
+function M.getTheme() return current end
+
+-- Test helper: cached entry for a cell or header.
+function M.entryOf(region) return cells[region] or headers[region] end
+
+BG.BGNext.LedgerGridSkin = M
+return M

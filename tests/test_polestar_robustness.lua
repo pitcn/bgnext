@@ -343,7 +343,8 @@ return function(test)
 
     -- 7. Nothing in the style layer runs per frame or on a timer.
     for _, path in ipairs({ "Core/BGNext/UIStyle.lua", "Core/BGNext/UITheme.lua", "Core/BGNext/OptionsSkin.lua",
-        "Core/BGNext/UIThemeSettings.lua", "Core/BGNext/LegacyLedgerSkin.lua" }) do
+        "Core/BGNext/UIThemeSettings.lua", "Core/BGNext/LegacyLedgerSkin.lua",
+        "Core/BGNext/LedgerGridSkin.lua" }) do
         local text = source(path)
         for _, needle in ipairs({ "OnUpdate", "NewTicker", "C_Timer" }) do
             test.eq(text:find(needle, 1, true) == nil, true, path .. " has no " .. needle)
