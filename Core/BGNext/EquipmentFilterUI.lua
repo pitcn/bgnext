@@ -148,6 +148,7 @@ local function createProfileButton(parent, index, onClick)
     selected:SetPoint("CENTER")
     selected:SetTexture("Interface/ChatFrame/UI-ChatIcon-BlinkHilight")
     button.selected = selected
+    if Style and Style.applyRing then Style.applyRing(selected) end
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints()
     button.icon = icon
@@ -192,6 +193,7 @@ local function updateProfileRows()
             selected:SetPoint("CENTER")
             selected:SetTexture("Interface/ChatFrame/UI-ChatIcon-BlinkHilight")
             disableButton.selected = selected
+            if Style and Style.applyRing then Style.applyRing(selected) end
             local background = disableButton:CreateTexture(nil, "ARTWORK")
             background:SetAllPoints()
             background:SetColorTexture(.08, .08, .08, .9)
@@ -203,7 +205,7 @@ local function updateProfileRows()
             disableText:SetPoint("CENTER", 0, 1)
             disableText:SetText("×")
             disableText:SetTextColor(1, .12, .12)
-            if Style and Style.applyInk then Style.applyInk(disableText, { role = "sectionTitle", color = "danger" }) end
+            if Style and Style.applyInk then Style.applyInk(disableText, { role = "sectionTitle", color = "textDim", plain = true }) end
             disableButton:SetHighlightTexture("Interface/Buttons/ButtonHilight-Square", "ADD")
             disableButton:SetScript("OnClick", function()
                 local current = state()
@@ -232,6 +234,13 @@ local function updateProfileRows()
             local icon = followButton:CreateTexture(nil, "ARTWORK")
             icon:SetAllPoints()
             followButton.icon = icon
+            -- The red ? placeholder (no spec resolved) is muted; real spec icons keep their colours.
+            if Style and Style.applyMutedArt then
+                Style.applyMutedArt(icon, { onSetTexture = true, when = function(tex)
+                    local file = type(tex.GetTexture) == "function" and tex:GetTexture()
+                    return type(file) == "string" and file:lower():find("questionmark", 1, true) ~= nil
+                end })
+            end
             followButton:SetScript("OnClick", function()
                 local target = resolveFollowTarget()
                 if target then
@@ -600,6 +609,11 @@ local function createUI()
     settings:SetSize(25, 25)
     settings:SetNormalTexture("Interface/Buttons/UI-OptionsButton")
     settings:SetHighlightTexture("Interface/Buttons/UI-OptionsButton")
+    -- Preview: a flat square ground and a muted gear instead of the native yellow one.
+    if Style and Style.applySquareControl then Style.applySquareControl(settings, { cover = {} }) end
+    if Style and Style.applyMutedArt and type(settings.GetNormalTexture) == "function" then
+        Style.applyMutedArt(settings:GetNormalTexture())
+    end
     settings:SetScript("OnClick", function() main:SetShown(not main:IsShown()); play() end)
     settings:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")

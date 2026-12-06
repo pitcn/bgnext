@@ -8,6 +8,7 @@ local registeredButtons = setmetatable({}, { __mode = "k" })
 local registeredTexts = setmetatable({}, { __mode = "k" })
 local registeredUtilityButtons = setmetatable({}, { __mode = "k" })
 local repaintSegment
+local releaseFlatClose
 local captureButtonClassic
 
 -- Preview button palettes follow the UITheme surface ladder; gold is the only
@@ -1449,6 +1450,7 @@ end
 
 -- applyCloseButton(button): text glyph close control with a hover wash.
 function M.applyCloseButton(button, opts)
+    if type(button) == "table" then pcall(releaseFlatClose, button) end
     local result = register("close", button, opts)
     local entry = entryOf("close", button)
     -- Hover brightens the glyph. HookScript only, on the addon's own close
@@ -1664,7 +1666,9 @@ function M.applyInput(edit, opts)
         -- Collected once, before any preview texture exists on the box.
         cover = {}
         for _, region in ipairs({call(edit, "GetRegions")}) do
-            if call(region, "GetObjectType") == "Texture" then cover[#cover + 1] = region end
+            -- opts.keep: art the owner wants to stay visible (the search magnifier).
+            local kept = type(opts) == "table" and opts.keep or nil
+            if call(region, "GetObjectType") == "Texture" and not (kept and kept[region]) then cover[#cover + 1] = region end
         end
     end
     local result = register("input", edit, {cover = cover, lite = type(opts) == "table" and opts.lite or nil})
@@ -1686,7 +1690,7 @@ end
 kinds.ink = {
     build = function() return {} end,
     capture = function(frame) return {font = captureFont(frame)} end,
-    preview = function(frame, entry) styleFont(frame, entry.opts.role or "body", entry.opts.color or "text") end,
+    preview = function(frame, entry) styleFont(frame, entry.opts.role or "body", entry.opts.color or "text", entry.opts.plain) end,
     restore = function(frame, _, saved) restoreFont(frame, saved.font) end,
 }
 function M.applyInk(region, opts)
@@ -1747,6 +1751,265 @@ function M.keepRowHover(row, children)
     return true
 end
 
+-- ---------------------------------------------------------------------------
+-- Sidebar pass (Polestar 20261206): small shared controls for windows the
+-- addon does not draw itself. Every applier is preview-only and reversible,
+-- hooks scripts with HookScript / hooksecurefunc only, and creates a fixed
+-- handful of textures per control.
+-- ---------------------------------------------------------------------------
+
+-- Hover repaint: a no-op unless preview is active. One hook pair per control.
+local function hookHover(frame, entry)
+    if entry.hoverHooked or type(frame.HookScript) ~= "function" then return end
+    entry.hoverHooked = true
+    for _, event in ipairs({"OnEnter", "OnLeave"}) do
+        call(frame, "HookScript", event, function()
+            entry.hovered = event == "OnEnter"
+            if M.isPreviewActive() then pcall(sync, frame, entry) end
+        end)
+    end
+end
+
+-- flatClose: native close art hidden, a thin × glyph, a hover wash. Geometry
+-- and anchors stay with the owner (unlike the title-band close, which moves
+-- itself into the corner), so windows that anchor it top-left keep working.
+kinds.flatClose = {
+    build = function(frame)
+        local parts = { glyph = frame:CreateFontString(nil, "OVERLAY"), hover = newTexture(frame, "HIGHLIGHT") }
+        parts.glyph:SetPoint("CENTER", frame, "CENTER", 0, 0)
+        parts.hover:SetPoint("CENTER", frame, "CENTER", 0, 0)
+        parts.hover:SetSize(20, 20)
+        return parts
+    end,
+    capture = function(frame) return { art = captureAlphas(buttonArt(frame)) } end,
+    preview = function(frame, entry)
+        local parts = entry.parts
+        setAlphas(buttonArt(frame), 0)
+        parts.glyph:SetFont(M.fontPath(), M.fontSize("sectionTitle"), "")
+        parts.glyph:SetText("×")
+        parts.glyph:SetTextColor(M.rgba(entry.hovered and "text" or "textDim"))
+        paint(parts.hover, "white", previewTokens().overlays.hover)
+        parts.glyph:Show(); parts.hover:Show()
+    end,
+    restore = function(frame, entry, saved)
+        entry.parts.glyph:Hide(); entry.parts.hover:Hide()
+        restoreAlphas(buttonArt(frame), saved.art)
+    end,
+}
+
+function M.applyFlatClose(button)
+    if type(button) ~= "table" or type(button.CreateTexture) ~= "function" then return false end
+    -- The title-band close owns the frame already; never paint two glyphs.
+    if entryOf("close", button) then return false end
+    local result = register("flatClose", button)
+    local entry = entryOf("flatClose", button)
+    if entry then hookHover(button, entry) end
+    return result
+end
+
+-- A shared title-band close takes over a frame the sidebar skin styled first.
+releaseFlatClose = function(button)
+    local entry = entryOf("flatClose", button)
+    if not entry then return end
+    if entry.parts then entry.parts.glyph:Hide(); entry.parts.hover:Hide() end
+    if entry.saved then restoreAlphas(buttonArt(button), entry.saved.art); entry.saved = nil end
+    entry.broken = true -- never painted again
+end
+
+-- flatRadio: native radio art hidden; a 13px square, 1px edge, 5px gold dot
+-- when selected. opts.text overrides button.Text; opts.classicColor(on)
+-- returns the owner's own label colour so classic is restored from the live
+-- selection rather than from a stale snapshot.
+kinds.flatRadio = {
+    build = function(frame)
+        local parts = {
+            edge = newTexture(frame, "BACKGROUND", 1), ground = newTexture(frame, "BACKGROUND", 2),
+            dot = newTexture(frame, "OVERLAY", 7),
+        }
+        parts.edge:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.edge:SetSize(13, 13)
+        parts.ground:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.ground:SetSize(11, 11)
+        parts.dot:SetPoint("CENTER", frame, "CENTER", 0, 0); parts.dot:SetSize(5, 5)
+        return parts
+    end,
+    capture = function(frame, entry)
+        return { art = captureAlphas(buttonArt(frame)), checked = call(call(frame, "GetCheckedTexture"), "GetAlpha"),
+            font = captureFont(entry.opts.text or frame.Text) }
+    end,
+    preview = function(frame, entry)
+        local parts = entry.parts
+        local on = call(frame, "GetChecked") and true or false
+        setAlphas(buttonArt(frame), 0)
+        call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
+        local lit = entry.hovered and call(frame, "IsEnabled") ~= false
+        paint(parts.edge, on and "accent" or (lit and "textDim" or "controlEdge"), 1)
+        paint(parts.ground, "control", 1)
+        paint(parts.dot, "accent", 1)
+        parts.edge:Show(); parts.ground:Show(); parts.dot:SetShown(on)
+        local text = entry.opts.text or frame.Text
+        if text then styleFont(text, "control", on and "text" or "textDim", true) end
+    end,
+    restore = function(frame, entry, saved)
+        showAll(entry.parts, false)
+        restoreAlphas(buttonArt(frame), saved.art)
+        call(call(frame, "GetCheckedTexture"), "SetAlpha", saved.checked)
+        local text = entry.opts.text or frame.Text
+        if text and saved.font and saved.font.font[1] then
+            text:SetFont(unpack(saved.font.font))
+            local on = call(frame, "GetChecked") and true or false
+            local classic = type(entry.opts.classicColor) == "function" and {entry.opts.classicColor(on)} or saved.font.color
+            if #classic >= 3 then call(text, "SetTextColor", unpack(classic)) end
+        end
+    end,
+}
+
+function M.applyFlatRadio(button, opts)
+    if type(button) ~= "table" or type(button.CreateTexture) ~= "function" then return false end
+    local result = register("flatRadio", button, opts or {})
+    local entry = entryOf("flatRadio", button)
+    if entry then
+        hookHover(button, entry)
+        if not entry.stateHooked then
+            entry.stateHooked = true
+            local function resync() if M.isPreviewActive() then pcall(sync, button, entry) end end
+            call(button, "HookScript", "OnClick", resync)
+            if type(hooksecurefunc) == "function" and type(button.SetChecked) == "function" then
+                hooksecurefunc(button, "SetChecked", resync)
+            end
+            -- The owner recolours the labels after SetChecked; repaint after it.
+            local text = entry.opts.text or button.Text
+            if type(hooksecurefunc) == "function" and type(text) == "table" and type(text.SetTextColor) == "function" then
+                hooksecurefunc(text, "SetTextColor", function()
+                    if entry.painting or not M.isPreviewActive() then return end
+                    entry.painting = true
+                    pcall(sync, button, entry)
+                    entry.painting = nil
+                end)
+            end
+        end
+    end
+    return result
+end
+
+-- flatDropdown: the flat .bg box BG.SkinDropDown builds, recoloured with the
+-- control surface and a quiet edge (gold on hover); text capped at its own
+-- size; arrow muted. The owner's hover hook runs first, ours repaints after.
+local function dropDownArrow(frame)
+    for _, region in ipairs({call(frame, "GetRegions")}) do
+        if call(region, "GetObjectType") == "Texture" then
+            local file = call(region, "GetTexture")
+            if type(file) == "string" and file:lower():find("arrow", 1, true) then return region end
+        end
+    end
+end
+
+kinds.flatDropdown = {
+    build = function(frame) return { arrow = dropDownArrow(frame) } end,
+    capture = function(frame, entry)
+        local arrow = entry.parts.arrow
+        return { font = captureFont(frame.Text), vertex = arrow and {call(arrow, "GetVertexColor")},
+            desat = arrow and call(arrow, "GetDesaturated") }
+    end,
+    preview = function(frame, entry)
+        local bg, arrow = frame.bg, entry.parts.arrow
+        local disabled = frame.isDisabled
+        local hovered = entry.hovered and not disabled
+        if bg then
+            call(bg, "SetBackdropColor", M.rgba(hovered and "sky" or "control", 0.9))
+            if hovered then call(bg, "SetBackdropBorderColor", M.rgba("accent", 1))
+            else call(bg, "SetBackdropBorderColor", M.rgba("white", M.overlay("edge"))) end
+        end
+        local text = frame.Text
+        if text and entry.saved.font and entry.saved.font.font[1] then
+            local font = entry.saved.font.font
+            call(text, "SetFont", M.fontPath(font[1]), math.min(tonumber(font[2]) or M.fontSize("control"), M.fontSize("control")), "")
+            call(text, "SetTextColor", M.rgba(disabled and "textMuted" or "text"))
+        end
+        if arrow then
+            call(arrow, "SetDesaturated", true)
+            call(arrow, "SetVertexColor", M.rgba(hovered and "accent" or "textMuted"))
+        end
+    end,
+    restore = function(frame, entry, saved)
+        local bg, arrow = frame.bg, entry.parts.arrow
+        -- BG.SkinDropDown's own rest colours.
+        if bg then
+            call(bg, "SetBackdropColor", 0, 0, 0, 0.5)
+            call(bg, "SetBackdropBorderColor", 0.3, 0.3, 0.3, 1)
+        end
+        restoreFont(frame.Text, saved.font)
+        if arrow then
+            call(arrow, "SetDesaturated", saved.desat and true or false)
+            if saved.vertex and #saved.vertex >= 3 then call(arrow, "SetVertexColor", unpack(saved.vertex)) end
+        end
+    end,
+}
+
+function M.applyFlatDropdown(dropDown)
+    if type(dropDown) ~= "table" or type(dropDown.bg) ~= "table" or not dropDown.Text then return false end
+    local result = register("flatDropdown", dropDown)
+    local entry = entryOf("flatDropdown", dropDown)
+    if entry then hookHover(dropDown, entry) end
+    return result
+end
+
+-- ring: the selection halo of an icon button (a blurry native glow) becomes a
+-- flat gold frame, 2px wider than the 25px icon on each side. Visibility stays
+-- with the owner (SetShown on the same texture).
+kinds.ring = {
+    build = function() return {} end,
+    capture = function(frame) return captureTexture(frame) end,
+    preview = function(frame, entry)
+        local size = entry.opts.size or 29
+        call(frame, "SetColorTexture", M.rgba("accent", 1))
+        call(frame, "SetSize", size, size)
+    end,
+    restore = function(frame, _, saved) restoreTexture(frame, saved) end,
+}
+
+function M.applyRing(texture, opts)
+    if type(texture) ~= "table" or type(texture.SetColorTexture) ~= "function" then return false end
+    return register("ring", texture, opts or {})
+end
+
+-- mutedArt: a native icon texture desaturated and tinted textMuted (the gear,
+-- the red ? placeholder). opts.when(texture) limits it to some contents (a
+-- real spec icon keeps its colours); opts.onSetTexture re-evaluates when the
+-- owner changes the texture.
+kinds.mutedArt = {
+    build = function() return {} end,
+    capture = function(frame)
+        return { vertex = {call(frame, "GetVertexColor")}, desat = call(frame, "GetDesaturated") }
+    end,
+    preview = function(frame, entry)
+        local when = entry.opts.when
+        local applies = type(when) ~= "function" or when(frame)
+        if applies then
+            call(frame, "SetDesaturated", true)
+            call(frame, "SetVertexColor", M.rgba("textMuted", 1))
+        else
+            call(frame, "SetDesaturated", entry.saved.desat and true or false)
+            if #entry.saved.vertex >= 3 then call(frame, "SetVertexColor", unpack(entry.saved.vertex)) end
+        end
+    end,
+    restore = function(frame, _, saved)
+        call(frame, "SetDesaturated", saved.desat and true or false)
+        if #saved.vertex >= 3 then call(frame, "SetVertexColor", unpack(saved.vertex)) end
+    end,
+}
+
+function M.applyMutedArt(texture, opts)
+    if type(texture) ~= "table" or type(texture.SetVertexColor) ~= "function" then return false end
+    local result = register("mutedArt", texture, opts or {})
+    local entry = entryOf("mutedArt", texture)
+    if entry and entry.opts.onSetTexture and not entry.setHooked and type(hooksecurefunc) == "function"
+        and type(texture.SetTexture) == "function" then
+        entry.setHooked = true
+        hooksecurefunc(texture, "SetTexture", function()
+            if M.isPreviewActive() then pcall(sync, texture, entry) end
+        end)
+    end
+    return result
+end
 -- onRefresh(fn): fn(themeId) runs after every refreshAll, once the appliers
 -- have synced. Used by windows that must redraw their own contents.
 local refreshListeners = {}

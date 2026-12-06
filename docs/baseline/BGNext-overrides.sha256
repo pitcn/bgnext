@@ -1,6 +1,6 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-196f0bb3388b44fce9b07b9f33b03eaa95d992a045ab937a96806a41d0fddfe6  BGLite.toc
+fe5311e78e58936ff8abdfb072cc2246b2d4dda869b88330e3b6a6d2f3ca3e2f  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 9f0183af2bfb3cf8c3ffd1ea186911127624201898847fc2db2b8b913f2978e1  Core/BiaoGe.lua
 379c92221a08e5e23b306a09338ba2c5b563d06c5728b588f22052a13d1fdf73  Core/DB/DB.lua
