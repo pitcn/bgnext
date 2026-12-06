@@ -286,11 +286,11 @@ return function(test)
         end
         test.eq(text:find("SetColorTexture%(M%.rgba") == nil, true, label .. " paints only through UIStyle")
     end
-    wires("price page", "Core/BGNext/AuctionPriceUI.lua", { "applyInput(row.edit)", "applyInput(basePriceEdit)",
+    wires("price page", "Core/BGNext/AuctionPriceUI.lua", { "applyInput(row.edit, { lite = true })", "applyInput(basePriceEdit)",
         "applyInput(searchBox)", "applyTint(main.columnDivider", "applyTint(sliderThumb", "applyRow(row)",
         "setRowHover(self, true)", "applyPanel(main.itemScroll", "applyPanel(main.bossScroll",
         "applyInk(main.description" })
-    wires("queue", "Core/BGNext/AuctionQueueRuntime.lua", { "applyInput(frame.input)", "applyRow(row)", "applyPanel(row",
+    wires("queue", "Core/BGNext/AuctionQueueRuntime.lua", { "applyInput(frame.input)", "applyRow(row)", "applyPanel(row, { surface = \"panel\", alpha = 1, lite = true })",
         "keepRowHover(row" })
     wires("settlement", "Core/BGNext/CurrentSettlementUI.lua", { "applyRule(header)", "applyTint(row.stripe",
         "applyLabel(scopeText", "applyLabel(hint",

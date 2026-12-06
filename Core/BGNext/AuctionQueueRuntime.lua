@@ -709,7 +709,7 @@ local function createRow(parent)
     -- primary item name over secondary quantity and price.
     local Style = BG.BGNext and BG.BGNext.UIStyle
     if Style and Style.applyPanel and Style.applyRow then
-        Style.applyPanel(row, { surface = "panel", alpha = 1 })
+        Style.applyPanel(row, { surface = "panel", alpha = 1, lite = true })
         Style.applyRow(row)
         Style.applyInk(row.name, { role = "body", color = "text" })
         Style.applyInk(row.count, { role = "table", color = "textDim" })

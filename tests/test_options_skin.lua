@@ -107,7 +107,7 @@ return function(test)
         test.eq(checks[i].points[1][5] - checks[i]:GetHeight()/2, -50*i-15, "toggle centre preserved")
     end
     checks[1]:SetChecked(true); checks[1].scripts.OnClick()
-    test.eq(checks[1].textures[19].color[1], 245/255, "checked capsule track is gold")
+    test.eq(checks[1].textures[6].color[1], 245/255, "checked capsule track is gold")
     checks[1].enabled = false; checks[1].scripts.OnDisable()
     test.eq(checks[1]:GetAlpha(), 0.45, "disabled toggle fades to 45 percent")
     checks[1].enabled = true; checks[1].scripts.OnEnable()
@@ -123,21 +123,15 @@ return function(test)
     end
     local off, on = checks[2], checks[1]
     test.eq(sameColor(off.textures[1], "controlEdge", 1), true, "off toggle outline uses the control edge token")
-    test.eq(sameColor(off.textures[21], "textDim", 1), true, "off knob is secondary text")
-    test.eq(sameColor(on.textures[21], "onAccent", 1), true, "on knob is dark on the gold track")
-    -- Object budget: capsules are drawn as merged bands (11 + 9 + 9), not one strip per row.
-    test.eq(#off.textures, 29, "each toggle owns 29 textures instead of 48")
-    local function heightOf(first, last)
-        local sum = 0
-        for i = first, last do sum = sum + off.textures[i]:GetHeight() end
-        return sum
-    end
-    test.eq(heightOf(1, 11), 18, "edge bands cover the full 18px")
-    test.eq(heightOf(12, 20), 16, "track bands cover the full 16px")
-    test.eq(heightOf(21, 29), 14, "knob bands cover the full 14px")
-    test.eq(off.textures[6]:GetWidth(), 36, "the middle edge band is the full 36px wide")
-    test.eq(off.textures[21]:GetWidth() < off.textures[25]:GetWidth(), true, "knob ends are narrower than its middle")
-    off.scripts.OnEnter()
+    test.eq(sameColor(off.textures[11], "textDim", 1), true, "off knob is secondary text")
+    test.eq(sameColor(on.textures[11], "onAccent", 1), true, "on knob is dark on the gold track")
+    -- Object budget: each capsule is a centre block plus two stepped ends (5 + 5 + 5).
+    test.eq(#off.textures, 15, "each toggle owns 15 textures instead of 48")
+    test.eq(off.textures[1]:GetHeight(), 18, "the edge centre block covers the full 18px")
+    test.eq(off.textures[6]:GetHeight(), 16, "the track centre block covers the full 16px")
+    test.eq(off.textures[11]:GetHeight(), 14, "the knob centre block covers the full 14px")
+    test.eq(off.textures[1]:GetWidth() + 2 * 9 == 36, true, "edge centre plus rounded ends spans 36px")
+    test.eq(off.textures[2]:GetHeight() < off.textures[1]:GetHeight(), true, "the stepped ends are shorter than the centre")    off.scripts.OnEnter()
     test.eq(sameColor(off.textures[1], "text", 1), true, "hovered toggle outline brightens")
     off.scripts.OnLeave()
     test.eq(sameColor(off.textures[1], "controlEdge", 1), true, "toggle outline returns after hover")

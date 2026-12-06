@@ -33,6 +33,7 @@ local suites = {
     "tests/test_polestar_equipment_filter_skin.lua",
     "tests/test_polestar_wishlist_skin.lua",
     "tests/test_polestar_leader_tools_skin.lua",
+    "tests/test_polestar_robustness.lua",
     "tests/test_legacy_ledger_skin.lua",
     "tests/test_ledger_scrollbars.lua",
     "tests/test_ui_theme_settings.lua",
