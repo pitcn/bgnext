@@ -143,6 +143,7 @@ local suites = {
     "tests/test_bill_reset_prompt.lua",
     "tests/test_bill_reset_prompt_wiring.lua",
     "tests/test_auction_options_nil_text.lua",
+    "tests/test_auction_happy_say_default.lua",
     "tests/test_auction_end_result.lua",
     "tests/test_auction_end_display_time_layout.lua",
     "tests/test_auto_create_bill_policy.lua",
