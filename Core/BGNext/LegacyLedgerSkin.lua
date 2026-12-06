@@ -1,8 +1,9 @@
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
-local UITheme = BG.BGNext.UITheme
-local UIStyle = BG.BGNext.UIStyle
+-- UITheme and UIStyle are resolved when used, so file load order cannot disable the skin.
+local function theme() return BG.BGNext and BG.BGNext.UITheme end
+local function style() return BG.BGNext and BG.BGNext.UIStyle end
 
 local M = {}
 
@@ -165,8 +166,10 @@ local function restoreTexture(tex, state)
         if type(tex.SetTexture) == "function" then tex:SetTexture("Interface\\Buttons\\WHITE8x8") end
         local g = state.gradient
         -- One helper knows every client's gradient signature (and the solid fallback).
-        UIStyle.setGradient(tex, { r = g[1], g = g[2], b = g[3], a = g[4] },
-            { r = g[5], g = g[6], b = g[7], a = g[8] })
+        if style() then
+            style().setGradient(tex, { r = g[1], g = g[2], b = g[3], a = g[4] },
+                { r = g[5], g = g[6], b = g[7], a = g[8] })
+        end
     elseif state.color and type(tex.SetColorTexture) == "function" then
         local c = state.color
         pcall(tex.SetColorTexture, tex, c[1], c[2], c[3], c[4])
@@ -235,15 +238,15 @@ local function styleTabs(tabs, alpha, snapTabs)
             local hasRestorableBackground = snapBg and (snapBg.color or snapBg.texture or snapBg.gradient)
             local hasRestorableBorder = type(tab.SetBackdropBorderColor) ~= "function"
                 or (snapTab and snapTab.border)
-            if UIStyle and snapTab and snapTab.text and hasRestorableBackground and hasRestorableBorder then
-                UIStyle.applyNavigationTab(tab, enabled and "normal" or "selected", alpha)
+            if style() and snapTab and snapTab.text and hasRestorableBackground and hasRestorableBorder then
+                style().applyNavigationTab(tab, enabled and "normal" or "selected", alpha)
             end
         end
     end
 end
 
 local function applyPreview(registry, alpha)
-    local tokens = UITheme.tokens.preview
+    local tokens = theme().tokens.preview
     local colors = tokens.colors
 
     local main = registry.main
@@ -286,10 +289,10 @@ local function applyPreview(registry, alpha)
         local region, saved = registry[key], snapshot[key]
         if region and saved and saved.font[1] then
             region:SetFont(saved.font[1], key == "titleText" and tokens.type.sectionTitle or 12, "")
-            region:SetTextColor(UIStyle.rgba(key == "titleText" and "text" or "textDim"))
+            region:SetTextColor(style().rgba(key == "titleText" and "text" or "textDim"))
         end
     end
-    if registry.line and snapshot.line then registry.line:SetColorTexture(1, 1, 1, UIStyle.overlay("hairline")) end
+    if registry.line and snapshot.line then registry.line:SetColorTexture(1, 1, 1, style().overlay("hairline")) end
 
     styleTabs(registry.moduleTabs, alpha, snapshot and snapshot.moduleTabs)
     styleTabs(registry.raidTabs, alpha, snapshot and snapshot.raidTabs)
@@ -300,13 +303,13 @@ function M.refreshNavigation(registry, legacyAlpha)
         return false, "ledger-not-ready"
     end
     local frames = buildGeometryFrames(registry)
-    local geometryBefore = UITheme.captureGeometry(frames)
-    local alpha = UITheme.clampAlpha(legacyAlpha)
+    local geometryBefore = theme().captureGeometry(frames)
+    local alpha = theme().clampAlpha(legacyAlpha)
     local ok = pcall(function()
         styleTabs(registry.moduleTabs, alpha, snapshot.moduleTabs)
         styleTabs(registry.raidTabs, alpha, snapshot.raidTabs)
     end)
-    if not ok or not UITheme.geometryMatches(geometryBefore, frames) then
+    if not ok or not theme().geometryMatches(geometryBefore, frames) then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
         return false, ok and "geometry-mismatch" or "apply-error"
@@ -345,16 +348,17 @@ function M.refreshRaidSelection(registry, legacyAlpha)
     end
 
     local frames = buildGeometryFrames(registry)
-    local geometryBefore = UITheme.captureGeometry(frames)
+    local geometryBefore = theme().captureGeometry(frames)
     local ok = pcall(refreshClassicRaidTabs, registry.raidTabs)
-    if not ok or not UITheme.geometryMatches(geometryBefore, frames) then
+    if not ok or not theme().geometryMatches(geometryBefore, frames) then
         return false, ok and "geometry-mismatch" or "apply-error"
     end
     return true
 end
 
 function M.apply(themeId, registry, legacyAlpha)
-    themeId = UITheme.normalize(themeId)
+    if not theme() then return false, "theme-missing" end
+    themeId = theme().normalize(themeId)
     if type(registry) ~= "table" or registry.main == nil
         or registry.background == nil or registry.title == nil then
         runtimeTheme = "classic"
@@ -370,9 +374,9 @@ function M.apply(themeId, registry, legacyAlpha)
         return true
     end
 
-    local alpha = UITheme.clampAlpha(legacyAlpha)
+    local alpha = theme().clampAlpha(legacyAlpha)
     local frames = buildGeometryFrames(registry)
-    local geometryBefore = UITheme.captureGeometry(frames)
+    local geometryBefore = theme().captureGeometry(frames)
 
     local ok = pcall(applyPreview, registry, alpha)
     if not ok then
@@ -381,7 +385,7 @@ function M.apply(themeId, registry, legacyAlpha)
         return false, "apply-error"
     end
 
-    if not UITheme.geometryMatches(geometryBefore, frames) then
+    if not theme().geometryMatches(geometryBefore, frames) then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
         return false, "geometry-mismatch"
@@ -400,8 +404,8 @@ function M.buildRuntimeRegistry()
     if not (main and background and title) then
         return nil, "ledger-not-ready"
     end
-    if UIStyle and UIStyle.applyCloseButton and main.CloseButton then
-        UIStyle.applyCloseButton(main.CloseButton, {size=18, inset=2})
+    if style() and style().applyCloseButton and main.CloseButton then
+        style().applyCloseButton(main.CloseButton, {size=18, inset=2})
     end
     if not ledgerScrollsSkinned then -- one scan per session once lists exist
         local ok, count = pcall(M.skinLedgerScrollBars)
@@ -433,7 +437,7 @@ function M.buildRuntimeRegistry()
     local legacyAlpha = nil
     local backgroundSetting = nil
     if type(BiaoGe) == "table" and type(BiaoGe.options) == "table" then
-        legacyAlpha = UITheme.clampAlpha(BiaoGe.options.alpha)
+        legacyAlpha = theme().clampAlpha(BiaoGe.options.alpha)
         backgroundSetting = BiaoGe.options.bg
     end
 
@@ -490,7 +494,7 @@ function M.buildRuntimeRegistry()
         title = title,
         titleText = BG.Title,
         version = BG.VerText,
-        line = UIStyle and UIStyle.findTitleLine(main),
+        line = style() and style().findTitleLine(main),
         moduleTabs = moduleTabs,
         raidTabs = raidTabs,
         classic = classic,
@@ -502,7 +506,7 @@ function M.applySavedPreference()
     local legacyAlpha = nil
     if type(BiaoGe) == "table" then
         if type(BiaoGe.BGNext) == "table" and type(BiaoGe.BGNext.settings) == "table" then
-            themeId = UITheme.normalize(BiaoGe.BGNext.settings.uiTheme)
+            themeId = theme().normalize(BiaoGe.BGNext.settings.uiTheme)
         end
         if type(BiaoGe.options) == "table" then
             legacyAlpha = BiaoGe.options.alpha
@@ -529,14 +533,14 @@ end
 -- BG.CreateFBScrollFrame, all built at load by BiaoGe.lua) get the thin
 -- preview bar when the runtime registry is built; classic is untouched.
 function M.skinLedgerScrollBars()
-    if not (UIStyle and UIStyle.applyScrollBar and UIStyle.findScrollBarFill) or type(BG) ~= "table" then return 0 end
+    if not (style() and style().applyScrollBar and style().findScrollBarFill) or type(BG) ~= "table" then return 0 end
     local count = 0
     for key, frame in pairs(BG) do
         if type(key) == "string" and type(frame) == "table" and (key:match("^Frame%u") or key:match("^ReceiveFrame%u")) then
             for childKey, child in pairs(frame) do
                 local scroll = type(childKey) == "string" and childKey:match("^scrollFrame%d+$") and type(child) == "table" and child.owner
                 if type(scroll) == "table" and scroll.ScrollBar then
-                    UIStyle.applyScrollBar(scroll, {cover = UIStyle.findScrollBarFill(scroll.ScrollBar)})
+                    style().applyScrollBar(scroll, {cover = style().findScrollBarFill(scroll.ScrollBar)})
                     count = count + 1
                 end
             end

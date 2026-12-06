@@ -55,7 +55,7 @@ local sectionOrder = {
 
 local function state()
     local root = BG.BGNext.DB
-    local realmId = BG.realmID or GetRealmID()
+    local realmId = BG.realmID or (type(GetRealmID) == "function" and GetRealmID())
     local player = BG.playerName
     local byRealm = root and root.equipmentFilters and root.equipmentFilters[realmId]
     return byRealm and byRealm[player]
