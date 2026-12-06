@@ -766,6 +766,11 @@ local function showReturnSelector(tradeIndex, candidates)
     if not returnSelector then
         if type(BG.CreateMainFrame) ~= "function" or type(BG.CreateButton) ~= "function" then return false end
         local frame = BG.CreateMainFrame()
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyTitleBand then
+            Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+            Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+        end
         frame:SetSize(330, 110)
         frame:SetPoint("CENTER")
         frame:Hide()
@@ -952,6 +957,11 @@ local function createChecklistWindow()
     local width = 560
     local frame = BG.CreateMainFrame()
     frame:SetSize(width, CHECKLIST_HEIGHT)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyTitleBand then
+        Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+        Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+    end
     frame:SetPoint("CENTER")
     frame:Hide()
     if frame.titleText then
@@ -971,6 +981,7 @@ local function createChecklistWindow()
     win.totalText:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     win.totalText:SetPoint("TOPRIGHT", -16, -32)
     win.totalText:SetTextColor(0.7, 0.7, 0.7)
+    if Style and Style.applyLabel then Style.applyLabel(win.totalText, {color="textDim"}) end
 
     local scrollHeight = CHECKLIST_HEIGHT - 58 - 46
     local scroll, child = BG.CreateScrollFrame(frame, width - 30, scrollHeight)
@@ -1225,6 +1236,11 @@ local function createWindow(kind)
     local contentWidth = M.contentWidth(kind)
     local frame = BG.CreateMainFrame()
     frame:SetSize(contentWidth + 48, WINDOW_HEIGHT)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyTitleBand then
+        Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+        Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+    end
     frame:SetPoint("CENTER")
     frame:Hide()
     if frame.titleText then

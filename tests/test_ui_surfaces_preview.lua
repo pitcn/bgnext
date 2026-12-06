@@ -71,6 +71,8 @@ return function(test)
         def("SetFrameLevel", function(self, v) self.level = v end)
         def("GetEffectiveScale", function() return 1 end)
         def("GetParent", function(self) return self.parent end)
+        def("GetObjectType", function(self) return self.kind end)
+        def("GetRegions", function(self) return unpack(self.regions or self.textures) end)
         def("SetScript", function(self, name, fn) self.scripts[name] = fn end)
         def("SetBackdrop", function(self, b) self.backdrop = b end)
         def("SetBackdropColor", function(self, ...) self.bdColor = { ... } end)
@@ -129,7 +131,7 @@ return function(test)
             o.ScrollBar = bar
         end
         return setmetatable(o, { __index = function(_, key)
-            if type(key) == "string" and key:find("^Set") or key == "EnableMouse" or key == "Raise"
+            if type(key) == "string" and key:find("^Set") or key == "EnableMouse" or key == "EnableMouseWheel" or key == "Raise"
                 or key == "RegisterForDrag" or key == "RegisterEvent" or key == "SetToplevel" then
                 return function(self, ...) record(key, ...) end
             end
@@ -137,8 +139,8 @@ return function(test)
     end
 
     local function wrapStyle()
-        for _, name in ipairs({ "applyPanel", "applyCard", "applyRow", "applyCloseButton", "applyScrollBar",
-            "styleText", "setRowHover", "setRowSelected", "refreshAll" }) do
+        for _, name in ipairs({ "applyTitleBand", "applyPanel", "applyCard", "applyRow", "applyCloseButton", "applyScrollBar",
+            "applyLabel", "applyControlGlyph", "setControlGlyphHover", "styleText", "setRowHover", "setRowSelected", "refreshAll" }) do
             local original = Style[name]
             Style[name] = function(...)
                 inStyle = inStyle + 1
@@ -222,6 +224,39 @@ return function(test)
         test.eq(diff, "", label .. ": classic issues the same calls as without the style layer")
         checks.classic(classic)
 
+        -- Compare every pre-existing object's geometry and visual values on a
+        -- live classic -> preview -> classic cycle. Close controls alone have
+        -- an intentional preview geometry change.
+        if label:find(" band$") then
+        local function values(value)
+            if type(value) ~= "table" then return tostring(value) end
+            local keys, out = {}, {}
+            for key in pairs(value) do keys[#keys+1] = key end
+            table.sort(keys, function(a,b) return tostring(a)<tostring(b) end)
+            for _, key in ipairs(keys) do out[#out+1] = tostring(key).."="..values(value[key]) end
+            return "{"..table.concat(out,",").."}"
+        end
+        local originals, frames, visual = {}, {}, {}
+        for index, object in ipairs(created) do
+            originals[index] = object
+            local isClose = object.kind == "Button" and object.parent and object.parent.CloseButton == object
+            if not isClose then frames[index] = object end
+            visual[index] = values({object.color,object.alpha,object.file,object.font,{object:GetBackdropColor()},
+                {object:GetBackdropBorderColor()},{object.GetVertexColor and object:GetVertexColor()},object.gradient})
+        end
+        local Theme = BG.BGNext.UITheme
+        local geometry = Theme.captureGeometry(frames)
+        local allGeometry = Theme.captureGeometry(originals)
+        Style.refreshAll("preview")
+        test.eq(Theme.geometryMatches(geometry,frames),true,label..": all content geometry unchanged")
+        Style.refreshAll("classic")
+        test.eq(Theme.geometryMatches(allGeometry,originals),true,label..": all classic geometry restored")
+        for index, object in ipairs(originals) do
+            test.eq(values({object.color,object.alpha,object.file,object.font,{object:GetBackdropColor()},
+                {object:GetBackdropBorderColor()},{object.GetVertexColor and object:GetVertexColor()},object.gradient}),visual[index],label..": classic snapshot object "..index)
+        end
+        end
+
         setup("preview")
         local preview = build()
         checks.preview(preview)
@@ -235,6 +270,142 @@ return function(test)
     end
 
     local TOKEN_TEXT, TOKEN_DIM, TOKEN_MUTED = "F2F6FB", "BAC6D8", "8C99B0"
+
+    local function nativeMainFrames()
+        local frames = {}
+        BG.Init = function() end
+        BG.Init2 = function() end
+        BG.CreateButton = function(parent)
+            local button = CreateFrame("Button",nil,parent)
+            button:GetFontString()
+            return button
+        end
+        UnitClass = function() return "Warrior", "WARRIOR" end
+        GetClassColor = function() return 0.3, 0.6, 0.9 end
+        BG.borderAlpha = 0.5
+        BG.CreateMainFrame = function()
+            local frame = CreateFrame("Frame", nil, UIParent)
+            frame:SetBackdropBorderColor(0.3, 0.6, 0.9, 0.5)
+            frame.titleBg = frame:CreateTexture()
+            frame.titleBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+            frame.titleBg:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -22)
+            frame.titleBg:SetTexture("Interface\\Buttons\\WHITE8x8")
+            frame.titleBg.SetGradient = function(self, dir, lo, hi) self.gradient = {dir,lo,hi} end
+            frame.titleBg:SetGradient("VERTICAL", {r=.3,g=.6,b=.9,a=.2}, {r=.3,g=.6,b=.9,a=0})
+            local line = newObject("texture")
+            line.kind = "Line"
+            line.GetStartPoint = function() return "TOPLEFT",1,-21 end
+            line:SetColorTexture(.3,.6,.9,.5)
+            frame.regions = {frame.titleBg,line}
+            frame.titleLine = line
+            frame.Bg = frame:CreateTexture(); frame.Bg:SetColorTexture(.01,.01,.01,.8)
+            frame.titleText = frame:CreateFontString()
+            frame.titleText:SetFont("Fonts\\CLASSIC.TTF",15,"OUTLINE")
+            frame.CloseButton = CreateFrame("Button", nil, frame)
+            frame.CloseButton:SetSize(32,32)
+            frame.CloseButton:SetPoint("TOPRIGHT",frame,"TOPRIGHT",0,0)
+            frames[#frames+1] = frame
+            return frame
+        end
+        BG.CreateScrollFrame = function(parent, width, height)
+            local scroll = CreateFrame("ScrollFrame",nil,parent)
+            scroll:SetSize(width,height)
+            return scroll, CreateFrame("Frame",nil,scroll)
+        end
+        return frames
+    end
+    local function compactChecks(label)
+        return {
+            classic = function(s) test.eq(s.frame.titleText.font[3],"OUTLINE",label.." native title") end,
+            preview = function(s)
+                isColor(s.frame.titleBg.color,"22345A",1,label.." sky band")
+                test.eq(s.frame.titleText.font[3],"",label.." no outline")
+                test.eq(s.frame.CloseButton.height,18,label.." close fits band")
+                test.eq(s.frame.CloseButton.points[1][5],-2,label.." close centred")
+                test.eq(s.frame.Bg.alpha,0,label.." native ground covered")
+                isRGBA(s.frame.titleLine.color,1,1,1,.1,label.." white title hairline")
+                if s.frame.countText then isColor(s.frame.countText.color,TOKEN_DIM,1,label.." dim count") end
+            end,
+            back = function(s)
+                test.eq(s.frame.titleText.font[3],"OUTLINE",label.." restored title")
+                test.eq(s.frame.CloseButton.height,32,label.." restored close")
+                test.eq(s.frame.Bg.alpha,1,label.." restored ground")
+                test.eq(s.frame.titleBg.gradient[2].g,.6,label.." restored gradient")
+                isRGBA(s.frame.titleLine.color,.3,.6,.9,.5,label.." restored class hairline")
+            end,
+        }
+    end
+    surface("auction queue band", function()
+        nativeMainFrames()
+        BG.BGNext.AuctionQueue = dofile("Core/BGNext/AuctionQueue.lua")
+        BG.BGNext.AuctionPreSend = dofile("Core/BGNext/AuctionPreSend.lua")
+        local Queue = dofile("Core/BGNext/AuctionQueueRuntime.lua")
+        return {frame=Queue.openFrame()}
+    end, compactChecks("queue"))
+    for _, kind in ipairs({"trade", "mail", "checklist"}) do
+        surface("settlement "..kind.." band", function()
+            local frames = nativeMainFrames()
+            local UI = dofile("Core/BGNext/CurrentSettlementUI.lua")
+            UI.Show(kind)
+            return {frame=frames[1]}
+        end, compactChecks(kind))
+    end
+    surface("settlement return selector band", function()
+        local frames = nativeMainFrames()
+        BG.IsML = true
+        BG.BGNext.ReturnMarker = {
+            pendingForTrade = function() return nil end,
+            candidates = function() return {
+                {boss=1,slot=1,buyer="A",amount=100}, {boss=1,slot=2,buyer="A",amount=100},
+            } end,
+        }
+        local UI = dofile("Core/BGNext/CurrentSettlementUI.lua")
+        test.eq(UI.OpenReturnAction(1),true,"return selector opens")
+        return {frame=frames[1]}
+    end, compactChecks("return selector"))
+
+    -- Compact bands preserve the existing content and restore native title art.
+    do
+        setup("classic")
+        nativeMainFrames()
+        BG.MainFrame = BG.CreateMainFrame()
+        BG.Title = BG.MainFrame.titleText
+        local Skin = dofile("Core/BGNext/LegacyLedgerSkin.lua")
+        Skin.buildRuntimeRegistry()
+        Style.refreshAll("preview")
+        test.eq(BG.MainFrame.CloseButton.height,18,"main ledger close fits the compact band")
+        Style.refreshAll("classic")
+        test.eq(BG.MainFrame.CloseButton.height,32,"main ledger classic close restored")
+    end
+    do
+        setup("classic")
+        local frame = CreateFrame("Frame", nil, UIParent)
+        local bg = frame:CreateTexture()
+        bg:SetTexture("Interface\\Buttons\\WHITE8x8")
+        bg.SetGradient = function(self, direction, lo, hi) self.gradient = {direction, lo, hi} end
+        local title = frame:CreateFontString()
+        title:SetFont("Fonts\\CLASSIC.TTF", 15, "OUTLINE")
+        local close = CreateFrame("Button", nil, frame)
+        close:SetSize(32, 32); close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+        local child = CreateFrame("Frame", nil, frame)
+        child:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -30); child:SetSize(100, 25)
+        local Theme = BG.BGNext.UITheme
+        test.eq(Style.space("headerCompact"),22,"compact header token is 22")
+        test.eq(Style.space("header"),28,"popup header token remains 28")
+        local geometry = Theme.captureGeometry({child = child, title = title})
+        test.eq(Style.applyTitleBand(frame, {titleBg=bg, title=title, closeButton=close}), true, "band registers")
+        Style.refreshAll("preview")
+        isColor(bg.color, "22345A", 1, "band is solid sky")
+        test.eq(title.font[2], 15, "band title size")
+        test.eq(title.font[3], "", "band title has no outline")
+        test.eq(close.height, 18, "compact close size")
+        test.eq(close.points[1][5], -2, "compact close centred in 22px")
+        test.eq(Theme.geometryMatches(geometry, {child=child, title=title}), true, "content geometry unchanged")
+        Style.refreshAll("classic")
+        test.eq(title.font[3], "OUTLINE", "classic title restored")
+        test.eq(close.height, 32, "classic close restored")
+        test.eq(bg.gradient[1], "VERTICAL", "classic gradient restored without getter")
+    end
 
     ---------------------------------------------------------------- bill reset
     surface("bill reset prompt", function()
@@ -444,6 +615,14 @@ return function(test)
             hasGround(s.frame, "101A2C", 0.96, "overview: preview ground is the window token")
             test.eq(s.frame.bdBorder[4], 0, "overview: black border hidden under the hairline")
             test.eq(s.frame.bdColor[4], 0, "overview: backdrop fill hidden under the panel")
+            local glyph
+            for _, object in ipairs(created) do
+                if object.parent == s.frame and object.action == "close" then glyph = object end
+            end
+            isColor(glyph:GetFontString().color, TOKEN_DIM, 1, "overview close glyph is textDim")
+            glyph.scripts.OnEnter(glyph)
+            isColor(glyph:GetFontString().color, TOKEN_TEXT, 1, "overview hover glyph is text")
+            glyph.scripts.OnLeave(glyph)
         end,
         back = function(s)
             isRGBA(s.frame.bdColor, 0, 0, 0, 0.85, "overview: switching back restores the ground")
@@ -477,6 +656,8 @@ return function(test)
         local bareUI, bareHost = draw(nil)
         test.eq(#classicHost.textures, 0, "own characters: classic renderer creates no extra textures")
         local classicMessage, bareMessage = messageOf(classicHost), messageOf(bareHost)
+        local messagePoint = classicMessage.points[1]
+        test.eq(messagePoint[#messagePoint] > -22, true, "overview content overlaps a 22px band; use glyphs only")
         isRGBA(classicMessage.color, 0.56, 0.65, 0.73, 1, "own characters: classic hint colour unchanged")
         isRGBA(bareMessage.color, 0.56, 0.65, 0.73, 1, "own characters: no style layer keeps the hint colour")
         isRGBA({ classicUI.colors.stripeLight.r, classicUI.colors.stripeLight.g, classicUI.colors.stripeLight.b,

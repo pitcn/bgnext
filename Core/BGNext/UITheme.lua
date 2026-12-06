@@ -28,7 +28,7 @@ M.tokens = {
         spacing = {
             xs = 4, sm = 8, md = 12, lg = 16,
             windowPadding = 16, cardGap = 24, listRow = 28, settingRow = 36,
-            button = 28, header = 28, accentBar = 2, hairline = 1,
+            button = 28, header = 28, headerCompact = 22, accentBar = 2, hairline = 1,
             toggleWidth = 36, toggleHeight = 18, toggleKnob = 14,
             scrollTrack = 4,
         },

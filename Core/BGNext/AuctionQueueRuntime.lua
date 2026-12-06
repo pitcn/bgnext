@@ -796,6 +796,12 @@ function M.openFrame()
         frame.countText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         frame.countText:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -6)
         frame.countText:SetTextColor(0.55, 0.65, 0.73)
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyTitleBand then
+            Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+            Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+            Style.applyLabel(frame.countText, {color="textDim", role="caption"})
+        end
 
         frame.input = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
         frame.input:SetSize(300, 24)

@@ -53,9 +53,11 @@ return function(test)
                    { r = self.gradMax[1], g = self.gradMax[2], b = self.gradMax[3], a = self.gradMax[4] }
         end
         function tex:SetGradient(orientation, minC, maxC)
+            self.color = nil
             self.gradMin = { minC.r, minC.g, minC.b, minC.a }
             self.gradMax = { maxC.r, maxC.g, maxC.b, maxC.a }
         end
+        function tex:SetColorTexture(...) self.color = { ... } end
         function tex:GetAlpha() return self.alpha end
         function tex:SetAlpha(aa) self.alpha = aa end
         return tex
@@ -101,6 +103,14 @@ return function(test)
         background.alpha = 0.58
         background.mutateGeometryOnStyle = false
         local title = fakeGradientTexture(0.4, 0.4, 0.4, 0.2, 0.4, 0.4, 0.4, 0.0)
+        local function text(size)
+            local f = fakeTab(true,0,0,0,1,0,0.75,1,1).font
+            f.font = {"Fonts/CLASSIC.TTF",size,"OUTLINE"}
+            function f:GetFont() return unpack(self.font) end
+            function f:SetFont(...) self.font = {...} end
+            return f
+        end
+        local titleText, version, line = text(15), text(12), fakeTexture(.4,.4,.4,.5)
 
         function main:GetParent() return "parent" end
         function main:GetNumPoints() return 1 end
@@ -138,6 +148,7 @@ return function(test)
             main = main,
             background = background,
             title = title,
+            titleText = titleText, version = version, line = line,
             moduleTabs = moduleTabs,
             raidTabs = raidTabs,
             classic = {
@@ -168,6 +179,9 @@ return function(test)
                     },
                     alpha = title.alpha,
                 },
+                titleText = {font=titleText.font, color=titleText.color},
+                version = {font=version.font, color=version.color},
+                line = {unpack(line.color)},
                 moduleTabs = { tabVisual(moduleTabs[1]), tabVisual(moduleTabs[2]) },
                 raidTabs = { tabVisual(raidTabs[1]), tabVisual(raidTabs[2]) },
             }
@@ -207,8 +221,12 @@ return function(test)
         math.floor(afterFirst.moduleTabs[2].bg.color[2] * 255 + 0.5),
         math.floor(afterFirst.moduleTabs[2].bg.color[3] * 255 + 0.5)), "1C2B47",
         "preview paints the raised token on an inactive tab even without GetColorTexture")
-    test.eq(afterFirst.title.gradient[1] ~= before.title.gradient[1], true,
-        "preview changes a title even without GetGradient")
+    eqTable(registry.title.color, { 34/255, 52/255, 90/255, 1 }, "preview title is solid sky")
+    eqTable(registry.line.color, {1,1,1,.1}, "preview title rule is a white hairline")
+    eqTable(registry.titleText.color, {242/255,246/255,251/255,1}, "preview title uses text")
+    eqTable(registry.version.color, {186/255,198/255,216/255,1}, "preview version uses textDim")
+    test.eq(registry.titleText.font[3], "", "preview drops title outline")
+    test.eq(registry.version.font[2], 12, "preview version remains 12px")
     test.eq(registry.moduleTabs[1]._BGNextVisualState, "selected",
         "disabled module tab uses selected state")
     test.eq(registry.moduleTabs[2]._BGNextVisualState, "normal",
@@ -241,6 +259,7 @@ return function(test)
     test.eq(registry.main.height, 700, "navigation refresh preserves height")
     registry.moduleTabs[2].enabled = true
     test.eq(Skin.apply("classic", registry, 0.58), true, "classic restores")
+    test.eq(registry.title.color, nil, "classic restores the gradient instead of solid paint")
     eqTable(registry.visualState(), before, "classic is byte-for-byte visual restore")
 
     registry.raidTabs[1].enabled = true

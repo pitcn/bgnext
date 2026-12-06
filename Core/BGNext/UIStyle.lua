@@ -793,8 +793,9 @@ kinds.close = {
         local parts = entry.parts
         -- Keep the glyph and its hover wash inside the hairline corner.
         frame:ClearAllPoints()
-        frame:SetPoint("TOPRIGHT", call(frame, "GetParent"), "TOPRIGHT", -4, -4)
-        frame:SetSize(24, 24)
+        local inset, size = entry.opts.inset or 4, entry.opts.size or 24
+        frame:SetPoint("TOPRIGHT", call(frame, "GetParent"), "TOPRIGHT", -inset, -inset)
+        frame:SetSize(size, size)
         setAlphas(buttonArt(frame), 0)
         parts.glyph:SetFont(M.fontPath(), M.fontSize("sectionTitle"), "")
         parts.glyph:SetText("×")
@@ -1070,8 +1071,84 @@ repaintSegment = function(frame, state)
 end
 
 -- applyCloseButton(button): text glyph close control with a hover wash.
-function M.applyCloseButton(button)
-    return register("close", button)
+function M.applyCloseButton(button, opts)
+    return register("close", button, opts)
+end
+
+-- Only the native 22px title strip is painted; no content anchors change.
+function M.findTitleLine(frame)
+    if not frame or type(frame.GetRegions) ~= "function" then return end
+    for _, region in ipairs({frame:GetRegions()}) do
+        if call(region, "GetObjectType") == "Line" then
+            local _, _, y = call(region, "GetStartPoint")
+            if y == -21 then return region end
+        end
+    end
+end
+
+kinds.titleBand = {
+    build = function() return {} end,
+    capture = function(_, entry)
+        local opts = entry.opts
+        local r, g, b = 1, 1, 1
+        if type(UnitClass) == "function" and type(GetClassColor) == "function" then
+            local _, class = UnitClass("player")
+            if class then r, g, b = GetClassColor(class) end
+        end
+        local low, high = call(opts.titleBg, "GetGradient")
+        local line = {call(opts.line, "GetColorTexture")}
+        if not line[1] then line = {r, g, b, BG.borderAlpha or 1} end
+        -- BG.CreateMainFrame's classic recipe: gradient getters are not
+        -- available on every client. Never infer the recipe from preview art.
+        return {title = captureFont(opts.title), alpha = call(opts.titleBg, "GetAlpha"),
+            low = low or makeColor(r,g,b,.2), high = high or makeColor(r,g,b,0), line = line}
+    end,
+    preview = function(_, entry)
+        local opts = entry.opts
+        call(opts.titleBg, "SetColorTexture", M.rgba("sky"))
+        call(opts.titleBg, "SetAlpha", 1)
+        styleFont(opts.title, "sectionTitle", "text")
+        local path = call(opts.title, "GetFont")
+        if path then call(opts.title, "SetFont", path, M.fontSize("sectionTitle"), "") end
+        call(opts.line, "SetColorTexture", 1, 1, 1, 0.10)
+    end,
+    restore = function(_, entry, saved)
+        local opts = entry.opts
+        call(opts.titleBg, "SetTexture", "Interface\\Buttons\\WHITE8x8")
+        call(opts.titleBg, "SetGradient", "VERTICAL", saved.low, saved.high)
+        if saved.alpha then call(opts.titleBg, "SetAlpha", saved.alpha) end
+        call(opts.line, "SetColorTexture", unpack(saved.line))
+        restoreFont(opts.title, saved.title)
+    end,
+}
+
+function M.applyTitleBand(frame, opts)
+    opts = opts or {}
+    opts.line = opts.line or M.findTitleLine(frame)
+    if opts.closeButton then M.applyCloseButton(opts.closeButton, {size=18, inset=2}) end
+    return register("titleBand", frame, opts)
+end
+
+kinds.controlGlyph = {
+    build = function() return {} end,
+    capture = function(frame)
+        return {font=captureFont(fontOf(frame)), vertex={call(call(frame,"GetNormalTexture"),"GetVertexColor")}}
+    end,
+    preview = function(frame, entry)
+        local color = entry.hovered and "text" or "textDim"
+        call(fontOf(frame), "SetTextColor", M.rgba(color))
+        call(call(frame,"GetNormalTexture"), "SetVertexColor", M.rgba(color))
+    end,
+    restore = function(frame, _, saved)
+        restoreFont(fontOf(frame), saved.font)
+        if #saved.vertex >= 3 then call(call(frame,"GetNormalTexture"),"SetVertexColor",unpack(saved.vertex)) end
+    end,
+}
+
+function M.applyControlGlyph(button) return register("controlGlyph", button) end
+function M.setControlGlyphHover(button, hovered)
+    local entry = entryOf("controlGlyph", button)
+    if entry then entry.hovered = hovered; return pcall(sync, button, entry) end
 end
 
 -- applyScrollBar(scrollFrameOrBar): thin muted thumb. Bars without a thumb

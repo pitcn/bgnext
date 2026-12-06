@@ -136,6 +136,9 @@ local function captureSnapshot(registry)
         main = snapshotMain(registry.main, classic.main),
         background = snapshotTexture(registry.background, classic.background),
         title = snapshotTexture(registry.title, classic.title),
+        titleText = registry.titleText and {font = {registry.titleText:GetFont()}, color = readTextColor(registry.titleText)},
+        version = registry.version and {font = {registry.version:GetFont()}, color = readTextColor(registry.version)},
+        line = readColor(registry.line) or (registry.line and classic.main and classic.main.border),
         moduleTabs = mapTabs(registry.moduleTabs, classic.moduleTabs),
         raidTabs = mapTabs(registry.raidTabs, classic.raidTabs),
     }
@@ -159,6 +162,7 @@ local function restoreTexture(tex, state)
             pcall(tex.SetVertTile, tex, true)
         end
     elseif state.gradient and type(tex.SetGradient) == "function" then
+        if type(tex.SetTexture) == "function" then tex:SetTexture("Interface\\Buttons\\WHITE8x8") end
         local g = state.gradient
         pcall(tex.SetGradient, tex, "VERTICAL",
             makeColor(g[1], g[2], g[3], g[4]), makeColor(g[5], g[6], g[7], g[8]))
@@ -189,6 +193,14 @@ local function restoreSnapshot(registry, snap)
     restoreBorder(registry.main, snap.main)
     restoreTexture(registry.background, snap.background)
     restoreTexture(registry.title, snap.title)
+    for _, key in ipairs({"titleText", "version"}) do
+        local region, saved = registry[key], snap[key]
+        if region and saved then
+            if saved.font[1] then region:SetFont(unpack(saved.font)) end
+            if saved.color then region:SetTextColor(unpack(saved.color)) end
+        end
+    end
+    if registry.line and snap.line then registry.line:SetColorTexture(unpack(snap.line)) end
     for index, tab in ipairs(registry.moduleTabs or {}) do
         restoreTab(tab, snap.moduleTabs and snap.moduleTabs[index])
     end
@@ -232,7 +244,6 @@ end
 local function applyPreview(registry, alpha)
     local tokens = UITheme.tokens.preview
     local colors = tokens.colors
-    local lift = tokens.localAlphaLift or 0.14
 
     local main = registry.main
     if snapshot and snapshot.main and snapshot.main.border
@@ -254,22 +265,30 @@ local function applyPreview(registry, alpha)
 
     local title = registry.title
     if type(title) == "table" and snapshot and snapshot.title then
-        local titleAlpha = math.min(1, alpha + lift)
-        if snapshot.title.gradient and type(title.SetGradient) == "function" then
-            local r1, g1, b1 = hexRGB(colors.surface)
-            local r2, g2, b2 = hexRGB(colors.raised)
-            title:SetGradient("VERTICAL", makeColor(r1, g1, b1, 1), makeColor(r2, g2, b2, 1))
+        local titleAlpha = 1
+        if snapshot.title.gradient and type(title.SetColorTexture) == "function" then
+            local r, g, b = hexRGB(colors.sky)
+            title:SetColorTexture(r, g, b, 1)
             if type(title.SetAlpha) == "function" then
                 title:SetAlpha(titleAlpha)
             end
         elseif snapshot.title.color and type(title.SetColorTexture) == "function" then
-            local r, g, b = hexRGB(colors.raised)
+            local r, g, b = hexRGB(colors.sky)
             title:SetColorTexture(r, g, b, 1)
             if type(title.SetAlpha) == "function" then
                 title:SetAlpha(titleAlpha)
             end
         end
     end
+
+    for _, key in ipairs({"titleText", "version"}) do
+        local region, saved = registry[key], snapshot[key]
+        if region and saved and saved.font[1] then
+            region:SetFont(saved.font[1], key == "titleText" and tokens.type.sectionTitle or 12, "")
+            region:SetTextColor(UIStyle.rgba(key == "titleText" and "text" or "textDim"))
+        end
+    end
+    if registry.line and snapshot.line then registry.line:SetColorTexture(1, 1, 1, 0.10) end
 
     styleTabs(registry.moduleTabs, alpha, snapshot and snapshot.moduleTabs)
     styleTabs(registry.raidTabs, alpha, snapshot and snapshot.raidTabs)
@@ -379,6 +398,9 @@ function M.buildRuntimeRegistry()
     if not (main and background and title) then
         return nil, "ledger-not-ready"
     end
+    if UIStyle and UIStyle.applyCloseButton and main.CloseButton then
+        UIStyle.applyCloseButton(main.CloseButton, {size=18, inset=2})
+    end
 
     local moduleTabs = {}
     if type(BG.tabButtons) == "table" then
@@ -460,6 +482,9 @@ function M.buildRuntimeRegistry()
         main = main,
         background = background,
         title = title,
+        titleText = BG.Title,
+        version = BG.VerText,
+        line = UIStyle and UIStyle.findTitleLine(main),
         moduleTabs = moduleTabs,
         raidTabs = raidTabs,
         classic = classic,

@@ -440,8 +440,15 @@ local function ensureWindow()
             button:SetNormalTexture(textures[id])
         end
         button:SetAlpha(0.72)
-        button:SetScript("OnEnter", function(self) self:SetAlpha(1) end)
-        button:SetScript("OnLeave", function(self) self:SetAlpha(0.72) end)
+        if Style and Style.applyControlGlyph then Style.applyControlGlyph(button) end
+        button:SetScript("OnEnter", function(self)
+            self:SetAlpha(1)
+            if Style and Style.setControlGlyphHover then Style.setControlGlyphHover(self, true) end
+        end)
+        button:SetScript("OnLeave", function(self)
+            self:SetAlpha(0.72)
+            if Style and Style.setControlGlyphHover then Style.setControlGlyphHover(self, false) end
+        end)
         if last then
             button:SetPoint("TOPRIGHT", last, "TOPLEFT", -3, 0)
         else
