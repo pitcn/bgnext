@@ -32,6 +32,7 @@ M.excluded = {
     ["test_polestar_alpha_default"] = true,
     ["test_polestar_ellesmere7"] = true,
     ["test_polestar_alpha_true"] = true,
+    ["test_polestar_polish9"] = true,
     ["test_polestar_auction_skin"] = true,
     ["test_polestar_equipment_filter_skin"] = true,
     ["test_polestar_wishlist_skin"] = true,

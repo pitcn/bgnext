@@ -15,8 +15,13 @@ local L = (type(ns) == "table" and type(ns.L) == "table") and ns.L
 
 local function style() return BG.BGNext and BG.BGNext.UIStyle end
 
-local ROOTS = { "Frame", "ReceiveFrame" }
-local CELL_KINDS = { zhuangbei = true, maijia = true, jine = true }
+-- DuiZhangFrame is the 对账 page: the same flat cells, with 我的金额 / 对方金额.
+local ROOTS = { "Frame", "ReceiveFrame", "DuiZhangFrame" }
+local CELL_KINDS = { zhuangbei = true, maijia = true, jine = true, myjine = true, otherjine = true }
+-- Money columns: right aligned in preview so digits line up; classic restores
+-- the saved justification and text insets exactly.
+local AMOUNT_KINDS = { jine = true, myjine = true, otherjine = true }
+M.AMOUNT_INSET = 6
 local HEADER_TEXTS = { "  项目", "装备", "事由", "买家", "罚款人", "金额" }
 
 -- Cell box inside the old template footprint: 4px left padding for the text,
@@ -197,13 +202,18 @@ end
 -- The owner repaints pure green on 补贴 rows whenever data loads; in preview
 -- that exact green is toned to the success token, but only while the row has
 -- content. Any other colour (a cleared row turns white) is the owner's and stays.
+local function isPureGreen(r, g, b)
+    return type(r) == "number" and type(g) == "number" and type(b) == "number"
+        and r < 0.1 and g > 0.9 and b < 0.1
+end
+
 local function hookTextColor(cell, entry)
-    if entry.textHooked or not entry.expense or type(hooksecurefunc) ~= "function"
+    if entry.textHooked or not (entry.expense or entry.greenTone) or type(hooksecurefunc) ~= "function"
         or type(cell.SetTextColor) ~= "function" then return end
     entry.textHooked = true
     hooksecurefunc(cell, "SetTextColor", function(_, r, g, b)
         if current ~= "preview" or entry.painting or not entry.saved then return end
-        if entry.textRole == "expense" and type(r) == "number" and r < 0.1 and g > 0.9 and b < 0.1 then
+        if (entry.textRole == "expense" or entry.greenTone) and isPureGreen(r, g, b) then
             entry.painting = true
             local nr, ng, nb = rgba({ M.TEXT.expense, 1 })
             pcall(cell.SetTextColor, cell, nr, ng, nb, 1)
@@ -255,8 +265,31 @@ local function previewCell(entry)
     if not entry.saved then
         local saved = { art = {} }
         for i, tex in ipairs(entry.art) do saved.art[i] = tex:GetAlpha() end
-        if entry.textRole then saved.color = { call(cell, "GetTextColor") } end
+        if entry.textRole or entry.greenTone then saved.color = { call(cell, "GetTextColor") } end
+        if entry.amount and type(cell.GetJustifyH) == "function" and type(cell.SetJustifyH) == "function" then
+            saved.justify = call(cell, "GetJustifyH")
+            if type(cell.GetTextInsets) == "function" and type(cell.SetTextInsets) == "function" then
+                saved.insets = { call(cell, "GetTextInsets") }
+            end
+        end
         entry.saved = saved
+    end
+    if entry.saved.justify ~= nil then
+        call(cell, "SetJustifyH", "RIGHT")
+        local ins = entry.saved.insets
+        if ins and #ins >= 4 then
+            call(cell, "SetTextInsets", ins[1], math.max(ins[2], M.AMOUNT_INSET), ins[3], ins[4])
+        end
+    end
+    if entry.greenTone and not entry.textRole then
+        local r, g, b = call(cell, "GetTextColor")
+        if isPureGreen(r, g, b) then
+            local nr, ng, nb = rgba({ M.TEXT.expense, 1 })
+            entry.painting = true
+            call(cell, "SetTextColor", nr, ng, nb, 1)
+            entry.painting = nil
+            entry.saved.painted = { nr, ng, nb }
+        end
     end
     for _, tex in ipairs(entry.art) do tex:SetAlpha(0) end
     paintEdge(entry)
@@ -287,6 +320,8 @@ local function restoreCell(entry)
     for i, tex in ipairs(entry.art) do
         if saved.art[i] ~= nil then tex:SetAlpha(saved.art[i]) end
     end
+    if saved.justify ~= nil then call(entry.frame, "SetJustifyH", saved.justify) end
+    if saved.insets and #saved.insets >= 4 then call(entry.frame, "SetTextInsets", unpack(saved.insets)) end
     if saved.color and #saved.color >= 3 and stillPainted(entry.frame, saved.painted) then
         call(entry.frame, "SetTextColor", unpack(saved.color))
     end
@@ -448,6 +483,8 @@ function M.collect(rootName, FB)
                             role = cellRole(kind, index, isSummary, isExpense, false),
                             textRole = textRole(kind, index, isSummary, isExpense, false),
                             banded = index ~= nil and index % 2 == 0,
+                            amount = AMOUNT_KINDS[kind] or nil,
+                            greenTone = (rootName == "DuiZhangFrame") or nil,
                         }
                         cells[cell] = entry
                         hook(cell, entry)
