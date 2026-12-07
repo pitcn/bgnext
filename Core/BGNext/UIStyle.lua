@@ -123,7 +123,7 @@ end
 function M.registerUtilityButton(button, previewFont, classicFont)
     if not button then return end
     previewFont = utilityLink(previewFont)
-    if M.isPreviewEnabled(BG.BGNext and BG.BGNext.DB) and type(button.SetNormalFontObject) == "function"
+    if M.isPreviewActive() and type(button.SetNormalFontObject) == "function"
         and previewFont then pcall(button.SetNormalFontObject, button, previewFont) end
     registeredUtilityButtons[button] = {
         previewFont = previewFont,
@@ -472,8 +472,20 @@ function M.bodyAlpha(value)
     return math.max(value, tokens.minBodyAlpha)
 end
 
+local function userAlpha()
+    if type(BiaoGe) == "table" and type(BiaoGe.options) == "table" then
+        return tonumber(BiaoGe.options.alpha)
+    end
+end
+
 local function panelAlpha(opts)
-    local value = opts.alphaRole and M.alpha(opts.alphaRole) or opts.alpha or previewTokens().defaultAlpha
+    local value
+    if opts.followUserAlpha then value = userAlpha() end
+    if opts.alphaRole then
+        value = M.alpha(opts.alphaRole)
+    elseif value == nil then
+        value = opts.alpha or previewTokens().defaultAlpha
+    end
     if opts.body or opts.alphaRole then value = M.bodyAlpha(value) end
     return value
 end
@@ -1056,12 +1068,14 @@ kinds.panel = {
             parts.band:Show()
             parts.bandLine:Show()
         end
+        entry.applying = true
         if saved.fill and saved.fill[1] then
             call(frame, "SetBackdropColor", saved.fill[1], saved.fill[2], saved.fill[3], 0)
         end
         if saved.edge and saved.edge[1] then
             call(frame, "SetBackdropBorderColor", saved.edge[1], saved.edge[2], saved.edge[3], 0)
         end
+        entry.applying = nil
         setAlphas(opts.cover or {}, 0)
         styleFont(opts.title, opts.titleRole or "windowTitle", opts.titleColor or "text", opts.titlePlain)
     end,
@@ -1070,8 +1084,10 @@ kinds.panel = {
         parts.ground:Hide()
         showAll(parts.lines or {}, false)
         if parts.band then parts.band:Hide(); parts.bandLine:Hide() end
+        entry.applying = true
         if saved.fill and saved.fill[1] then call(frame, "SetBackdropColor", unpack(saved.fill)) end
         if saved.edge and saved.edge[1] then call(frame, "SetBackdropBorderColor", unpack(saved.edge)) end
+        entry.applying = nil
         restoreAlphas(entry.opts.cover or {}, saved.cover or {})
         restoreFont(entry.opts.title, saved.title)
     end,
@@ -1357,7 +1373,29 @@ function M.applyPanel(frame, opts)
     opts = opts or {}
     if type(frame) ~= "table" then return false end
     if opts.closeButton then M.applyCloseButton(opts.closeButton) end
-    return register("panel", frame, opts)
+    local result = register("panel", frame, opts)
+    -- followUserAlpha: the owner (the opacity slider) writes the live alpha
+    -- through SetBackdropColor; preview keeps the native fill hidden and
+    -- repaints the navy ground at that alpha. The latest colour is remembered
+    -- so classic restores it exactly.
+    local entry = entryOf("panel", frame)
+    if entry and opts.followUserAlpha and not entry.alphaHooked and type(hooksecurefunc) == "function"
+        and type(frame.SetBackdropColor) == "function" then
+        entry.alphaHooked = true
+        hooksecurefunc(frame, "SetBackdropColor", function(self, r, g, b, a)
+            if entry.applying then return end
+            if entry.saved and entry.saved.fill then
+                entry.saved.fill = { r, g, b, a }
+            end
+            if M.isPreviewActive() then
+                entry.applying = true
+                call(self, "SetBackdropColor", r, g, b, 0)
+                entry.applying = nil
+                pcall(sync, self, entry)
+            end
+        end)
+    end
+    return result
 end
 
 -- applyCard(frame, opts): opaque panel-coloured block without a header.

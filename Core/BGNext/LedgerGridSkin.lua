@@ -91,15 +91,15 @@ local function maxBoss(rootTable, FB)
     return highest
 end
 
-local function cellRole(kind, index, isSummary, isExpense)
-    if isExpense then return "expense" end
+local function cellRole(kind, index, isSummary, isExpense, active)
+    if isExpense then return active and "expense" or "cell" end
     if not isSummary then return "cell" end
     if kind == "jine" and (index == 3 or index == 5) then return "key" end
     return "summary"
 end
 
-local function textRole(kind, index, isSummary, isExpense)
-    if isExpense then return (kind == "zhuangbei" or kind == "jine") and "expense" or nil end
+local function textRole(kind, index, isSummary, isExpense, active)
+    if isExpense then return active and (kind == "zhuangbei" or kind == "jine") and "expense" or nil end
     if not isSummary then return nil end
     if kind == "zhuangbei" then return "summaryLabel" end
     if kind == "jine" then return (index == 3 or index == 5) and "key" or "summaryValue" end
@@ -154,16 +154,56 @@ local function buildParts(cell)
     return { top, bottom, left, right, ground }
 end
 
--- The owner repaints pure green on expense rows whenever data loads; in preview
--- that exact green is toned to the success token. Any other colour (a cleared
--- row turns white) is the owner's and stays.
+local function cellText(cell)
+    local text = call(cell, "GetText")
+    return type(text) == "string" and text:match("%S") ~= nil
+end
+
+-- A 补贴 row is "active" when the equipment or amount cell has content; empty
+-- rows in the expense block stay on the neutral hairline.
+local function rowActive(entry)
+    if not entry or not entry.expense then return false end
+    local row = entry.row
+    if type(row) ~= "table" then return cellText(entry.frame) end
+    for _, e in ipairs(row) do
+        if (e.kind == "zhuangbei" or e.kind == "jine") and cellText(e.frame) then return true end
+    end
+    return false
+end
+
+local function applyExpenseState(entry, active)
+    entry.role = active and "expense" or "cell"
+    entry.textRole = active and (entry.kind == "zhuangbei" or entry.kind == "jine") and "expense" or nil
+end
+
+local function paintExpenseRow(entry)
+    local row = entry.row
+    if type(row) ~= "table" then return end
+    local active = rowActive(entry)
+    for _, e in ipairs(row) do
+        applyExpenseState(e, active)
+        if current == "preview" and e.parts then
+            pcall(paintEdge, e)
+            pcall(paintGround, e)
+            if e.textRole then
+                local r, g, b = rgba({ M.TEXT[e.textRole], 1 })
+                call(e.frame, "SetTextColor", r, g, b, 1)
+                if e.saved then e.saved.painted = { r, g, b } end
+            end
+        end
+    end
+end
+
+-- The owner repaints pure green on 补贴 rows whenever data loads; in preview
+-- that exact green is toned to the success token, but only while the row has
+-- content. Any other colour (a cleared row turns white) is the owner's and stays.
 local function hookTextColor(cell, entry)
-    if entry.textHooked or entry.textRole ~= "expense" or type(hooksecurefunc) ~= "function"
+    if entry.textHooked or not entry.expense or type(hooksecurefunc) ~= "function"
         or type(cell.SetTextColor) ~= "function" then return end
     entry.textHooked = true
     hooksecurefunc(cell, "SetTextColor", function(_, r, g, b)
         if current ~= "preview" or entry.painting or not entry.saved then return end
-        if type(r) == "number" and r < 0.1 and g > 0.9 and b < 0.1 then
+        if entry.textRole == "expense" and type(r) == "number" and r < 0.1 and g > 0.9 and b < 0.1 then
             entry.painting = true
             local nr, ng, nb = rgba({ M.TEXT.expense, 1 })
             pcall(cell.SetTextColor, cell, nr, ng, nb, 1)
@@ -193,6 +233,11 @@ local function hook(cell, entry)
         entry.hovered = nil
         if current == "preview" then pcall(paintGround, entry) end
     end)
+    if entry.expense then
+        cell:HookScript("OnTextChanged", function()
+            if current == "preview" then pcall(paintExpenseRow, entry) end
+        end)
+    end
 end
 
 local function protectedInCombat(frame)
@@ -200,6 +245,7 @@ local function protectedInCombat(frame)
 end
 
 local function previewCell(entry)
+    if entry.expense then applyExpenseState(entry, rowActive(entry)) end
     local cell = entry.frame
     if not entry.parts then
         entry.broken = true -- a build that throws is never retried
@@ -386,6 +432,7 @@ function M.collect(rootName, FB)
         if bossNum and type(boss) == "table" then
             local isSummary = rootName == "Frame" and bossNum == summary
             local isExpense = rootName == "Frame" and bossNum == summary - 1
+            local rows = {}
             for key, cell in pairs(boss) do
                 local kind, index = nil, nil
                 if type(key) == "string" then
@@ -396,16 +443,27 @@ function M.collect(rootName, FB)
                     local art = templateArt(cell)
                     if art and not cells[cell] then
                         local entry = {
-                            frame = cell, art = art, kind = kind,
-                            role = cellRole(kind, index, isSummary, isExpense),
-                            textRole = textRole(kind, index, isSummary, isExpense),
+                            frame = cell, art = art, kind = kind, index = index,
+                            expense = isExpense or nil,
+                            role = cellRole(kind, index, isSummary, isExpense, false),
+                            textRole = textRole(kind, index, isSummary, isExpense, false),
                             banded = index ~= nil and index % 2 == 0,
                         }
                         cells[cell] = entry
                         hook(cell, entry)
                         hookTextColor(cell, entry)
                         list[#list + 1] = entry
+                        if isExpense and index then
+                            rows[index] = rows[index] or {}
+                            rows[index][#rows[index] + 1] = entry
+                        end
                     end
+                end
+            end
+            for _, row in pairs(rows) do
+                for _, entry in ipairs(row) do
+                    entry.row = row
+                    applyExpenseState(entry, rowActive(entry))
                 end
             end
         end

@@ -42,8 +42,14 @@ return function(test)
     BG.Frame = { NAXX = { boss1 = boss(3), boss2 = boss(2), boss3 = boss(3), boss4 = boss(5) } }
     BG.FrameNAXX = parent
     local expense = BG.Frame.NAXX.boss3
+    expense.zhuangbei1.text, expense.jine1.text = "T补贴", "100"
     expense.zhuangbei1.textColor = { 0, 1, 0, 1 }
     expense.jine1.textColor = { 0, 1, 0, 1 }
+    function expense.zhuangbei1:GetText() return self.text or "" end
+    function expense.zhuangbei1:SetText(t) self.text = t end
+    function expense.jine1:GetText() return self.text or "" end
+    function expense.jine1:SetText(t) self.text = t end
+    function expense.zhuangbei2:GetText() return self.text or "" end
     local summary = BG.Frame.NAXX.boss4
     -- the wage label is created by the owner and never stored
     local wageFrame = mock.frame()
@@ -80,11 +86,13 @@ return function(test)
     for i = 1, 4 do test.eq(keyCell.parts[i].color[4] > 0.5, true, "net income keeps its full gold frame " .. i) end
 
     -- Expense cells: success token, same single hairline; owner recolour of pure green is toned.
-    local ex = Grid.entryOf(expense.zhuangbei2)
+    local ex = Grid.entryOf(expense.zhuangbei1)
     local sr, sg, sb = Style.rgba("success")
     test.eq(ex.parts[2].color[1], sr, "expense divider uses the success token")
     test.eq(ex.parts[2].color[2], sg, "expense divider uses the success token (green)")
     test.eq(ex.parts[1].color[4], 0, "expense cell: no box")
+    local emptyEx = Grid.entryOf(expense.zhuangbei2)
+    test.eq(emptyEx.parts[2].color[1], 1, "an empty expense row stays on the neutral divider")
     test.eq(near(expense.zhuangbei1.textColor[2], sg), true, "expense text uses the success token")
     expense.zhuangbei1:SetTextColor(0, 1, 0, 1) -- the owner repaints pure green on data load
     test.eq(near(expense.zhuangbei1.textColor[2], sg), true, "owner green is toned to success")

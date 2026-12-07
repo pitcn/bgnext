@@ -51,8 +51,12 @@ return function(test)
     summary.jine3.textColor = { 0.93, 0.51, 0.93, 1 }
     summary.jine5.textColor = { 0, 0.75, 1, 1 }
     local expense = BG.Frame.NAXX.boss3
+    expense.zhuangbei1.text = "T补贴"
     expense.zhuangbei1.textColor = { 0, 1, 0, 1 }
+    expense.jine1.text = "100"
     expense.jine1.textColor = { 0, 1, 0, 1 }
+    function expense.zhuangbei1:GetText() return self.text or "" end
+    function expense.jine1:GetText() return self.text or "" end
 
     local parent = mock.frame({ width = 900, height = 600 })
     local headerTexts = {}

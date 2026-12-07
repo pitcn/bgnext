@@ -64,6 +64,15 @@ local function scanDropDowns(Style, node, depth)
 end
 
 local function skinSidebar(Style, sidebar)
+    -- Same navy ground as the main window, at the user's 背景材质透明度.
+    if Style.applyPanel then
+        Style.applyPanel(sidebar, { surface = "window", followUserAlpha = true })
+    end
+    -- 拍卖记录 is always FontGreen15 in classic (decoration, not an open-state
+    -- colour). Preview uses the same utility voice as 说明书 / 设置 / 通知移动.
+    if Style.registerUtilityButton and type(BG.ButtonAuctionLog) == "table" then
+        Style.registerUtilityButton(BG.ButtonAuctionLog, BG.FontDis15, BG.FontGreen15)
+    end
     skinClose(Style, sidebar.CloseButton)
     if sidebar.notText then
         Style.applyInk(sidebar.notText, {role = "body", color = "textMuted", plain = true})
