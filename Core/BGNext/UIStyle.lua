@@ -1060,6 +1060,11 @@ kinds.panel = {
         local parts, opts, saved = entry.parts, entry.opts, entry.saved
         local hairline = previewTokens().overlays.hairline
         paint(parts.ground, opts.surface or "panel", panelAlpha(opts))
+        -- Colour alpha already holds the slider; keep the region fully opaque
+        -- so the composite equals the slider.
+        if opts.followUserAlpha and type(parts.ground.SetAlpha) == "function" then
+            parts.ground:SetAlpha(1)
+        end
         parts.ground:Show()
         for _, line in ipairs(parts.lines or {}) do paint(line, "white", hairline); line:Show() end
         if parts.band then

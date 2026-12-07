@@ -56,6 +56,112 @@ function M.clampAlpha(value)
     return value
 end
 
+-- compositeAlpha(tex, parent): the on-screen opacity of a solid colour
+-- texture, colour-alpha x region alpha x the parent frame's effective alpha.
+-- GetColorTexture and GetVertexColor are the same slot when SetColorTexture
+-- writes the vertex colour; only one of them is used.
+function M.compositeAlpha(tex, parent)
+    if type(tex) ~= "table" then return nil end
+    local colorA
+    if type(tex.GetColorTexture) == "function" then
+        local ok, _, _, _, a = pcall(tex.GetColorTexture, tex)
+        if ok and type(a) == "number" then colorA = a end
+    end
+    if colorA == nil and type(tex.GetVertexColor) == "function" then
+        local ok, _, _, _, a = pcall(tex.GetVertexColor, tex)
+        if ok and type(a) == "number" then colorA = a end
+    end
+    if colorA == nil then colorA = 1 end
+    local regionA = 1
+    if type(tex.GetAlpha) == "function" then
+        local ok, a = pcall(tex.GetAlpha, tex)
+        if ok and type(a) == "number" then regionA = a end
+    end
+    local parentA = 1
+    local frame = parent
+    if frame == nil and type(tex.GetParent) == "function" then
+        local ok, p = pcall(tex.GetParent, tex)
+        if ok then frame = p end
+    end
+    if type(frame) == "table" then
+        if type(frame.GetEffectiveAlpha) == "function" then
+            local ok, a = pcall(frame.GetEffectiveAlpha, frame)
+            if ok and type(a) == "number" then parentA = a end
+        elseif type(frame.GetAlpha) == "function" then
+            local ok, a = pcall(frame.GetAlpha, frame)
+            if ok and type(a) == "number" then parentA = a end
+        end
+    end
+    return colorA * regionA * parentA
+end
+
+local previewBgApplying = false
+local guardedBackgrounds = setmetatable({}, { __mode = "k" })
+
+local function hexRGB(hex)
+    hex = tostring(hex or "")
+    local n = tonumber(hex, 16)
+    if not n then return 0, 0, 0 end
+    return math.floor(n / 65536) / 255, math.floor(n / 256) % 256 / 255, n % 256 / 255
+end
+
+function M.beginPreviewBackgroundWrite()
+    previewBgApplying = true
+end
+
+function M.endPreviewBackgroundWrite()
+    previewBgApplying = false
+end
+
+-- Colour alpha is forced to 1 so region GetAlpha (the slider) is the composite.
+function M.paintPreviewBackground(bg, windowHex, alpha)
+    if type(bg) ~= "table" then return end
+    previewBgApplying = true
+    if type(bg.SetVertexColor) == "function" then pcall(bg.SetVertexColor, bg, 1, 1, 1, 1) end
+    if type(bg.SetColorTexture) == "function" then
+        local r, g, b = hexRGB(windowHex)
+        bg:SetColorTexture(r, g, b, 1)
+    end
+    if alpha ~= nil and type(bg.SetAlpha) == "function" then bg:SetAlpha(alpha) end
+    previewBgApplying = false
+end
+
+-- After the owner (the opacity slider or a later 黑夜 paint) writes the
+-- texture, remember the write for classic restore and re-paint so the
+-- slider is again the composite. No-ops outside preview and during our
+-- own writes.
+function M.guardPreviewComposite(bg, windowHex, hooks)
+    hooks = hooks or {}
+    if type(bg) ~= "table" or guardedBackgrounds[bg] then return end
+    guardedBackgrounds[bg] = true
+    local function after(name, fn)
+        if type(bg[name]) ~= "function" then return end
+        if type(hooksecurefunc) == "function" then
+            hooksecurefunc(bg, name, fn)
+            return
+        end
+        local orig = bg[name]
+        bg[name] = function(self, ...)
+            orig(self, ...)
+            fn(self, ...)
+        end
+    end
+    after("SetColorTexture", function(_, r, g, b, a)
+        if previewBgApplying then return end
+        if type(hooks.isPreview) == "function" and not hooks.isPreview() then return end
+        if type(hooks.rememberColor) == "function" then hooks.rememberColor(r, g, b, a) end
+        local slider
+        if type(hooks.currentAlpha) == "function" then slider = hooks.currentAlpha() end
+        M.paintPreviewBackground(bg, windowHex, slider)
+    end)
+    after("SetAlpha", function(_, a)
+        if previewBgApplying then return end
+        if type(hooks.isPreview) == "function" and not hooks.isPreview() then return end
+        if type(hooks.rememberAlpha) == "function" then hooks.rememberAlpha(a) end
+        M.paintPreviewBackground(bg, windowHex, a)
+    end)
+end
+
 -- The shipped classic slider default. Preview uses tokens.preview.defaultAlpha
 -- (0.94) only when the options default mechanism fills in a missing value.
 M.CLASSIC_SLIDER_ALPHA = 0.8

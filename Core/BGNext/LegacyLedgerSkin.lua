@@ -203,6 +203,7 @@ end
 local refreshClassicRaidTabs -- defined below, after the tab painters
 
 local function restoreSnapshot(registry, snap)
+    if theme() and theme().beginPreviewBackgroundWrite then theme().beginPreviewBackgroundWrite() end
     restoreBorder(registry.main, snap.main)
     restoreTexture(registry.background, snap.background)
     restoreTexture(registry.title, snap.title)
@@ -225,6 +226,7 @@ local function restoreSnapshot(registry, snap)
     -- Instance tabs without a background take their classic colour from the
     -- current selection, not from the first-paint snapshot.
     if #bare > 0 and refreshClassicRaidTabs then pcall(refreshClassicRaidTabs, bare) end
+    if theme() and theme().endPreviewBackgroundWrite then theme().endPreviewBackgroundWrite() end
 end
 
 local function buildGeometryFrames(registry)
@@ -272,13 +274,26 @@ local function applyPreview(registry, alpha)
 
     local bg = registry.background
     if type(bg) == "table" and snapshot and snapshot.background then
-        if (snapshot.background.color or snapshot.background.texture)
-            and type(bg.SetColorTexture) == "function" then
-            local r, g, b = hexRGB(colors.window)
-            bg:SetColorTexture(r, g, b, 1)
+        if snapshot.background.color or snapshot.background.texture or snapshot.background.alpha ~= nil then
+            if theme() and theme().paintPreviewBackground then
+                theme().paintPreviewBackground(bg, colors.window, alpha)
+            end
         end
-        if snapshot.background.alpha ~= nil and type(bg.SetAlpha) == "function" then
-            bg:SetAlpha(alpha)
+        if theme() and theme().guardPreviewComposite then
+            theme().guardPreviewComposite(bg, colors.window, {
+                isPreview = function() return runtimeTheme == "preview" end,
+                rememberColor = function(r, g, b, a)
+                    if snapshot and snapshot.background then
+                        snapshot.background.color = { r, g, b, a == nil and 1 or a }
+                    end
+                end,
+                rememberAlpha = function(a)
+                    if snapshot and snapshot.background then snapshot.background.alpha = a end
+                end,
+                currentAlpha = function()
+                    return snapshot and snapshot.background and snapshot.background.alpha
+                end,
+            })
         end
     end
 
