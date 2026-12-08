@@ -20,6 +20,7 @@ M.excluded = {
     ["test_polestar_ellesmere2"] = true,
     ["test_ui_theme_settings"] = true,
     ["test_options_skin"] = true,
+    ["test_raid_welcome_panel"] = true,
     ["test_polestar_options"] = true,
     ["test_polestar_sidebar"] = true,
     ["test_polestar_popups"] = true,
