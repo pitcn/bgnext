@@ -72,6 +72,10 @@ end
 local function setStatus(panel, value, bad)
     panel.status:SetText(value or "")
     panel.status:SetTextColor(bad and 1 or 0.3, bad and 0.3 or 1, 0.3)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyInk then
+        Style.applyInk(panel.status, { role = "caption", color = bad and "danger" or "success", plain = true })
+    end
 end
 
 local function parseTemplate(panel)
@@ -94,9 +98,20 @@ local function templateBody(template)
     return table.concat(lines, "\n")
 end
 
+-- Empty states say what to do next. A filter that matches nothing keeps its own message.
+function M.historyEmptyText(total, query)
+    if (tonumber(total) or 0) == 0 then return L["尚无本地成交摘要。拍卖成交后点“保存当前成交摘要”即可记录。"] end
+    return L["没有符合条件的摘要。"]
+end
+
+function M.templatesEmptyText()
+    return L["尚无支出模板。在右侧填写名称和“项目=金额”后点“保存”。"]
+end
+
 local function refreshTemplates(panel)
     local templates = Store.listTemplates(BG.BGNext.DB)
     for index, row in ipairs(panel.templateRows) do row:SetShown(templates[index] ~= nil) end
+    if panel.emptyHint then panel.emptyHint:SetShown(#templates == 0) end
     for index, template in ipairs(templates) do
         local row = panel.templateRows[index]
         if not row then
@@ -123,9 +138,20 @@ local function buildTemplates(parent)
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     hint:SetPoint("TOPLEFT", geometry.editorLeft, -10)
     hint:SetText(L["每行填写：项目=金额（金币整数）"])
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyLabel then Style.applyLabel(hint, { role = "caption", color = "textDim" }) end
+    panel.emptyHint = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    panel.emptyHint:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -46)
+    panel.emptyHint:SetWidth(math.max(60, geometry.editorLeft - 24))
+    panel.emptyHint:SetJustifyH("LEFT")
+    panel.emptyHint:SetText(M.templatesEmptyText())
+    panel.emptyHint:Hide()
+    if Style and Style.applyLabel then Style.applyLabel(panel.emptyHint, { role = "caption", color = "textMuted" }) end
     panel.name = edit(panel, 475, 24)
     panel.name:SetPoint("TOPLEFT", geometry.editorLeft, -38)
+    if Style and Style.applyInput then Style.applyInput(panel.name) end
     panel.body = edit(panel, 475, 200, true)
+    if Style and Style.applyInput then Style.applyInput(panel.body) end
     panel.body:SetPoint("TOPLEFT", geometry.editorLeft, -72)
     panel.body:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -16, geometry.bodyBottom)
     panel.body:SetJustifyH("LEFT")
@@ -242,10 +268,14 @@ local function buildHistory(parent)
     local panel = CreateFrame("Frame", nil, parent) panel:SetAllPoints()
     panel.summary = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     panel.summary:SetPoint("TOPLEFT", 18, -20) panel.summary:SetJustifyH("LEFT")
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyInk then Style.applyInk(panel.summary, { role = "heading", color = "text" }) end
     panel.search = edit(panel, 440, 24) panel.search:SetPoint("TOPLEFT", 18, -52)
     panel.search:SetText("")
+    if Style and Style.applyInput then Style.applyInput(panel.search) end
     local search = button(panel, "筛选", 80) search:SetPoint("LEFT", panel.search, "RIGHT", 8, 0)
     panel.body = edit(panel, 650, 240, true) panel.body:SetPoint("TOPLEFT", 18, -88)
+    if Style and Style.applyInput then Style.applyInput(panel.body) end
     panel.body:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -18, geometry.bodyBottom)
     panel.body:SetJustifyH("LEFT") panel.body:SetJustifyV("TOP")
     local save = button(panel, "保存当前成交摘要", 150) save:SetPoint("BOTTOMLEFT", 18, 18)
@@ -283,7 +313,8 @@ local function buildHistory(parent)
                     itemName or ("item:" .. entry.itemId), entry.amount, entry.mine and L["本人"] or "")
             end
         end
-        panel.body:SetText(#lines > 0 and table.concat(lines, "\n") or L["没有符合条件的摘要。"])
+        panel.body:SetText(#lines > 0 and table.concat(lines, "\n")
+            or M.historyEmptyText(#(BG.BGNext.DB.leaderTools.localHistory or {}), query))
     end
     search:SetScript("OnClick", panel.refresh)
     return panel
@@ -297,11 +328,20 @@ local function buildAuctions(parent)
     hint:SetPoint("RIGHT", panel, "RIGHT", -18, 0)
     hint:SetJustifyH("LEFT")
     hint:SetText(L["手动出价同时达到当前价 10 倍且多出至少 1000G 时会再次确认。"])
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyLabel then Style.applyLabel(hint, { role = "caption", color = "textDim" }) end
+    panel.filterButtons = {}
+    panel.paintFilters = function()
+        if Style and Style.paintSelected then
+            Style.paintSelected(panel.filterButtons, state.auctionFilter, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
+        end
+    end
     local previous
     for _, spec in ipairs({ { "all", "全部" }, { "mine", "我参与的" }, { "urgent", "即将结束" } }) do
         local filter = button(panel, spec[2], 90)
         if previous then filter:SetPoint("LEFT", previous, "RIGHT", 8, 0) else filter:SetPoint("TOPLEFT", 18, -15) end
-        filter:SetScript("OnClick", function() state.auctionFilter = spec[1] panel.refresh() end)
+        filter:SetScript("OnClick", function() state.auctionFilter = spec[1] panel.paintFilters() panel.refresh() end)
+        panel.filterButtons[spec[1]] = filter
         previous = filter
     end
     panel.scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
@@ -312,6 +352,7 @@ local function buildAuctions(parent)
     panel.scroll:SetScrollChild(panel.scrollChild)
     panel.empty = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     panel.empty:SetPoint("CENTER") panel.empty:SetText(L["当前没有符合条件的拍品。"])
+    if Style and Style.applyInk then Style.applyInk(panel.empty, { role = "heading", color = "textMuted" }) end
     panel.refresh = function()
         local auctions = Runtime.currentAuctions(state.auctionFilter)
         panel.scrollChild:SetHeight(math.max(1, math.min(#auctions, geometry.maxRows) * geometry.rowHeight))
@@ -347,6 +388,8 @@ local function buildSettlement(parent)
     panel.text:SetPoint("TOPLEFT", 28, -24)
     panel.text:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -28, geometry.textBottom)
     panel.text:SetJustifyH("LEFT") panel.text:SetJustifyV("TOP")
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyInk then Style.applyInk(panel.text, { role = "heading", color = "text" }) end
     panel.confirm = button(panel, "确认当前摘要", 130)
     panel.confirm:SetPoint("BOTTOMLEFT", 28, 25)
     panel.confirm:SetScript("OnClick", function()
@@ -394,6 +437,13 @@ function M.setTab(tab)
     state.tab = tab
     for id, panel in pairs(state.frame.panels) do panel:SetShown(id == tab) end
     local panel = state.frame.panels[tab]
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.paintTabs then
+        Style.paintTabs(state.frame.tabButtons, tab, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
+    elseif Style and Style.paintSelected then
+        Style.paintSelected(state.frame.tabButtons, tab, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
+    end
+    if panel and panel.paintFilters then panel.paintFilters() end
     if panel and panel.refresh then panel.refresh() end
     state.frame:SetScript("OnUpdate", tab == "auctions" and function(_, elapsed)
         state.elapsed = state.elapsed + elapsed
@@ -412,6 +462,17 @@ function M.fitToScreen(frame, parent)
     return scale
 end
 
+-- Esc closes the window, like the bill, overview and reset-prompt windows.
+-- A plain hide: OnHide already releases any focused edit box.
+function M.registerEscClose(name)
+    if type(UISpecialFrames) ~= "table" then return false end
+    for _, existing in ipairs(UISpecialFrames) do
+        if existing == name then return true end
+    end
+    table.insert(UISpecialFrames, name)
+    return true
+end
+
 function M.buildWindow()
     if state.frame then return state.frame end
     if type(CreateFrame) ~= "function" or type(BG.CreateButton) ~= "function" then return nil end
@@ -425,6 +486,10 @@ function M.buildWindow()
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -14) title:SetText(L["团长工具"])
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton") close:SetPoint("TOPRIGHT", -3, -3)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(frame, { surface = "window", alphaRole = "window", title = title, titleRole = "sectionTitle", closeButton = close })
+    end
     local content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", 10, -Layout.HEADER_HEIGHT)
     content:SetPoint("BOTTOMRIGHT", -10, Layout.BOTTOM_INSET)
@@ -432,12 +497,13 @@ function M.buildWindow()
         templates = buildTemplates(content), history = buildHistory(content),
         auctions = buildAuctions(content), settlement = buildSettlement(content),
     }
+    frame.tabButtons = {}
     local previous
     for _, spec in ipairs({ { "templates", "支出模板" }, { "history", "成交摘要" }, { "auctions", "拍卖中心" }, { "settlement", "实收与分金" } }) do
         local tab = button(frame, spec[2], 112)
         if previous then tab:SetPoint("LEFT", previous, "RIGHT", 6, 0) else tab:SetPoint("TOPLEFT", 16, -38) end
         tab:SetScript("OnClick", function() M.setTab(spec[1]) end)
-        frame.panels[spec[1]].tabButton = tab previous = tab
+        frame.panels[spec[1]].tabButton = tab frame.tabButtons[spec[1]] = tab previous = tab
     end
     frame:SetScript("OnShow", function(self) M.fitToScreen(self, UIParent) end)
     frame:SetScript("OnHide", function(self)
@@ -450,6 +516,7 @@ function M.buildWindow()
         )
     end)
     M.fitToScreen(frame, UIParent)
+    M.registerEscClose("BGNextLeaderToolsFrame")
     frame:Hide() state.frame = frame
     return frame
 end

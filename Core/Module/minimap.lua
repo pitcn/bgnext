@@ -59,6 +59,36 @@ local function setIconTint(icon, hover)
     end
 end
 
+-- Row colours for one hover state under the active theme. Preview hover is a
+-- soft band with a 2px gold marker on the left edge, primary text and a gold
+-- icon; classic keeps the gold text tint.
+local activeMenu
+
+local function applyRowColors(button, hovered)
+    local label, icon = button.label, button.icon
+    local theme = activeMenu
+    if theme then
+        local Style = theme.style
+        if button.hoverBg then
+            if hovered then button.hoverBg:Show() else button.hoverBg:Hide() end
+        end
+        if button.hoverMark then
+            if hovered then button.hoverMark:Show() else button.hoverMark:Hide() end
+        end
+        label:SetTextColor(Style.rgba("text"))
+        if icon.SetVertexColor then icon:SetVertexColor(Style.rgba(hovered and "accent" or "textDim")) end
+        if button.check and button.check.SetVertexColor then
+            button.check:SetVertexColor(Style.rgba("accent"))
+        end
+    else
+        if button.hoverBg then button.hoverBg:Hide() end
+        if button.hoverMark then button.hoverMark:Hide() end
+        label:SetTextColor(1, hovered and 0.82 or 1, hovered and 0 or 1)
+        setIconTint(icon, hovered)
+        if button.check and button.check.SetVertexColor then button.check:SetVertexColor(0.2, 1, 0.2) end
+    end
+end
+
 local function addonVersion()
     local getter = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
     if not getter then return nil end
@@ -81,11 +111,36 @@ local function isLocked()
     return (BiaoGe and BiaoGe.lock) and true or false
 end
 
+local entryMenuDividers = {}
+
 local function makeDivider(parent)
     local d = parent:CreateTexture(nil, "ARTWORK")
     d:SetHeight(1)
     d:SetColorTexture(1, 1, 1, 0.15)
+    entryMenuDividers[#entryMenuDividers + 1] = d
     return d
+end
+
+-- The menu is square in both appearance themes. Classic keeps the original
+-- dark ground, text and gold hover; the preview theme reads the shared tokens.
+-- It is re-read on every open, so switching themes needs no extra hook.
+local CLASSIC_MENU = {
+    ground = { 0.05, 0.05, 0.07, 0.96 }, line = { 1, 1, 1, 0.14 },
+}
+
+local function previewMenu()
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if not (Style and type(Style.isPreviewActive) == "function" and Style.isPreviewActive()) then
+        return nil
+    end
+    local overlays = BG.BGNext.UITheme.tokens.preview.overlays
+    return {
+        style = Style,
+        ground = { Style.rgba("panel", Style.alpha("popup")) },
+        line = { Style.rgba("white", overlays.edge) },
+        divider = { Style.rgba("white", overlays.hairline) },
+        band = { Style.rgba("white", overlays.selected) },
+    }
 end
 
 local function showRegion(region, shown)
@@ -105,15 +160,13 @@ local function ensureEntryMenu()
     if entryMenu.SetToplevel then entryMenu:SetToplevel(true) end
     entryMenu:SetClampedToScreen(true)
     entryMenu:EnableMouse(true)
-    if entryMenu.SetBackdrop then
-        entryMenu:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 16,
-            insets = { left = 4, right = 4, top = 4, bottom = 4 },
-        })
-        if entryMenu.SetBackdropColor then entryMenu:SetBackdropColor(0.05, 0.05, 0.07, 0.96) end
-        if entryMenu.SetBackdropBorderColor then entryMenu:SetBackdropBorderColor(0.6, 0.6, 0.65, 1) end
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if not (Style and Style.applySquareBox
+        and Style.applySquareBox(entryMenu, CLASSIC_MENU.ground, CLASSIC_MENU.line)) then
+        -- Never leave the menu transparent over the game world.
+        local fallback = entryMenu:CreateTexture(nil, "BACKGROUND")
+        fallback:SetAllPoints(entryMenu)
+        fallback:SetColorTexture(unpack(CLASSIC_MENU.ground))
     end
     local headerIcon = entryMenu:CreateTexture(nil, "ARTWORK")
     headerIcon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -129,6 +182,7 @@ local function ensureEntryMenu()
         entryMenuVersion = entryMenu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         entryMenuVersion:SetPoint("TOPRIGHT", entryMenu, "TOPRIGHT", -(INSET + ROW_PAD_X), -(TOP_PAD + 5))
         entryMenuVersion:SetText(version)
+        if entryMenuVersion.GetTextColor then entryMenuVersion.classicColor = { entryMenuVersion:GetTextColor() } end
     end
     local headerDivider = makeDivider(entryMenu)
     local headerDividerY = -(TOP_PAD + HEADER_HEIGHT + SEP_GAP)
@@ -179,12 +233,10 @@ local function ensureEntryMenu()
             end
         end
         button:SetScript("OnEnter", function()
-            label:SetTextColor(1, 0.82, 0)
-            setIconTint(icon, true)
+            applyRowColors(button, true)
         end)
         button:SetScript("OnLeave", function()
-            label:SetTextColor(1, 1, 1)
-            setIconTint(icon, false)
+            applyRowColors(button, false)
         end)
         button:Hide()
         entryMenuRows[id] = button
@@ -271,6 +323,50 @@ local function anchorEntryMenu(anchor)
     entryMenu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
 
+local function applyEntryMenuTheme()
+    activeMenu = previewMenu()
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    local theme = activeMenu
+    local ground = theme and theme.ground or CLASSIC_MENU.ground
+    local line = theme and theme.line or CLASSIC_MENU.line
+    if Style and Style.applySquareBox then
+        Style.applySquareBox(entryMenu, ground, line)
+    end
+    if theme then
+        entryMenuTitle:SetTextColor(theme.style.rgba("text"))
+        if entryMenuVersion then entryMenuVersion:SetTextColor(theme.style.rgba("textMuted")) end
+    else
+        entryMenuTitle:SetTextColor(1, 0.82, 0)
+        local c = entryMenuVersion and entryMenuVersion.classicColor
+        if c and #c >= 3 then entryMenuVersion:SetTextColor(unpack(c)) end
+    end
+    for _, divider in ipairs(entryMenuDividers) do
+        divider:SetColorTexture(unpack(theme and theme.divider or { 1, 1, 1, 0.15 }))
+    end
+    for _, button in pairs(entryMenuRows) do
+        if theme and not button.hoverBg then
+            -- Created once, on the first preview open; classic never allocates it.
+            local hoverBg = button:CreateTexture(nil, "HIGHLIGHT")
+            hoverBg:SetAllPoints(button)
+            hoverBg:Hide()
+            button.hoverBg = hoverBg
+            local hoverMark = button:CreateTexture(nil, "HIGHLIGHT")
+            hoverMark:SetWidth(2)
+            hoverMark:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
+            hoverMark:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
+            hoverMark:Hide()
+            button.hoverMark = hoverMark
+        end
+        if theme then
+            button.hoverBg:SetColorTexture(unpack(theme.band))
+            button.hoverMark:SetColorTexture(theme.style.rgba("accent"))
+        end
+        local classicHighlight = button.GetHighlightTexture and button:GetHighlightTexture()
+        if classicHighlight and classicHighlight.SetAlpha then classicHighlight:SetAlpha(theme and 0 or 1) end
+        applyRowColors(button, false)
+    end
+end
+
 -- Projects the menu fresh from live state each time it opens, so the labels,
 -- actions and lock checkmark never go stale. The role item is present only when
 -- the current client can open the role overview; the lock item only when the
@@ -289,6 +385,7 @@ local function openEntryMenu(clicked)
         locked = isLocked(),
     }
     local groups = EntryInteractions.menuGroups(state)
+    applyEntryMenuTheme()
     entryMenu:SetFrameLevel(MENU_LEVEL)
     if entryMenu.Raise then entryMenu:Raise() end
     for _, button in pairs(entryMenuRows) do button:Hide() end
@@ -313,8 +410,6 @@ local function openEntryMenu(clicked)
             y = y + ROW_HEIGHT
             button:SetFrameLevel(MENU_LEVEL + 1)
             button.label:SetText(menuText(menuItem))
-            button.label:SetTextColor(1, 1, 1)
-            setIconTint(button.icon, false)
             local w = button.label:GetStringWidth()
             if w > maxText then maxText = w end
             if menuItem.toggle then

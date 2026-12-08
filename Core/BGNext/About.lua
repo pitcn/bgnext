@@ -1,6 +1,9 @@
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
+local _, ns = ...
+local L = ns and ns.L or setmetatable({}, { __index = function(_, key) return tostring(key) end })
+
 local M = {}
 
 local function bulletList(values)
@@ -17,6 +20,8 @@ function M.buildText(kind, info)
             info.projectName,
             info.summary,
             "作者：" .. info.author,
+            L["界面外观"],
+            L["想换个界面？在“设置 → 外观预览”中开启 BGNext 预览主题，随时可切回经典外观；不会自动弹出，也不影响账单与拍卖数据。"],
             "项目缘起",
             "BGNext 响应网易DD发起的“BGLite增强版开发激励活动”而建立。项目由社区自行开发和维护，不是《魔兽世界》、网易DD或 BGLite 上游作者的官方产品，也不代表任何一方对本项目背书。",
             "活动公告：" .. info.activityUrl,
@@ -92,6 +97,14 @@ local function createPanel(info)
     body:SetSpacing(5)
     body:SetFont(BIAOGE_TEXT_FONT, 14, "")
     body:SetTextColor(0.92, 0.92, 0.92)
+
+    -- Preview look only; classic keeps the colours set above.
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(panel, { surface = "window", alphaRole = "popup", title = title, closeButton = close })
+        Style.applyInk(body, { role = "heading", color = "textDim", plain = true })
+        Style.applyScrollBar(scroll)
+    end
 
     panel:SetScript("OnSizeChanged", function(_, width)
         content:SetWidth(math.max(1, width - 68))

@@ -335,6 +335,7 @@ function M.BuildPanel(parent)
     if type(CreateFrame) ~= "function" or type(BG.Init2) ~= "function" then return end
 
     BG.Init2(function()
+        local Style = BG.BGNext.UIStyle
         local adapters = BG.BGNext.OwnCharactersAdapters
         local catalogs = BG.BGNext.OwnCharactersCatalog
         if not adapters or not catalogs then return end
@@ -386,6 +387,10 @@ function M.BuildPanel(parent)
         end)
         scaleSlider:SetScript("OnShow", syncScale)
         syncScale()
+        if Style then
+            Style.applySlider(scaleSlider)
+            Style.applyLabel(scaleLabel, {role = "heading", color = "text", plain = true})
+        end
         local resetScale = BG.CreateButton(parent)
         resetScale:SetSize(130, 25)
         resetScale:SetPoint("TOPLEFT", parent, 250, y - 27)
@@ -398,6 +403,7 @@ function M.BuildPanel(parent)
         scaleHint:SetJustifyH("LEFT")
         scaleHint:SetWordWrap(true)
         scaleHint:SetText(L["仅调整角色总览和悬停预览；超出屏幕时自动限制大小。"])
+        if Style then Style.applyLabel(scaleHint, {role = "body", color = "textMuted", plain = true}) end
         y = y - 115
 
         local rebuildOrderRows
@@ -405,6 +411,10 @@ function M.BuildPanel(parent)
         sortHeading:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
         sortHeading:SetPoint("TOPLEFT", parent, 15, y)
         sortHeading:SetText(L["角色自动排序"])
+        if Style then
+            Style.applyLabel(sortHeading, {role = "sectionTitle", color = "accent", plain = true})
+            Style.applySectionRule(sortHeading)
+        end
         y = y - 25
         local sortButtons = {}
         local function syncSortButtons()
@@ -413,6 +423,8 @@ function M.BuildPanel(parent)
                 local button = sortButtons[index]
                 button:SetText(L[option.title])
                 if selected then button:LockHighlight() else button:UnlockHighlight() end
+                -- Preview: the current order is gold instead of the native glow.
+                if Style and Style.setButtonSelected then Style.setButtonSelected(button, selected) end
             end
         end
         for index, option in ipairs(M.sortOptions) do
@@ -439,6 +451,10 @@ function M.BuildPanel(parent)
             heading:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
             heading:SetPoint("TOPLEFT", parent, 15, y)
             heading:SetText(BG.STC_g1(L[group.title]))
+            if Style then
+                Style.applyLabel(heading, {role = "sectionTitle", color = "accent", stripMarkup = true, plain = true})
+                Style.applySectionRule(heading)
+            end
             y = y - 25
 
             for _, column in ipairs(catalog[group.key] or {}) do
@@ -460,6 +476,7 @@ function M.BuildPanel(parent)
                     check:SetScript("OnShow", function(self)
                         self:SetChecked(M.isVisible(root, family, group.section, column.id, catalog))
                     end)
+                    if Style then Style.applyToggle(check, {keepCenter = true}) end
                     y = y - 26
                 end
             end
@@ -488,6 +505,10 @@ function M.BuildPanel(parent)
         orderHeading:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
         orderHeading:SetPoint("TOPLEFT", parent, 15, y)
         orderHeading:SetText(BG.STC_g1(L["角色顺序"]))
+        if Style then
+            Style.applyLabel(orderHeading, {role = "sectionTitle", color = "accent", stripMarkup = true, plain = true})
+            Style.applySectionRule(orderHeading)
+        end
         y = y - 25
         local orderTop, orderControls = y, {}
         local layoutLowerControls
@@ -619,6 +640,10 @@ function M.BuildPanel(parent)
             clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
             clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 110)
             parent:SetSize(400, layout.height + 40)
+            if Style then
+                Style.applyToggle(showNonMaxCheck, {keepCenter = true, reanchored = true})
+                Style.applyToggle(enabledCheck, {keepCenter = true, reanchored = true})
+            end
         end
         layoutLowerControls(M.characterOrderLayout(#M.characterOrderRows(root, family, Model), orderTop))
 

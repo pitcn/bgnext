@@ -67,6 +67,12 @@ local function buildPanel()
     description:SetTextColor(0.82, 0.82, 0.82)
     description:SetText(L["BGNext 不会读取或迁移旧版历史表格、交易记录和邮件记录。若旧数据仍保存在本地，可在这里手动清理以减少常驻内存。"])
 
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and type(Style.applyLabel) == "function" then
+        Style.applyLabel(heading, {role = "sectionTitle", color = "accent", plain = true})
+        Style.applyLabel(description, {role = "body", color = "textDim", plain = true})
+    end
+
     local status = panel:CreateFontString(nil, "OVERLAY")
     status:SetPoint("TOPLEFT", description, "BOTTOMLEFT", 0, -18)
     status:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
@@ -84,15 +90,27 @@ local function buildPanel()
     note:SetTextColor(1, 0.82, 0)
     note:SetText(L["此操作不可恢复。建议先退出游戏并备份 WTF 文件夹；当前账单、设置、心愿清单、当前团结算和角色总览不会被删除。"])
 
+    -- Preview ink for the warning note and the state line; the owner keeps its
+    -- colours in classic and repaints the state on every refresh.
+    local function ink(region, color)
+        local Style = BG.BGNext and BG.BGNext.UIStyle
+        if Style and type(Style.applyInk) == "function" then
+            Style.applyInk(region, { role = "body", color = color, plain = true })
+        end
+    end
+    ink(note, "warning")
+
     local function refresh()
         local present, count = M.detect(BiaoGe)
         if present then
             status:SetText(string.format(L["检测到 %d 项旧历史数据。"], count))
             status:SetTextColor(1, 0.82, 0)
+            ink(status, "warning")
             button:Enable()
         else
             status:SetText(L["未检测到旧历史数据。"])
             status:SetTextColor(0.35, 0.85, 0.55)
+            ink(status, "success")
             button:Disable()
         end
     end

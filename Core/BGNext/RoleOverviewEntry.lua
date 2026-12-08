@@ -364,6 +364,11 @@ local function ensureWindow()
     })
     window:SetBackdropColor(0, 0, 0, 0.85)
     window:SetBackdropBorderColor(0, 0, 0, 1)
+    -- Preview look only (classic keeps the black backdrop above).
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(window, { surface = "window", alphaRole = "window" })
+    end
     window:SetSize(480, 200)
     window:SetMovable(true)
     if window.SetClampedToScreen then window:SetClampedToScreen(true) end
@@ -435,8 +440,15 @@ local function ensureWindow()
             button:SetNormalTexture(textures[id])
         end
         button:SetAlpha(0.72)
-        button:SetScript("OnEnter", function(self) self:SetAlpha(1) end)
-        button:SetScript("OnLeave", function(self) self:SetAlpha(0.72) end)
+        if Style and Style.applyControlGlyph then Style.applyControlGlyph(button) end
+        button:SetScript("OnEnter", function(self)
+            self:SetAlpha(1)
+            if Style and Style.setControlGlyphHover then Style.setControlGlyphHover(self, true) end
+        end)
+        button:SetScript("OnLeave", function(self)
+            self:SetAlpha(0.72)
+            if Style and Style.setControlGlyphHover then Style.setControlGlyphHover(self, false) end
+        end)
         if last then
             button:SetPoint("TOPRIGHT", last, "TOPLEFT", -3, 0)
         else

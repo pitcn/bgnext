@@ -38,6 +38,8 @@ return function(test)
     local about = dofile("Core/BGNext/About.lua")
     local aboutText = about.buildText("about", info)
     test.eq(aboutText:find("非官方", 1, true) ~= nil, true, "independent status disclosed")
+test.eq(aboutText:find("设置 → 外观预览", 1, true) ~= nil, true, "about points to the preview theme setting")
+test.eq(aboutText:find("不会自动弹出", 1, true) ~= nil, true, "about says the theme never pops up by itself")
     test.eq(aboutText:find("BGLite 2.4.2", 1, true) ~= nil, true, "upstream foundation disclosed")
     test.eq(aboutText:find("新增功能代码由社区独立原创实现", 1, true) ~= nil, true,
         "original enhancement scope disclosed")

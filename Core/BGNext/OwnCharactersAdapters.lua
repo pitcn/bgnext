@@ -122,12 +122,19 @@ local TITAN_LEGENDARY_GROUPS = {
     { 265570, 265569, 265568, 265567, 265566, 265565, 265564, 265563,
       22632, 265841 },
     { 17142, 269677, 269675, 269672, 269679, 269676, 269680, 269674, 272955 },
-    { 34334 },
+    -- 索利达尔，群星之怒: original 34334 plus the Titan P6 variants (269842 is the
+    -- 270158 exchange reward in DB_Loot_Titan_P6.lua; 269845-269849 are its
+    -- higher item-level variants in the Titan client item table).
+    { 269849, 269848, 269847, 269846, 269845, 269842, 34334 },
 }
 
 local TITAN_UPGRADE_ITEMS = {
     265340, 265524, 267339, 269664, 265335, 265523, 267338, 269667,
     265526, 267335, 269669, 267340, 269665, 269670,
+    -- P6 upgrade originals (DB_Loot_Titan_P6.lua)
+    270148, 270157, 270156, 270149, 270150, 270158,
+    -- P7 legendary upgrade materials (DB_Loot_Titan_P7.lua), 1st..6th upgrade
+    270908, 270907, 270906, 270902, 270904, 270903, 270905,
 }
 
 local function clone(value, seen)

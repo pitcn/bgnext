@@ -1,4 +1,10 @@
+param(
+    [ValidateSet('classic', 'preview', 'both')]
+    [string]$Theme = 'both'
+)
+
 $ErrorActionPreference = "Stop"
+$env:BGN_TEST_THEME = $Theme
 
 $lua = Get-Command lua5.1, lua -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($lua) {

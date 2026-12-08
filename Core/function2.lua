@@ -2508,6 +2508,58 @@ local classColordown = CreateColor(r, g, b, .1)
 local disColorup = CreateColor(.5, .5, .5, .7)
 local disColordown = CreateColor(0, 0, 0, .3)
 local borderAlpha = 1
+-- Hover/enable behaviour shared by every BG.CreateButton button. These are single
+-- functions, so nothing is allocated per button, per SetScript or per hover.
+-- Frame:SetScript clears earlier HookScript hooks on that handler, so re-hooking
+-- after each SetScript leaves exactly one hook of each kind.
+local function sharedButtonEnter(bt)
+    local UIStyle = BG.BGNext and BG.BGNext.UIStyle
+    if UIStyle and UIStyle.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
+        bt._BGNextRestState = bt._BGNextVisualState or "normal"
+        UIStyle.setButtonState(bt, "hover", BiaoGe.options.alpha)
+    else
+        bt.bg:SetGradient("VERTICAL", classColordown, classColorup)
+        bt:SetBackdropBorderColor(r, g, b, borderAlpha)
+        bt:GetFontString():SetTextColor(1, 1, 1)
+    end
+end
+
+local function sharedButtonLeave(bt)
+    GameTooltip:Hide()
+    local UIStyle = BG.BGNext and BG.BGNext.UIStyle
+    if UIStyle and UIStyle.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
+        local state = bt._BGNextRestState or bt._BGNextVisualState or "normal"
+        bt._BGNextRestState = nil
+        UIStyle.setButtonState(bt, state, BiaoGe.options.alpha)
+    else
+        bt.bg:SetGradient("VERTICAL", blackdown, blackup)
+        bt:SetBackdropBorderColor(0, 0, 0, borderAlpha)
+        bt:GetFontString():SetTextColor(1, .82, 0)
+    end
+end
+
+local function sharedButtonScriptHook(bt, name)
+    if name == "OnEnter" then
+        bt:HookScript("OnEnter", sharedButtonEnter)
+    elseif name == "OnLeave" then
+        bt:HookScript("OnLeave", sharedButtonLeave)
+    end
+end
+
+local function sharedButtonEnabledHook(bt, enabled)
+    local UIStyle = BG.BGNext and BG.BGNext.UIStyle
+    if UIStyle and UIStyle.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
+        bt._BGNextRestState = nil
+        UIStyle.setButtonState(bt, enabled and "normal" or "disabled", BiaoGe.options.alpha)
+    elseif enabled == true then
+        bt.bg:SetGradient("VERTICAL", blackdown, blackup)
+        bt:GetFontString():SetTextColor(1, .82, 0)
+    elseif enabled == false then
+        bt.bg:SetGradient("VERTICAL", disColordown, disColorup)
+        bt:GetFontString():SetTextColor(.5, .5, .5)
+    end
+end
+
 function BG.CreateButton(parent)
     local bt = CreateFrame("Button", nil, parent, "BackdropTemplate")
     local UIStyle = BG.BGNext and BG.BGNext.UIStyle
@@ -2532,45 +2584,8 @@ function BG.CreateButton(parent)
         end
     end
 
-    hooksecurefunc(bt, "SetScript", function(arg1, arg2, ...)
-        if arg2 == "OnEnter" then
-            bt:HookScript("OnEnter", function()
-                if UIStyle and UIStyle.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
-                    bt._BGNextRestState = bt._BGNextVisualState or "normal"
-                    UIStyle.setButtonState(bt, "hover", BiaoGe.options.alpha)
-                else
-                    bt.bg:SetGradient("VERTICAL", classColordown, classColorup)
-                    bt:SetBackdropBorderColor(r, g, b, borderAlpha)
-                    bt:GetFontString():SetTextColor(1, 1, 1)
-                end
-            end)
-        elseif arg2 == "OnLeave" then
-            bt:HookScript("OnLeave", function()
-                GameTooltip:Hide()
-                if UIStyle and UIStyle.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
-                    local state = bt._BGNextRestState or bt._BGNextVisualState or "normal"
-                    bt._BGNextRestState = nil
-                    UIStyle.setButtonState(bt, state, BiaoGe.options.alpha)
-                else
-                    bt.bg:SetGradient("VERTICAL", blackdown, blackup)
-                    bt:SetBackdropBorderColor(0, 0, 0, borderAlpha)
-                    bt:GetFontString():SetTextColor(1, .82, 0)
-                end
-            end)
-        end
-    end)
-    hooksecurefunc(bt, "SetEnabled", function(arg1, arg2, ...)
-        if UIStyle and UIStyle.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
-            bt._BGNextRestState = nil
-            UIStyle.setButtonState(bt, arg2 and "normal" or "disabled", BiaoGe.options.alpha)
-        elseif arg2 == true then
-            bt.bg:SetGradient("VERTICAL", blackdown, blackup)
-            bt:GetFontString():SetTextColor(1, .82, 0)
-        elseif arg2 == false then
-            bt.bg:SetGradient("VERTICAL", disColordown, disColorup)
-            bt:GetFontString():SetTextColor(.5, .5, .5)
-        end
-    end)
+    hooksecurefunc(bt, "SetScript", sharedButtonScriptHook)
+    hooksecurefunc(bt, "SetEnabled", sharedButtonEnabledHook)
     function bt:Disable()
         self:SetEnabled(false)
     end

@@ -145,6 +145,13 @@ if BG.Init then
         local root = BG.BGNext.DB
         if not root and type(BiaoGe) == "table" then root = BiaoGe.BGNext end
         if root then M.sanitize(root) end
+        -- Before Options.lua's Init writes the classic 0.8 default: a missing
+        -- 背景材质透明度 becomes 0.94 in preview. A saved number is left alone.
+        local Theme = BG.BGNext and BG.BGNext.UITheme
+        if Theme and type(Theme.ensureOptionsAlpha) == "function"
+            and type(BiaoGe) == "table" and type(BiaoGe.options) == "table" then
+            Theme.ensureOptionsAlpha(BiaoGe.options, BiaoGe.Alpha, root or BG.BGNext.DB)
+        end
     end)
 end
 

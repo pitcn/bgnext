@@ -65,6 +65,7 @@ return function(test)
     local label = "无限服专精默认方案待验证，沿用当前方案"
     local uiEnv = { BG = BG, resolveFollowTarget = function() return nil end,
         L = setmetatable({}, { __index = function(_, key) return key end }),
+        tipLine = function(_, text) tooltip[#tooltip + 1] = text end,
         followButton = { SetScript = function(_, _, fn) onEnter = fn end },
         GameTooltip = { SetOwner = function() end, Show = function() end,
             AddLine = function(_, text) tooltip[#tooltip + 1] = text end } }

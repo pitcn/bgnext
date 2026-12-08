@@ -100,6 +100,7 @@ Core\TongBao\Channel.lua
 
 Core\BiaoGe.lua
 Core\BGNext\GuideUI.lua
+Core\BGNext\LedgerGridSkin.lua
 Core\BGNext\LegacyLedgerSkin.lua
 Core\BGNext\EquipmentFilterUI.lua
 Core\BGNext\WishlistBrowse.lua
@@ -131,6 +132,11 @@ Core\Module\hooks.lua
 
 Core\Module\minimap.lua
 Core\Options.lua
+Core\BGNext\OptionsSkin.lua
 Core\BGNext\FeatureManagementUI.lua
+Core\BGNext\AuctionHappySayDefault.lua
 Core\BGNext\UIThemeSettings.lua
 Core\BGNext\LegacyHistoryCleanup.lua
+Core\BGNext\SidebarSkin.lua
+Core\BGNext\PopupSkin.lua
+Core\BGNext\CheckSkin.lua

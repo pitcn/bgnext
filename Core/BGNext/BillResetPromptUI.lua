@@ -55,6 +55,21 @@ local function ensureFrame()
     frame.keepButton = BG.CreateButton(frame)
     frame.keepButton:SetScript("OnClick", function() decide("keep") end)
 
+    -- Preview look only; the classic theme keeps the backdrop above untouched.
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(frame, { surface = "window", alphaRole = "popup", title = frame.title, titleRole = "sectionTitle" })
+        Style.styleText(frame.message, "primary", "FFFFFF")
+        -- The clear button discards a bill: it rests in the danger state (hover and
+        -- leave restore it). The flag is read only by the preview palette.
+        if type(Style.registerButton) == "function" then Style.registerButton(frame.clearButton) end
+        frame.clearButton._BGNextVisualState = "danger"
+        if Style.isPreviewActive() and type(Style.setButtonState) == "function" then
+            local options = BiaoGe and BiaoGe.options
+            Style.setButtonState(frame.clearButton, "danger", options and options.alpha)
+        end
+    end
+
     frame:SetScript("OnHide", function() decide("keep") end)
     if type(UISpecialFrames) == "table" then
         table.insert(UISpecialFrames, "BGNextBillResetPromptFrame")

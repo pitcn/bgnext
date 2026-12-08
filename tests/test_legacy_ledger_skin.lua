@@ -53,9 +53,11 @@ return function(test)
                    { r = self.gradMax[1], g = self.gradMax[2], b = self.gradMax[3], a = self.gradMax[4] }
         end
         function tex:SetGradient(orientation, minC, maxC)
+            self.color = nil
             self.gradMin = { minC.r, minC.g, minC.b, minC.a }
             self.gradMax = { maxC.r, maxC.g, maxC.b, maxC.a }
         end
+        function tex:SetColorTexture(...) self.color = { ... } end
         function tex:GetAlpha() return self.alpha end
         function tex:SetAlpha(aa) self.alpha = aa end
         return tex
@@ -101,6 +103,14 @@ return function(test)
         background.alpha = 0.58
         background.mutateGeometryOnStyle = false
         local title = fakeGradientTexture(0.4, 0.4, 0.4, 0.2, 0.4, 0.4, 0.4, 0.0)
+        local function text(size)
+            local f = fakeTab(true,0,0,0,1,0,0.75,1,1).font
+            f.font = {"Fonts/CLASSIC.TTF",size,"OUTLINE"}
+            function f:GetFont() return unpack(self.font) end
+            function f:SetFont(...) self.font = {...} end
+            return f
+        end
+        local titleText, version, line = text(15), text(12), fakeTexture(.4,.4,.4,.5)
 
         function main:GetParent() return "parent" end
         function main:GetNumPoints() return 1 end
@@ -138,6 +148,7 @@ return function(test)
             main = main,
             background = background,
             title = title,
+            titleText = titleText, version = version, line = line,
             moduleTabs = moduleTabs,
             raidTabs = raidTabs,
             classic = {
@@ -168,6 +179,9 @@ return function(test)
                     },
                     alpha = title.alpha,
                 },
+                titleText = {font=titleText.font, color=titleText.color},
+                version = {font=version.font, color=version.color},
+                line = {unpack(line.color)},
                 moduleTabs = { tabVisual(moduleTabs[1]), tabVisual(moduleTabs[2]) },
                 raidTabs = { tabVisual(raidTabs[1]), tabVisual(raidTabs[2]) },
             }
@@ -189,20 +203,30 @@ return function(test)
 
     test.eq(Skin.apply("preview", registry, 0.58), true, "preview applies")
     local afterFirst = registry.visualState()
-    test.eq(afterFirst.background.color[1] < before.background.color[1], true,
-        "preview changes a background even without GetColorTexture")
+    test.eq(string.format("%02X%02X%02X",
+        math.floor(afterFirst.background.color[1] * 255 + 0.5),
+        math.floor(afterFirst.background.color[2] * 255 + 0.5),
+        math.floor(afterFirst.background.color[3] * 255 + 0.5)), "101A2C",
+        "preview paints the window token on the background even without GetColorTexture")
     test.eq(afterFirst.background.color[4], 1,
         "preview color texture stays opaque before region alpha")
     test.eq(afterFirst.background.alpha, 0.58,
         "legacy alpha is applied once at the region level")
     test.eq(afterFirst.moduleTabs[2].bg.color[4], 1,
         "tab color texture stays opaque before region alpha")
-    test.eq(afterFirst.moduleTabs[2].bg.alpha, 0.72,
-        "inactive tab receives one bounded local alpha lift")
-    test.eq(afterFirst.moduleTabs[2].bg.color[1] ~= before.moduleTabs[2].bg.color[1], true,
-        "preview changes an inactive tab even without GetColorTexture")
-    test.eq(afterFirst.title.gradient[1] ~= before.title.gradient[1], true,
-        "preview changes a title even without GetGradient")
+    test.eq(afterFirst.moduleTabs[2].bg.alpha, 0.58,
+        "inactive text tab sits at the window alpha (no lift)")
+    test.eq(string.format("%02X%02X%02X",
+        math.floor(afterFirst.moduleTabs[2].bg.color[1] * 255 + 0.5),
+        math.floor(afterFirst.moduleTabs[2].bg.color[2] * 255 + 0.5),
+        math.floor(afterFirst.moduleTabs[2].bg.color[3] * 255 + 0.5)), "101A2C",
+        "preview paints the window token on an inactive text tab even without GetColorTexture")
+    eqTable(registry.title.color, { 34/255, 52/255, 90/255, 1 }, "preview title is solid sky")
+    eqTable(registry.line.color, {1,1,1,.1}, "preview title rule is a white hairline")
+    eqTable(registry.titleText.color, {242/255,246/255,251/255,1}, "preview title uses text")
+    eqTable(registry.version.color, {186/255,198/255,216/255,1}, "preview version uses textDim")
+    test.eq(registry.titleText.font[3], "", "preview drops title outline")
+    test.eq(registry.version.font[2], 12, "preview version remains 12px")
     test.eq(registry.moduleTabs[1]._BGNextVisualState, "selected",
         "disabled module tab uses selected state")
     test.eq(registry.moduleTabs[2]._BGNextVisualState, "normal",
@@ -235,6 +259,7 @@ return function(test)
     test.eq(registry.main.height, 700, "navigation refresh preserves height")
     registry.moduleTabs[2].enabled = true
     test.eq(Skin.apply("classic", registry, 0.58), true, "classic restores")
+    test.eq(registry.title.color, nil, "classic restores the gradient instead of solid paint")
     eqTable(registry.visualState(), before, "classic is byte-for-byte visual restore")
 
     registry.raidTabs[1].enabled = true
@@ -340,8 +365,11 @@ return function(test)
     test.eq(warnCount, 1, "warning remains once per session after a later success")
     BG.MainFrame = registry.main
 
-    test.eq(Skin.applySavedPreference(), true, "missing preference applies classic")
-    test.eq(Skin.getRuntimeTheme(), "classic", "missing preference stays classic")
+    test.eq(Skin.applySavedPreference(), true, "missing preference applies preview")
+    test.eq(Skin.getRuntimeTheme(), "preview", "missing preference is preview")
+    BiaoGe.BGNext.settings.uiTheme = "classic"
+    test.eq(Skin.applySavedPreference(), true, "explicit classic applies classic")
+    test.eq(Skin.getRuntimeTheme(), "classic", "explicit classic is kept")
     BiaoGe.BGNext.settings.uiTheme = "future"
     test.eq(Skin.applySavedPreference(), true, "invalid preference applies classic")
     test.eq(Skin.getRuntimeTheme(), "classic", "invalid preference stays classic")

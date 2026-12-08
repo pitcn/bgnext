@@ -460,6 +460,8 @@ if runtimeReady() then
         main.description:SetFont(BIAOGE_TEXT_FONT, 12, "OUTLINE")
         main.description:SetTextColor(1, 0.82, 0)
         main.description:SetWidth(560)
+        -- Gold is reserved for actions in preview; the mode hint is secondary text.
+        if Style.applyInk then Style.applyInk(main.description, { role = "caption", color = "textDim" }) end
 
         main.toolbar = CreateFrame("Frame", nil, main)
         main.toolbar:SetPoint("TOPLEFT", main.description, "BOTTOMLEFT", 0, -6)
@@ -470,6 +472,8 @@ if runtimeReady() then
         main.bossScroll:SetPoint("BOTTOMLEFT", main, "BOTTOMLEFT", 0, M.BOTTOM_RESERVE)
         main.bossScroll:SetWidth(230)
         Style.applySurface(main.bossScroll, "surface", 0.44)
+        -- Preview only (no-ops in classic): the boss rail is the darkest layer.
+        if Style.applyPanel then Style.applyPanel(main.bossScroll, { surface = "side", alpha = 0.72 }) end
 
         main.filterBar = CreateFrame("Frame", nil, main)
         main.filterBar:SetPoint("TOPLEFT", main.bossScroll, "TOPRIGHT", 14, 0)
@@ -481,6 +485,7 @@ if runtimeReady() then
         main.itemScroll:SetWidth(layout.columnWidth * layout.columns + layout.columnGap * (layout.columns - 1))
         main.itemScroll:EnableMouseWheel(true)
         Style.applySurface(main.itemScroll, "surface", 0.44)
+        if Style.applyPanel then Style.applyPanel(main.itemScroll, { surface = "window", alpha = 0.72 }) end
 
         main.columnDivider = main.itemScroll:CreateTexture(nil, "BORDER")
         main.columnDivider:SetPoint("TOP", main.itemScroll, "TOPLEFT",
@@ -489,6 +494,9 @@ if runtimeReady() then
             layout.columnWidth + layout.columnGap / 2, 4)
         main.columnDivider:SetWidth(1)
         main.columnDivider:SetColorTexture(0.141, 0.267, 0.369, 0.55)
+        if Style.applyTint then
+            Style.applyTint(main.columnDivider, { color = "white", alpha = 0.10, classic = { 0.141, 0.267, 0.369, 0.55 } })
+        end
 
         -- A plain slider is intentional here. Blizzard's framed scrollbar
         -- assumes a compatible ScrollFrame parent and crashes when this page
@@ -509,6 +517,10 @@ if runtimeReady() then
         local sliderThumb = main.itemSlider:GetThumbTexture()
         sliderThumb:SetSize(10, 28)
         sliderThumb:SetVertexColor(0.15, 0.75, 0.95, 0.9)
+        if Style.applyTint then
+            Style.applyTint(sliderTrack, { color = "white", alpha = 0.06, classic = { 0.2, 0.2, 0.2, 0.65 } })
+            Style.applyTint(sliderThumb, { color = "textMuted", mode = "vertex" })
+        end
 
         -- Reusable rows fill two columns and are created once. Even the largest
         -- layout is capped at sixty row objects; their position is (re)applied by
@@ -529,6 +541,8 @@ if runtimeReady() then
                     -rowInColumn * layout.rowHeight
                 )
                 row:SetWidth(layout.columnWidth)
+                -- Preview only: alternate rows in a column get a faint band.
+                if Style.setRowBand then Style.setRowBand(row, rowInColumn % 2 == 1) end
             end
         end
 
@@ -565,6 +579,11 @@ if runtimeReady() then
             cx:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
             cx:SetTextColor(1, 0.3, 0.3)
             cx:SetText("X")
+            row.clearGlyph = cx
+            -- Preview only: square input, thin glyph, whole-row hover wash.
+            if Style.applyRow then Style.applyRow(row) end
+            if Style.applyInput then Style.applyInput(row.edit, { lite = true }) end
+            if Style.applyLabel then Style.applyLabel(cx, { role = "body", color = "danger", text = "×" }) end
             row:EnableMouse(true)
             row:EnableMouseWheel(true)
             row:SetScript("OnMouseWheel", function(_, delta)
@@ -572,13 +591,15 @@ if runtimeReady() then
                 main.itemSlider:SetValue(offset - (tonumber(delta) or 0) * 3)
             end)
             row:SetScript("OnEnter", function(self)
+                if Style.setRowHover then Style.setRowHover(self, true) end
                 local link = M.itemTooltipLink(self.itemId)
                 if not link or not GameTooltip then return end
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetHyperlink(link)
                 GameTooltip:Show()
             end)
-            row:SetScript("OnLeave", function()
+            row:SetScript("OnLeave", function(self)
+                if Style.setRowHover then Style.setRowHover(self, false) end
                 if GameTooltip then GameTooltip:Hide() end
             end)
             return row
@@ -606,12 +627,14 @@ if runtimeReady() then
         activeLabel:SetPoint("LEFT", presetButton, "RIGHT", 8, 0)
         activeLabel:SetFont(BIAOGE_TEXT_FONT, 12, "OUTLINE")
         activeLabel:SetTextColor(0.6, 1, 0.6)
+        if Style.applyInk then Style.applyInk(activeLabel, { role = "table", color = "textDim" }) end
         local basePriceEdit = CreateFrame("EditBox", nil, main.toolbar, BG.editTemplate or "InputBoxTemplate")
         basePriceEdit:SetPoint("LEFT", activeLabel, "RIGHT", 8, 0)
         basePriceEdit:SetSize(70, 20)
         basePriceEdit:SetAutoFocus(false)
         basePriceEdit:SetNumeric(true)
         basePriceEdit:SetTextColor(1, 1, 1)
+        if Style.applyInput then Style.applyInput(basePriceEdit) end
         local newButton = BG.CreateButton(main.toolbar)
         newButton:SetPoint("LEFT", basePriceEdit, "RIGHT", 8, 0)
         newButton:SetSize(52, 22)
@@ -639,6 +662,7 @@ if runtimeReady() then
         countLabel:SetPoint("TOPLEFT", main.toolbar, "TOPLEFT", 0, 0)
         countLabel:SetFont(BIAOGE_TEXT_FONT, 12, "OUTLINE")
         countLabel:SetTextColor(0.6, 1, 0.6)
+        if Style.applyInk then Style.applyInk(countLabel, { role = "table", color = "textDim" }) end
         local clearPersonalButton = BG.CreateButton(main.toolbar)
         clearPersonalButton:SetPoint("LEFT", countLabel, "RIGHT", 8, 0)
         clearPersonalButton:SetSize(120, 22)
@@ -655,9 +679,12 @@ if runtimeReady() then
         local leaderControls = { presetButton, activeLabel, basePriceEdit, newButton, copyButton, renameButton, deleteButton, importButton, exportButton }
         local personalControls = { countLabel, clearPersonalButton, importPersonalButton, exportPersonalButton }
 
+        -- Raid and mode bars are tab strips: navigation-tab look in preview.
         local function applySelection(bt, selected)
             if not Style.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then return end
-            if selected then
+            if Style.applyNavigationTab then
+                Style.applyNavigationTab(bt, selected and "selected" or "normal", BiaoGe.options.alpha)
+            elseif selected then
                 Style.setButtonState(bt, "selected", BiaoGe.options.alpha)
             else
                 Style.setButtonState(bt, "normal", BiaoGe.options.alpha)
@@ -685,6 +712,7 @@ if runtimeReady() then
         searchBox:SetSize(140, 20)
         searchBox:SetAutoFocus(false)
         searchBox:SetTextColor(1, 1, 1)
+        if Style.applyInput then Style.applyInput(searchBox) end
         local stateButton = BG.CreateButton(main.filterBar)
         stateButton:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
         stateButton:SetSize(70, 20)
@@ -996,6 +1024,8 @@ if runtimeReady() then
             -- rows visible or interactive. `items` is capped at pageCapacity,
             -- so a pool row above it reads a nil item and is hidden here too.
             M.poolShown(main.rows, pageCapacity)
+            -- Asked once per refresh, not once per row.
+            local previewOn = Style.isPreviewEnabled(BiaoGe and BiaoGe.BGNext)
             for i = 1, #main.rows do
                 local row = main.rows[i]
                 local item = items[i]
@@ -1037,7 +1067,7 @@ if runtimeReady() then
                     end
                     row.price:SetText(displayText)
                     row.clear:SetShown(canClear)
-                    if Style.isPreviewEnabled(BiaoGe and BiaoGe.BGNext) then
+                    if previewOn then
                         Style.applyText(row.price, textRole)
                     end
                 else
@@ -1327,12 +1357,17 @@ if runtimeReady() then
             heading:SetPoint("TOP", 0, -8)
             heading:SetTextColor(1, 1, 1)
             heading:SetText(L["导出价格"] or "导出价格")
+            if Style.applyPanel then
+                Style.applyPanel(panel, { surface = "panel", alphaRole = "popup" })
+                Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
+            end
 
             local scopeLabel = panel:CreateFontString(nil, "OVERLAY")
             scopeLabel:SetFont(BIAOGE_TEXT_FONT, 12, "OUTLINE")
             scopeLabel:SetPoint("TOPLEFT", 10, -34)
             scopeLabel:SetTextColor(1, 1, 1)
             scopeLabel:SetText(L["导出范围"] or "导出范围")
+            Style.applyInk(scopeLabel, { role = "table", color = "textDim", plain = true })
 
             local scopeButton = BG.CreateButton(panel)
             scopeButton:SetPoint("LEFT", scopeLabel, "RIGHT", 6, 0)
@@ -1353,6 +1388,7 @@ if runtimeReady() then
             })
             box:SetBackdropColor(0, 0, 0, 0.8)
             box:SetBackdropBorderColor(1, 1, 1, 0.5)
+            if Style.applyPanel then Style.applyPanel(box, { surface = "side", alpha = 1 }) end
             box:SetPoint("TOPLEFT", 8, -60)
             box:SetSize(264, 190)
 
@@ -1366,6 +1402,7 @@ if runtimeReady() then
             edit:SetAutoFocus(false)
             edit:EnableMouse(true)
             edit:SetTextInsets(5, 5, 5, 10)
+            Style.applyInk(edit, { role = "body", color = "text", plain = true })
             scroll:SetScrollChild(edit)
             edit:SetScript("OnEscapePressed", function() panel:Hide() end)
             panel:SetScript("OnHide", function() edit:ClearFocus() end)
@@ -1422,6 +1459,10 @@ if runtimeReady() then
             heading:SetPoint("TOP", 0, -8)
             heading:SetTextColor(1, 1, 1)
             heading:SetText(L["导入价格"] or "导入价格")
+            if Style.applyPanel then
+                Style.applyPanel(panel, { surface = "panel", alphaRole = "popup" })
+                Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
+            end
 
             local box = CreateFrame("Frame", nil, panel, "BackdropTemplate")
             box:SetBackdrop({
@@ -1431,6 +1472,7 @@ if runtimeReady() then
             })
             box:SetBackdropColor(0, 0, 0, 0.8)
             box:SetBackdropBorderColor(1, 1, 1, 0.5)
+            if Style.applyPanel then Style.applyPanel(box, { surface = "side", alpha = 1 }) end
             box:SetPoint("TOPLEFT", 8, -28)
             box:SetSize(264, 190)
 
@@ -1444,6 +1486,7 @@ if runtimeReady() then
             edit:SetAutoFocus(false)
             edit:EnableMouse(true)
             edit:SetTextInsets(5, 5, 5, 10)
+            Style.applyInk(edit, { role = "body", color = "text", plain = true })
             scroll:SetScrollChild(edit)
             edit:SetScript("OnEscapePressed", function() panel:Hide() end)
             edit:SetScript("OnTextChanged", function() refreshImportPreview(panel) end)
@@ -1462,6 +1505,7 @@ if runtimeReady() then
             modeLabel:SetPoint("TOPLEFT", 8, -250)
             modeLabel:SetTextColor(1, 1, 1)
             modeLabel:SetText(L["导入方式"] or "导入方式")
+            Style.applyInk(modeLabel, { role = "table", color = "textDim", plain = true })
 
             local mode1 = BG.CreateButton(panel)
             mode1:SetPoint("LEFT", modeLabel, "RIGHT", 6, 0)
@@ -1517,6 +1561,7 @@ if runtimeReady() then
             if not preview.ok then
                 panel.summary:SetText((L["无法导入："] or "无法导入：") .. tostring(preview.reason or "未知错误"))
                 panel.summary:SetTextColor(1, 0.4, 0.4)
+                Style.applyInk(panel.summary, { role = "table", color = "danger", plain = true })
             else
                 local typeLabel = preview.type == "leader" and (L["团长起拍价"] or "团长起拍价") or (L["我的心理价"] or "我的心理价")
                 local parts = { typeLabel }
@@ -1534,6 +1579,7 @@ if runtimeReady() then
                 end
                 panel.summary:SetText(table.concat(parts, "  "))
                 panel.summary:SetTextColor(0.6, 1, 0.6)
+                Style.applyInk(panel.summary, { role = "table", color = "success", plain = true })
             end
             panel.choiceIsExplicit = preview.ok and panel.mode ~= nil
             panel.commit:SetEnabled(panel.preview.ok and panel.choiceIsExplicit)

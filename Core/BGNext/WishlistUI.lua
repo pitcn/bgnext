@@ -419,16 +419,23 @@ if runtimeReady() then
         end
     end
 
+    -- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+    local function tipLine(role, text, wrap, r, g, b)
+        local Style = BG.BGNext and BG.BGNext.UIStyle
+        if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+        GameTooltip:AddLine(text, r, g, b, wrap)
+    end
+
     local function showSlotTooltip(slot)
         GameTooltip:SetOwner(slot, BG.ButtonIsInRight and BG.ButtonIsInRight(slot) and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(slot.itemId)
-        GameTooltip:AddLine("右键取消心愿装备", 0.5, 1, 0.5, true)
+        tipLine("hint", "右键取消心愿装备", true, 0.5, 1, 0.5)
         local priority = slotPriority(slot)
         local lines = priority and M.priorityTooltipLines(priority, L) or nil
         if lines then
-            GameTooltip:AddLine(lines[1], 0.95, 0.85, 0.55, true)
-            GameTooltip:AddLine(lines[2], 0.7, 0.7, 0.7, true)
-            GameTooltip:AddLine(lines[3], 0.5, 0.8, 1, true)
+            tipLine("body", lines[1], true, 0.95, 0.85, 0.55)
+            tipLine("hint", lines[2], true, 0.7, 0.7, 0.7)
+            tipLine("hint", lines[3], true, 0.5, 0.8, 1)
         end
         GameTooltip:Show()
     end
@@ -499,10 +506,18 @@ if runtimeReady() then
         slot.hover:SetPoint("BOTTOMRIGHT", -1, 0)
         slot.hover:SetColorTexture(1, 1, 1, 0.1)
         slot.hover:Hide()
+        -- Preview only, recolour in place: the grid adds no per-slot objects.
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyTint then
+            Style.applyTint(slot.hover, { color = "white", alpha = 0.06, classic = { 1, 1, 1, 0.1 } })
+        end
         slot.focus = slot:CreateTexture(nil, "BACKGROUND")
         slot.focus:SetAllPoints(slot.hover)
         slot.focus:SetColorTexture(1, 1, 1, 0.1)
         slot.focus:Hide()
+        if Style and Style.applyTint then
+            Style.applyTint(slot.focus, { color = "white", alpha = 0.11, classic = { 1, 1, 1, 0.1 } })
+        end
 
         slot:SetScript("OnTextChanged", function(self)
             if not self._refreshing then persistSlot(self) end
@@ -640,6 +655,8 @@ if runtimeReady() then
             difficulty:SetSize(100, 20)
             difficulty:SetJustifyH("RIGHT")
             difficulty:SetText(difficultyLabel(raidId, difficultyIndex))
+            local Style = BG.BGNext.UIStyle
+            if Style and Style.applyInk then Style.applyInk(difficulty, { role = "sectionTitle", color = "text" }) end
 
             local headers, priorHeader = {}, difficulty
             for slotIndex = 1, hopeMaxi do
@@ -650,6 +667,7 @@ if runtimeReady() then
                 header:SetSize(115, 20)
                 header:SetJustifyH("LEFT")
                 header:SetText("心愿" .. slotIndex)
+                if Style and Style.applyInk then Style.applyInk(header, { role = "heading", color = "textDim" }) end
                 headers[slotIndex], priorHeader = header, header
             end
             headerLastByDifficulty[difficultyIndex] = headers[#headers]
@@ -676,6 +694,8 @@ if runtimeReady() then
                 bossLabel:SetSize(100, 20)
                 bossLabel:SetJustifyH("RIGHT")
                 bossLabel:SetText(bossInfo and bossInfo.name2 or ("Boss " .. bossIndex))
+                -- Ordinary Boss names stay neutral in preview (DESIGN.md).
+                if Style and Style.applyInk then Style.applyInk(bossLabel, { role = "body", color = "textDim" }) end
                 boss.name = bossLabel
             end
             bottomFirstByDifficulty[difficultyIndex] = priorFirstSlot
@@ -742,6 +762,11 @@ if runtimeReady() then
         heading:SetPoint("TOP", 0, -8)
         heading:SetTextColor(1, 1, 1)
         heading:SetText(title)
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyPanel then
+            Style.applyPanel(panel, { surface = "panel", alphaRole = "popup" })
+            Style.applyLabel(heading, { role = "sectionTitle", color = "text" })
+        end
 
         local box = CreateFrame("Frame", nil, panel, "BackdropTemplate")
         box:SetBackdrop({
@@ -751,6 +776,7 @@ if runtimeReady() then
         })
         box:SetBackdropColor(0, 0, 0, 0.8)
         box:SetBackdropBorderColor(1, 1, 1, 0.5)
+        if Style and Style.applyPanel then Style.applyPanel(box, { surface = "side", alpha = 1 }) end
         box:SetPoint("TOPLEFT", 8, -28)
         box:SetSize(234, 180)
 
@@ -764,6 +790,7 @@ if runtimeReady() then
         edit:SetAutoFocus(false)
         edit:EnableMouse(true)
         edit:SetTextInsets(5, 5, 5, 10)
+        if Style and Style.applyInk then Style.applyInk(edit, { role = "body", color = "text", plain = true }) end
         scroll:SetScrollChild(edit)
         edit:SetScript("OnEscapePressed", function() panel:Hide() end)
         panel:SetScript("OnHide", function() edit:ClearFocus() end)

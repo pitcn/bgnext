@@ -2498,7 +2498,7 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
                 },
                 { name = "autoAuctionSureClick", default = 0, x = 40, parent = "autoAuctionMoney" },
                 { name = "autoAuctionLogLink", default = 1, },
-                { name = "autoAuctionHappySay", default = 1, condition = function() return not BG.IsTitan end },
+                { name = "autoAuctionHappySay", default = 0, condition = function() return not BG.IsTitan end },
                 { name = "autoAuctionAutoEndTips", default = 1, },
                 { name = "autoCreateBill", default = 1, callback = { BG.UpdateAutoCreateBillButton } },
                 { name = "autoAuctionFold", default = 0, isnew = true },

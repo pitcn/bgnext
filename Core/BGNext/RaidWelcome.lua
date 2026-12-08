@@ -90,6 +90,7 @@ end
 
 -- Appended to Other Features, avoiding another crowded settings tab.
 function M.buildPanel(parent, y)
+    local Style = BG.BGNext.UIStyle
     local function label(text, offset)
         local font = parent:CreateFontString(nil, 'OVERLAY')
         font:SetFont(BIAOGE_TEXT_FONT, 14, 'OUTLINE')
@@ -97,16 +98,18 @@ function M.buildPanel(parent, y)
         font:SetWidth(570); font:SetJustifyH('LEFT'); font:SetText(L[text])
         return font
     end
-    label('入团欢迎语', 0)
+    local heading = label('入团欢迎语', 0)
     local note = label('仅团长开启后，新人入团时自动发到团队频道；多人入团合并发送，至少间隔30秒。内容对全团可见，请勿填写个人敏感信息。', -30)
     local offset = -40 - note:GetStringHeight()
     local check = CreateFrame('CheckButton', nil, parent, 'ChatConfigCheckButtonTemplate')
     check:SetPoint('TOPLEFT', parent, 20, y + offset)
     check.Text:SetFont(BIAOGE_TEXT_FONT, 14, 'OUTLINE')
     check.Text:SetText(L['启用入团欢迎语'])
+    if Style then Style.applyToggle(check, {keepCenter = true}) end
     local edit = CreateFrame('EditBox', nil, parent, 'InputBoxTemplate')
     edit:SetPoint('TOPLEFT', parent, 25, y + offset - 40)
     edit:SetSize(550, 28); edit:SetAutoFocus(false); edit:SetMaxBytes(240)
+    if Style then Style.applySquareControl(edit, {cover = {edit.Left, edit.Middle, edit.Right}}) end
     local status = label('填写一行欢迎语（最多240字节），按回车保存；不支持换行或颜色链接。', offset - 80)
     local function refresh()
         local config = M.read(BG.BGNext.DB)
@@ -127,6 +130,11 @@ function M.buildPanel(parent, y)
     refresh()
     local bottom = y + offset - 120 - status:GetStringHeight()
     parent:SetSize(math.max(600, parent:GetWidth()), math.max(parent:GetHeight(), -bottom + 20))
+    if Style then
+        Style.applyLabel(heading, {role = 'sectionTitle', color = 'text'})
+        Style.applySectionRule(heading)
+        Style.applyLabel(note, {role = 'heading', color = 'textMuted'})
+    end
     return bottom
 end
 

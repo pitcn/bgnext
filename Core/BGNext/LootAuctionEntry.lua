@@ -104,6 +104,12 @@ local function state()
     return nil
 end
 
+-- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+local function tipLine(role, text, wrap, r, g, b)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+    GameTooltip:AddLine(text, r, g, b, wrap)
+end
 local function reasonText(reason)
     if reason == "combat" then return L["战斗状态下无法发起拍卖"] end
     if reason == "no-loot" then return L["没有可拍卖的物品"] end
@@ -206,10 +212,10 @@ local function install()
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 0, 0)
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["拍卖当前掉落"], 1, 1, 1, true)
-        GameTooltip:AddLine(L["把当前可拍物品加入待拍队列，仍需逐件确认。"], 1, 0.82, 0, true)
+        tipLine("title", L["拍卖当前掉落"], true, 1, 1, 1)
+        tipLine("body", L["把当前可拍物品加入待拍队列，仍需逐件确认。"], true, 1, 0.82, 0)
         if self.blockReason then
-            GameTooltip:AddLine(reasonText(self.blockReason), 1, 0.2, 0.2, true)
+            tipLine("danger", reasonText(self.blockReason), true, 1, 0.2, 0.2)
         end
         GameTooltip:Show()
     end)

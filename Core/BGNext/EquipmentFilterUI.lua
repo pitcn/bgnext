@@ -1,5 +1,12 @@
 local AddonName, ns = ...
 local L = ns.L
+
+-- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+local function tipLine(role, text, wrap, r, g, b)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+    GameTooltip:AddLine(text, r, g, b, wrap)
+end
 local LibBG = ns.LibBG
 
 BG = BG or {}
@@ -55,7 +62,7 @@ local sectionOrder = {
 
 local function state()
     local root = BG.BGNext.DB
-    local realmId = BG.realmID or GetRealmID()
+    local realmId = BG.realmID or (type(GetRealmID) == "function" and GetRealmID())
     local player = BG.playerName
     local byRealm = root and root.equipmentFilters and root.equipmentFilters[realmId]
     return byRealm and byRealm[player]
@@ -141,6 +148,7 @@ local function createProfileButton(parent, index, onClick)
     selected:SetPoint("CENTER")
     selected:SetTexture("Interface/ChatFrame/UI-ChatIcon-BlinkHilight")
     button.selected = selected
+    if Style and Style.applyRing then Style.applyRing(selected) end
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints()
     button.icon = icon
@@ -155,8 +163,8 @@ local function createProfileButton(parent, index, onClick)
         local profile = current and current.profiles[self.profileId]
         if not profile then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-        GameTooltip:AddLine(L["使用装备过滤方案："] .. profile.name, 1, .82, 0)
-        GameTooltip:AddLine(L["右键修改方案"], 1, 1, 1)
+        tipLine("title", L["使用装备过滤方案："] .. profile.name, nil, 1, .82, 0)
+        tipLine("hint", L["右键修改方案"], nil, 1, 1, 1)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
@@ -185,13 +193,19 @@ local function updateProfileRows()
             selected:SetPoint("CENTER")
             selected:SetTexture("Interface/ChatFrame/UI-ChatIcon-BlinkHilight")
             disableButton.selected = selected
+            if Style and Style.applyRing then Style.applyRing(selected) end
             local background = disableButton:CreateTexture(nil, "ARTWORK")
             background:SetAllPoints()
             background:SetColorTexture(.08, .08, .08, .9)
+            local Style = BG.BGNext and BG.BGNext.UIStyle
+            if Style and Style.applyTint then
+                Style.applyTint(background, { color = "control", classic = { .08, .08, .08, .9 } })
+            end
             local disableText = disableButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
             disableText:SetPoint("CENTER", 0, 1)
             disableText:SetText("×")
             disableText:SetTextColor(1, .12, .12)
+            if Style and Style.applyInk then Style.applyInk(disableText, { role = "sectionTitle", color = "textDim", plain = true }) end
             disableButton:SetHighlightTexture("Interface/Buttons/ButtonHilight-Square", "ADD")
             disableButton:SetScript("OnClick", function()
                 local current = state()
@@ -201,8 +215,8 @@ local function updateProfileRows()
             end)
             disableButton:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-                GameTooltip:AddLine(L["不过滤装备"], 1, .25, .25)
-                GameTooltip:AddLine(L["显示全部装备；再次点击或选择其他方案可恢复过滤"], 1, 1, 1, true)
+                tipLine("danger", L["不过滤装备"], nil, 1, .25, .25)
+                tipLine("body", L["显示全部装备；再次点击或选择其他方案可恢复过滤"], true, 1, 1, 1)
                 GameTooltip:Show()
             end)
             disableButton:SetScript("OnLeave", GameTooltip_Hide)
@@ -220,6 +234,13 @@ local function updateProfileRows()
             local icon = followButton:CreateTexture(nil, "ARTWORK")
             icon:SetAllPoints()
             followButton.icon = icon
+            -- The red ? placeholder (no spec resolved) is muted; real spec icons keep their colours.
+            if Style and Style.applyMutedArt then
+                Style.applyMutedArt(icon, { onSetTexture = true, when = function(tex)
+                    local file = type(tex.GetTexture) == "function" and tex:GetTexture()
+                    return type(file) == "string" and file:lower():find("questionmark", 1, true) ~= nil
+                end })
+            end
             followButton:SetScript("OnClick", function()
                 local target = resolveFollowTarget()
                 if target then
@@ -234,11 +255,11 @@ local function updateProfileRows()
                 local resolved = resolveFollowTarget()
                 GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
                 if resolved and resolved.name then
-                    GameTooltip:AddLine(L["跟随当前专精"] .. "：" .. resolved.name, 1, .82, 0)
+                    tipLine("title", L["跟随当前专精"] .. "：" .. resolved.name, nil, 1, .82, 0)
                 elseif BG.IsForever then
-                    GameTooltip:AddLine(L["无限服专精默认方案待验证，沿用当前方案"], 1, .82, 0, true)
+                    tipLine("warn", L["无限服专精默认方案待验证，沿用当前方案"], true, 1, .82, 0)
                 else
-                    GameTooltip:AddLine(L["未识别当前专精，沿用当前方案"], 1, .82, 0)
+                    tipLine("warn", L["未识别当前专精，沿用当前方案"], nil, 1, .82, 0)
                 end
                 GameTooltip:Show()
             end)
@@ -320,6 +341,10 @@ updateRuleButtons = function()
         title:SetPoint("TOPLEFT", 10, y)
         title:SetText(L[section.title] or section.title)
         title:SetTextColor(section.key == "tankOnly" and .2 or 0, section.key == "tankOnly" and .65 or 1, 1)
+        -- Preview only: one neutral heading voice (re-applied after every recolour).
+        local Style = BG.BGNext and BG.BGNext.UIStyle
+        -- Low-key section header (Ellesmere-derived): small, muted, no outline.
+        if Style and Style.applyInk then Style.applyInk(title, { role = "caption", color = "textMuted", plain = true }) end
         y = y - 22
         local values
         if section.boolean then
@@ -335,6 +360,8 @@ updateRuleButtons = function()
                 button:SetSize(24, 24)
                 button.Text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                 button.Text:SetPoint("LEFT", button, "RIGHT", 1, 0)
+                local Style = BG.BGNext and BG.BGNext.UIStyle
+                if Style and Style.applyInk then Style.applyInk(button.Text, { role = "table", color = "textDim" }) end
                 button:SetScript("OnClick", function(self)
                     local selected = activeProfile()
                     if not selected then return end
@@ -435,6 +462,10 @@ local function createUI()
     local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -7)
     title:SetText(L["< 装备过滤 >"])
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        Style.applyPanel(main, { surface = "window", alphaRole = "window", title = title, titleRole = "sectionTitle" })
+    end
 
     local profileRow = CreateFrame("Frame", nil, main)
     profileRow:SetPoint("TOP", 30, -40)
@@ -444,6 +475,7 @@ local function createUI()
     local chooseText = profileRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     chooseText:SetPoint("RIGHT", profileRow, "LEFT", -10, 0)
     chooseText:SetText(L["选择方案："])
+    if Style and Style.applyInk then Style.applyInk(chooseText, { role = "body", color = "textDim" }) end
 
     local add = BG.CreateButton(main)
     add:SetSize(25, 25)
@@ -482,13 +514,18 @@ local function createUI()
     main.EditFrame = edit
     edit.Title = edit:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     edit.Title:SetPoint("TOP", 0, -15)
+    if Style and Style.applyPanel then
+        Style.applyPanel(edit, { surface = "panel", alphaRole = "popup", title = edit.Title, titleRole = "sectionTitle" })
+    end
     local nameLabel = edit:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", 25, -45)
     nameLabel:SetText(L["名称："])
+    if Style and Style.applyInk then Style.applyInk(nameLabel, { role = "body", color = "textDim" }) end
     edit.NameEdit = CreateFrame("EditBox", nil, edit, "InputBoxTemplate")
     edit.NameEdit:SetSize(150, 20)
     edit.NameEdit:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", 0, -5)
     edit.NameEdit:SetAutoFocus(false)
+    if Style and Style.applyInput then Style.applyInput(edit.NameEdit) end
     edit:SetScript("OnHide", function() releaseEditFocus(edit.NameEdit) end)
     edit.Icon = edit:CreateTexture(nil, "ARTWORK")
     edit.Icon:SetSize(40, 40)
@@ -506,6 +543,7 @@ local function createUI()
     local iconLabel = edit:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     iconLabel:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", 0, -45)
     iconLabel:SetText(L["图标："])
+    if Style and Style.applyInk then Style.applyInk(iconLabel, { role = "body", color = "textDim" }) end
     for index, iconPath in ipairs(iconChoices) do
         local button = CreateFrame("Button", nil, edit)
         button:SetSize(30, 30)
@@ -572,10 +610,15 @@ local function createUI()
     settings:SetSize(25, 25)
     settings:SetNormalTexture("Interface/Buttons/UI-OptionsButton")
     settings:SetHighlightTexture("Interface/Buttons/UI-OptionsButton")
+    -- Preview: a flat square ground and a muted gear instead of the native yellow one.
+    if Style and Style.applySquareControl then Style.applySquareControl(settings, { cover = {} }) end
+    if Style and Style.applyMutedArt and type(settings.GetNormalTexture) == "function" then
+        Style.applyMutedArt(settings:GetNormalTexture())
+    end
     settings:SetScript("OnClick", function() main:SetShown(not main:IsShown()); play() end)
     settings:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-        GameTooltip:AddLine(L["自定义装备过滤方案"], 1, 1, 1)
+        tipLine("title", L["自定义装备过滤方案"], nil, 1, 1, 1)
         GameTooltip:Show()
     end)
     settings:SetScript("OnLeave", GameTooltip_Hide)

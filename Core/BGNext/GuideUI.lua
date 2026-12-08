@@ -82,6 +82,7 @@ local function render()
     releaseLines()
     local root, family = BG.BGNext.DB, familyFromGlobals()
     if not root or not family then return end
+    local Style = BG.BGNext.UIStyle
     local y, index = -8, 0
     for _, section in ipairs(M.sections(root, family)) do
         index = index + 1
@@ -96,6 +97,14 @@ local function render()
         heading:SetFont(BIAOGE_TEXT_FONT, 16, "OUTLINE")
         heading:SetTextColor(0, 0.75, 1)
         heading:SetText(section.title)
+        if Style then
+            Style.styleText(heading, "primary", "00BFFF")
+            -- Preview type ladder: section title 15 under the 18 window title, no outline
+            -- on the solid ground. render() runs again on every theme switch.
+            if Style.isPreviewActive() then
+                heading:SetFont(Style.fontPath(BIAOGE_TEXT_FONT), Style.fontSize("sectionTitle"), "")
+            end
+        end
         y = y - 28
         for _, value in ipairs(section.lines) do
             index = index + 1
@@ -111,6 +120,19 @@ local function render()
             line:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
             line:SetTextColor(0.9, 0.9, 0.9)
             line:SetText("• " .. value)
+            if Style then
+                Style.styleText(line, "secondary", "E6E6E6")
+                -- Airy preview line spacing; classic issues no extra call unless a
+                -- pooled line was spaced by an earlier preview render.
+                if Style.isPreviewActive() then
+                    line:SetSpacing(3); line.bgnextSpaced = true
+                elseif line.bgnextSpaced then
+                    line:SetSpacing(0); line.bgnextSpaced = nil
+                end
+                if Style.isPreviewActive() then
+                    line:SetFont(Style.fontPath(BIAOGE_TEXT_FONT), Style.fontSize("body"), "")
+                end
+            end
             local height = math.max(18, line:GetStringHeight())
             y = y - height - 8
         end
@@ -135,7 +157,30 @@ local function createWindow()
     scroll:SetPoint("TOPLEFT", frame, 12, -30)
     window = { frame = frame, scroll = scroll, child = child, contentWidth = width - 55,
         scrollHeight = scrollHeight, pool = {}, active = {} }
+    -- Preview look only; classic keeps the shared main-frame chrome as is.
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then
+        local cover = { frame.Bg, frame.titleBg }
+        -- CreateMainFrame's class-coloured title divider is an anonymous Line.
+        if type(frame.GetRegions) == "function" then
+            for _, region in ipairs({ frame:GetRegions() }) do
+                if type(region.GetObjectType) == "function" and region:GetObjectType() == "Line" then
+                    cover[#cover + 1] = region
+                end
+            end
+        end
+        Style.applyPanel(frame, {
+            surface = "window", alphaRole = "window", title = frame.titleText, titleRole = "windowTitle",
+            closeButton = frame.CloseButton, cover = cover,
+        })
+        Style.applyCard(scroll, { surface = "window" })
+        Style.applyScrollBar(scroll.scroll or scroll)
+    end
     frame:SetScript("OnShow", render)
+    -- Pooled lines keep the font they were drawn with; redraw on a live theme switch.
+    if Style and type(Style.onRefresh) == "function" then
+        Style.onRefresh(function() if window and window.frame:IsShown() then render() end end)
+    end
     frame:SetScript("OnHide", releaseLines)
     return window
 end

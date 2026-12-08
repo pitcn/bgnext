@@ -58,6 +58,12 @@ local TITLES = {
     mail = "邮件记录（当前团）",
 }
 
+-- Tooltip line by role (title, body, hint, warn, danger); classic keeps the colour given.
+local function tipLine(role, text, wrap, r, g, b)
+    local Style = BG.BGNext and BG.BGNext.UIStyle
+    if Style and Style.tooltipLine then return Style.tooltipLine(GameTooltip, role, text, wrap, r, g, b) end
+    GameTooltip:AddLine(text, r, g, b, wrap)
+end
 local EMPTY_TEXT = {
     trade = "当前团还没有交易记录。",
     mail = "当前团还没有邮件记录。",
@@ -504,6 +510,7 @@ local function configureHeaderRow(row, category)
     row.text:SetText(categoryLabel(category))
     row.text:SetTextColor(0, 0.75, 1)
     row.text:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+    if Style and Style.applyInk then Style.applyInk(row.text, { role = "heading", color = "textDim", plain = true }) end
     if row.locateButton then
         row.locateButton:SetScript("OnClick", nil)
         row.locateButton:Hide()
@@ -526,6 +533,9 @@ local function configureEntryRow(row, entryData)
     else
         row.text:SetTextColor(1, 0.82, 0)
     end
+    if Style and Style.applyInk then
+        Style.applyInk(row.text, { role = "body", color = entryData.severity == "issue" and "danger" or "accent", plain = true })
+    end
     -- The row keeps to one line; the tooltip carries the full reason so long
     -- English text is never lost to clipping.
     row:SetScript("OnEnter", function(self)
@@ -534,7 +544,7 @@ local function configureEntryRow(row, entryData)
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 0, 0)
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(self.fullReason or "", 1, 0.82, 0, true)
+        tipLine("body", self.fullReason or "", true, 1, 0.82, 0)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function()
@@ -568,6 +578,7 @@ local function renderChecklist(win, report)
         r, g, b = C.statusColor(report.status)
     end
     win.statusText:SetTextColor(r, g, b)
+    if Style and Style.applyInk then Style.applyInk(win.statusText, { role = "sectionTitle", color = false, plain = true }) end
     win.totalText:SetText(string.format(L["共 %s 项"], tostring(report.total)))
     for _, row in ipairs(win.rowPool) do
         row:Hide()
@@ -766,6 +777,11 @@ local function showReturnSelector(tradeIndex, candidates)
     if not returnSelector then
         if type(BG.CreateMainFrame) ~= "function" or type(BG.CreateButton) ~= "function" then return false end
         local frame = BG.CreateMainFrame()
+        local Style = BG.BGNext.UIStyle
+        if Style and Style.applyTitleBand then
+            Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+            Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+        end
         frame:SetSize(330, 110)
         frame:SetPoint("CENTER")
         frame:Hide()
@@ -952,6 +968,11 @@ local function createChecklistWindow()
     local width = 560
     local frame = BG.CreateMainFrame()
     frame:SetSize(width, CHECKLIST_HEIGHT)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyTitleBand then
+        Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+        Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+    end
     frame:SetPoint("CENTER")
     frame:Hide()
     if frame.titleText then
@@ -971,6 +992,7 @@ local function createChecklistWindow()
     win.totalText:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     win.totalText:SetPoint("TOPRIGHT", -16, -32)
     win.totalText:SetTextColor(0.7, 0.7, 0.7)
+    if Style and Style.applyLabel then Style.applyLabel(win.totalText, {color="textDim"}) end
 
     local scrollHeight = CHECKLIST_HEIGHT - 58 - 46
     local scroll, child = BG.CreateScrollFrame(frame, width - 30, scrollHeight)
@@ -985,6 +1007,7 @@ local function createChecklistWindow()
     hint:SetWordWrap(true)
     hint:SetTextColor(0.6, 0.6, 0.6)
     hint:SetText(L["只读检查：不会自动修改账目、发送邮件或执行结算。"])
+    if Style and Style.applyLabel then Style.applyLabel(hint, { role = "caption", color = "textMuted" }) end
 
     frame:SetScript("OnShow", function()
         M.Refresh(CHECKLIST_KIND)
@@ -1032,6 +1055,11 @@ local function acquireRow(win, index)
     row.stripe = row:CreateTexture()
     row.stripe:SetAllPoints()
     row.stripe:SetColorTexture(0.5, 0.5, 0.5, 0.3)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyTint then
+        -- Preview only: the hover stripe becomes the shared 6% white wash.
+        Style.applyTint(row.stripe, { color = "white", alpha = 0.06, classic = { 0.5, 0.5, 0.5, 0.3 } })
+    end
     row.stripe:Hide()
     row:SetScript("OnEnter", function(self) self.stripe:Show() end)
     row:SetScript("OnLeave", function(self) self.stripe:Hide() end)
@@ -1063,7 +1091,7 @@ local function acquireRow(win, index)
                 M.showItemTooltip(GameTooltip, entries[1].itemId)
             elseif #entries > 1 then
                 for _, line in ipairs(M.itemTooltipLines(row.data)) do
-                    GameTooltip:AddLine(line, 1, 1, 1, true)
+                    tipLine("body", line, true, 1, 1, 1)
                 end
             end
             GameTooltip:Show()
@@ -1161,6 +1189,7 @@ local function fillRow(win, row, data)
     if cells.player then
         cells.player.text:SetText(data.player or "")
         cells.player.text:SetTextColor(1, 0.82, 0)
+        if Style and Style.applyInk then Style.applyInk(cells.player.text, { role = "body", color = "text", plain = true }) end
     end
     if cells.amount then
         local text = data.amountText or ""
@@ -1169,20 +1198,24 @@ local function fillRow(win, row, data)
         end
         cells.amount.text:SetText(text)
         cells.amount.text:SetTextColor(1, 0.82, 0)
+        if Style and Style.applyInk then Style.applyInk(cells.amount.text, { role = "body", color = "accent", plain = true }) end
     end
     if cells.time then
         cells.time.text:SetText(data.timeText or "")
         cells.time.text:SetTextColor(0.8, 0.8, 0.8)
+        if Style and Style.applyInk then Style.applyInk(cells.time.text, { role = "body", color = "textMuted", plain = true }) end
     end
     if cells.direction then
         cells.direction.text:SetText(M.directionLabel(data.directionKey))
         cells.direction.text:SetTextColor(0.8, 0.8, 0.8)
+        if Style and Style.applyInk then Style.applyInk(cells.direction.text, { role = "body", color = "textMuted", plain = true }) end
     end
     if cells.status then
         local statusText = win.kind == "trade" and M.tradeStatusText(database(), data)
             or M.statusText(win.kind, data.statusKey, data.completedKey)
         cells.status.text:SetText(statusText)
         cells.status.text:SetTextColor(M.statusColor(win.kind, data.statusKey))
+        if Style and Style.applyInk then Style.applyInk(cells.status.text, { role = "body", color = false, plain = true }) end
     end
     row:Show()
 end
@@ -1205,6 +1238,11 @@ function M.Refresh(kind)
     local rows = M.rows(root, kind, { now = now })
     rows = M.filterRows(rows, win.filter)
     local isEmpty = #rows == 0
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.paintSelected then
+        -- Preview only: the chosen filter reads as selected.
+        Style.paintSelected(win.filterButtons, win.filter, BiaoGe and BiaoGe.options and BiaoGe.options.alpha)
+    end
 
     for _, row in ipairs(win.rowPool) do
         row:Hide()
@@ -1225,6 +1263,11 @@ local function createWindow(kind)
     local contentWidth = M.contentWidth(kind)
     local frame = BG.CreateMainFrame()
     frame:SetSize(contentWidth + 48, WINDOW_HEIGHT)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyTitleBand then
+        Style.applyPanel(frame, {surface="window", cover={frame.Bg}})
+        Style.applyTitleBand(frame, {titleBg=frame.titleBg, title=frame.titleText, closeButton=frame.CloseButton})
+    end
     frame:SetPoint("CENTER")
     frame:Hide()
     if frame.titleText then
@@ -1278,7 +1321,10 @@ local function createWindow(kind)
         text:SetJustifyH(column.justify)
         text:SetTextColor(0, 0.75, 1)
         text:SetText(column.label)
+        -- Preview: one neutral header voice instead of cyan (cyan is retired).
+        if Style and Style.applyInk then Style.applyInk(text, { role = "table", color = "textDim" }) end
     end
+    if Style and Style.applyRule then Style.applyRule(header) end
 
     local scrollHeight = WINDOW_HEIGHT - 28 - FILTER_HEIGHT - HEADER_HEIGHT - 46
     local scroll, child = BG.CreateScrollFrame(frame, M.scrollOuterWidth(kind), scrollHeight)
@@ -1291,6 +1337,7 @@ local function createWindow(kind)
     empty:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
     empty:SetPoint("TOP", 0, -12)
     empty:SetTextColor(0.7, 0.7, 0.7)
+    if Style and Style.applyInk then Style.applyInk(empty, { role = "body", color = "textMuted" }) end
     empty:SetText(M.emptyText(kind))
     empty:Hide()
     win.emptyText = empty
@@ -1310,8 +1357,8 @@ local function createWindow(kind)
         if type(GameTooltip) ~= "table" then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["清空当前团记录"], 1, 1, 1, true)
-        GameTooltip:AddLine(M.clearConfirmText(), 1, 0.82, 0, true)
+        tipLine("title", L["清空当前团记录"], true, 1, 1, 1)
+        tipLine("warn", M.clearConfirmText(), true, 1, 0.82, 0)
         GameTooltip:Show()
     end)
     clearButton:SetScript("OnLeave", function()
@@ -1324,6 +1371,7 @@ local function createWindow(kind)
     scopeText:SetPoint("BOTTOMLEFT", 14, 14)
     scopeText:SetTextColor(0.6, 0.6, 0.6)
     scopeText:SetText(L["只保留当前或最近一次未结算团本，最长七日。"])
+    if Style and Style.applyLabel then Style.applyLabel(scopeText, { role = "caption", color = "textMuted" }) end
 
     frame:SetScript("OnShow", function() M.Refresh(kind) end)
 

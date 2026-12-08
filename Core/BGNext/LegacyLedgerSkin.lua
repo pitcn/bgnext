@@ -1,10 +1,17 @@
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
-local UITheme = BG.BGNext.UITheme
-local UIStyle = BG.BGNext.UIStyle
+-- UITheme and UIStyle are resolved when used, so file load order cannot disable the skin.
+local function theme() return BG.BGNext and BG.BGNext.UITheme end
+local function style() return BG.BGNext and BG.BGNext.UIStyle end
 
 local M = {}
+
+-- The bill grid cells follow the ledger theme; resolved at call time.
+local function syncGrid(themeId)
+    local grid = BG.BGNext and BG.BGNext.LedgerGridSkin
+    if grid and type(grid.apply) == "function" then pcall(grid.apply, themeId) end
+end
 
 -- In-memory classic snapshot. Captured once on the first successful apply and
 -- kept only in this run; it is never written to SavedVariables.
@@ -136,6 +143,9 @@ local function captureSnapshot(registry)
         main = snapshotMain(registry.main, classic.main),
         background = snapshotTexture(registry.background, classic.background),
         title = snapshotTexture(registry.title, classic.title),
+        titleText = registry.titleText and {font = {registry.titleText:GetFont()}, color = readTextColor(registry.titleText)},
+        version = registry.version and {font = {registry.version:GetFont()}, color = readTextColor(registry.version)},
+        line = readColor(registry.line) or (registry.line and classic.main and classic.main.border),
         moduleTabs = mapTabs(registry.moduleTabs, classic.moduleTabs),
         raidTabs = mapTabs(registry.raidTabs, classic.raidTabs),
     }
@@ -158,10 +168,14 @@ local function restoreTexture(tex, state)
         if state.vertTile and type(tex.SetVertTile) == "function" then
             pcall(tex.SetVertTile, tex, true)
         end
-    elseif state.gradient and type(tex.SetGradient) == "function" then
+    elseif state.gradient and (type(tex.SetGradient) == "function" or type(tex.SetGradientAlpha) == "function") then
+        if type(tex.SetTexture) == "function" then tex:SetTexture("Interface\\Buttons\\WHITE8x8") end
         local g = state.gradient
-        pcall(tex.SetGradient, tex, "VERTICAL",
-            makeColor(g[1], g[2], g[3], g[4]), makeColor(g[5], g[6], g[7], g[8]))
+        -- One helper knows every client's gradient signature (and the solid fallback).
+        if style() then
+            style().setGradient(tex, { r = g[1], g = g[2], b = g[3], a = g[4] },
+                { r = g[5], g = g[6], b = g[7], a = g[8] })
+        end
     elseif state.color and type(tex.SetColorTexture) == "function" then
         local c = state.color
         pcall(tex.SetColorTexture, tex, c[1], c[2], c[3], c[4])
@@ -183,18 +197,36 @@ local function restoreTab(tab, state)
         end
     end
     tab._BGNextVisualState = nil
+    if style() and style().clearNavigationTab then style().clearNavigationTab(tab) end
 end
 
+local refreshClassicRaidTabs -- defined below, after the tab painters
+
 local function restoreSnapshot(registry, snap)
+    if theme() and theme().beginPreviewBackgroundWrite then theme().beginPreviewBackgroundWrite() end
     restoreBorder(registry.main, snap.main)
     restoreTexture(registry.background, snap.background)
     restoreTexture(registry.title, snap.title)
+    for _, key in ipairs({"titleText", "version"}) do
+        local region, saved = registry[key], snap[key]
+        if region and saved then
+            if saved.font[1] then region:SetFont(unpack(saved.font)) end
+            if saved.color then region:SetTextColor(unpack(saved.color)) end
+        end
+    end
+    if registry.line and snap.line then registry.line:SetColorTexture(unpack(snap.line)) end
     for index, tab in ipairs(registry.moduleTabs or {}) do
         restoreTab(tab, snap.moduleTabs and snap.moduleTabs[index])
     end
+    local bare = {}
     for index, tab in ipairs(registry.raidTabs or {}) do
         restoreTab(tab, snap.raidTabs and snap.raidTabs[index])
+        if type(tab) == "table" and type(tab.bg) ~= "table" then bare[#bare + 1] = tab end
     end
+    -- Instance tabs without a background take their classic colour from the
+    -- current selection, not from the first-paint snapshot.
+    if #bare > 0 and refreshClassicRaidTabs then pcall(refreshClassicRaidTabs, bare) end
+    if theme() and theme().endPreviewBackgroundWrite then theme().endPreviewBackgroundWrite() end
 end
 
 local function buildGeometryFrames(registry)
@@ -222,17 +254,17 @@ local function styleTabs(tabs, alpha, snapTabs)
             local hasRestorableBackground = snapBg and (snapBg.color or snapBg.texture or snapBg.gradient)
             local hasRestorableBorder = type(tab.SetBackdropBorderColor) ~= "function"
                 or (snapTab and snapTab.border)
-            if UIStyle and snapTab and snapTab.text and hasRestorableBackground and hasRestorableBorder then
-                UIStyle.applyNavigationTab(tab, enabled and "normal" or "selected", alpha)
+            local bare = type(tab.bg) ~= "table"
+            if style() and snapTab and snapTab.text and (bare or (hasRestorableBackground and hasRestorableBorder)) then
+                style().applyNavigationTab(tab, enabled and "normal" or "selected", alpha)
             end
         end
     end
 end
 
 local function applyPreview(registry, alpha)
-    local tokens = UITheme.tokens.preview
+    local tokens = theme().tokens.preview
     local colors = tokens.colors
-    local lift = tokens.localAlphaLift or 0.14
 
     local main = registry.main
     if snapshot and snapshot.main and snapshot.main.border
@@ -242,34 +274,55 @@ local function applyPreview(registry, alpha)
 
     local bg = registry.background
     if type(bg) == "table" and snapshot and snapshot.background then
-        if (snapshot.background.color or snapshot.background.texture)
-            and type(bg.SetColorTexture) == "function" then
-            local r, g, b = hexRGB(colors.window)
-            bg:SetColorTexture(r, g, b, 1)
+        if snapshot.background.color or snapshot.background.texture or snapshot.background.alpha ~= nil then
+            if theme() and theme().paintPreviewBackground then
+                theme().paintPreviewBackground(bg, colors.window, alpha)
+            end
         end
-        if snapshot.background.alpha ~= nil and type(bg.SetAlpha) == "function" then
-            bg:SetAlpha(alpha)
+        if theme() and theme().guardPreviewComposite then
+            theme().guardPreviewComposite(bg, colors.window, {
+                isPreview = function() return runtimeTheme == "preview" end,
+                rememberColor = function(r, g, b, a)
+                    if snapshot and snapshot.background then
+                        snapshot.background.color = { r, g, b, a == nil and 1 or a }
+                    end
+                end,
+                rememberAlpha = function(a)
+                    if snapshot and snapshot.background then snapshot.background.alpha = a end
+                end,
+                currentAlpha = function()
+                    return snapshot and snapshot.background and snapshot.background.alpha
+                end,
+            })
         end
     end
 
     local title = registry.title
     if type(title) == "table" and snapshot and snapshot.title then
-        local titleAlpha = math.min(1, alpha + lift)
-        if snapshot.title.gradient and type(title.SetGradient) == "function" then
-            local r1, g1, b1 = hexRGB(colors.surface)
-            local r2, g2, b2 = hexRGB(colors.raised)
-            title:SetGradient("VERTICAL", makeColor(r1, g1, b1, 1), makeColor(r2, g2, b2, 1))
+        local titleAlpha = 1
+        if snapshot.title.gradient and type(title.SetColorTexture) == "function" then
+            local r, g, b = hexRGB(colors.sky)
+            title:SetColorTexture(r, g, b, 1)
             if type(title.SetAlpha) == "function" then
                 title:SetAlpha(titleAlpha)
             end
         elseif snapshot.title.color and type(title.SetColorTexture) == "function" then
-            local r, g, b = hexRGB(colors.raised)
+            local r, g, b = hexRGB(colors.sky)
             title:SetColorTexture(r, g, b, 1)
             if type(title.SetAlpha) == "function" then
                 title:SetAlpha(titleAlpha)
             end
         end
     end
+
+    for _, key in ipairs({"titleText", "version"}) do
+        local region, saved = registry[key], snapshot[key]
+        if region and saved and saved.font[1] then
+            region:SetFont(saved.font[1], key == "titleText" and tokens.type.sectionTitle or 12, "")
+            region:SetTextColor(style().rgba(key == "titleText" and "text" or "textDim"))
+        end
+    end
+    if registry.line and snapshot.line then registry.line:SetColorTexture(1, 1, 1, style().overlay("hairline")) end
 
     styleTabs(registry.moduleTabs, alpha, snapshot and snapshot.moduleTabs)
     styleTabs(registry.raidTabs, alpha, snapshot and snapshot.raidTabs)
@@ -280,13 +333,13 @@ function M.refreshNavigation(registry, legacyAlpha)
         return false, "ledger-not-ready"
     end
     local frames = buildGeometryFrames(registry)
-    local geometryBefore = UITheme.captureGeometry(frames)
-    local alpha = UITheme.clampAlpha(legacyAlpha)
+    local geometryBefore = theme().captureGeometry(frames)
+    local alpha = theme().clampAlpha(legacyAlpha)
     local ok = pcall(function()
         styleTabs(registry.moduleTabs, alpha, snapshot.moduleTabs)
         styleTabs(registry.raidTabs, alpha, snapshot.raidTabs)
     end)
-    if not ok or not UITheme.geometryMatches(geometryBefore, frames) then
+    if not ok or not theme().geometryMatches(geometryBefore, frames) then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
         return false, ok and "geometry-mismatch" or "apply-error"
@@ -294,7 +347,7 @@ function M.refreshNavigation(registry, legacyAlpha)
     return true
 end
 
-local function refreshClassicRaidTabs(tabs)
+refreshClassicRaidTabs = function(tabs)
     for _, tab in ipairs(tabs or {}) do
         local enabled = true
         if type(tab.IsEnabled) == "function" then
@@ -321,20 +374,23 @@ function M.refreshRaidSelection(registry, legacyAlpha)
         return false, "ledger-not-ready"
     end
     if runtimeTheme == "preview" then
+        local grid = BG.BGNext and BG.BGNext.LedgerGridSkin
+        if grid and type(grid.skin) == "function" then pcall(grid.skin, BG.FB1) end
         return M.refreshNavigation(registry, legacyAlpha)
     end
 
     local frames = buildGeometryFrames(registry)
-    local geometryBefore = UITheme.captureGeometry(frames)
+    local geometryBefore = theme().captureGeometry(frames)
     local ok = pcall(refreshClassicRaidTabs, registry.raidTabs)
-    if not ok or not UITheme.geometryMatches(geometryBefore, frames) then
+    if not ok or not theme().geometryMatches(geometryBefore, frames) then
         return false, ok and "geometry-mismatch" or "apply-error"
     end
     return true
 end
 
 function M.apply(themeId, registry, legacyAlpha)
-    themeId = UITheme.normalize(themeId)
+    if not theme() then return false, "theme-missing" end
+    themeId = theme().normalize(themeId)
     if type(registry) ~= "table" or registry.main == nil
         or registry.background == nil or registry.title == nil then
         runtimeTheme = "classic"
@@ -347,30 +403,35 @@ function M.apply(themeId, registry, legacyAlpha)
     if themeId == "classic" then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
+        syncGrid("classic")
         return true
     end
 
-    local alpha = UITheme.clampAlpha(legacyAlpha)
+    local alpha = theme().clampAlpha(legacyAlpha)
     local frames = buildGeometryFrames(registry)
-    local geometryBefore = UITheme.captureGeometry(frames)
+    local geometryBefore = theme().captureGeometry(frames)
 
     local ok = pcall(applyPreview, registry, alpha)
     if not ok then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
+        syncGrid("classic")
         return false, "apply-error"
     end
 
-    if not UITheme.geometryMatches(geometryBefore, frames) then
+    if not theme().geometryMatches(geometryBefore, frames) then
         restoreSnapshot(registry, snapshot)
         runtimeTheme = "classic"
+        syncGrid("classic")
         return false, "geometry-mismatch"
     end
 
     runtimeTheme = "preview"
+    syncGrid("preview")
     return true
 end
 
+local ledgerScrollsSkinned = false
 function M.buildRuntimeRegistry()
     if type(BG) ~= "table" then return nil, "ledger-not-ready" end
     local main = BG.MainFrame
@@ -378,6 +439,13 @@ function M.buildRuntimeRegistry()
     local title = type(main) == "table" and main.titleBg or nil
     if not (main and background and title) then
         return nil, "ledger-not-ready"
+    end
+    if style() and style().applyCloseButton and main.CloseButton then
+        style().applyCloseButton(main.CloseButton, {size=18, inset=2})
+    end
+    if not ledgerScrollsSkinned then -- one scan per session once lists exist
+        local ok, count = pcall(M.skinLedgerScrollBars)
+        ledgerScrollsSkinned = ok and (count or 0) > 0
     end
 
     local moduleTabs = {}
@@ -405,7 +473,7 @@ function M.buildRuntimeRegistry()
     local legacyAlpha = nil
     local backgroundSetting = nil
     if type(BiaoGe) == "table" and type(BiaoGe.options) == "table" then
-        legacyAlpha = UITheme.clampAlpha(BiaoGe.options.alpha)
+        legacyAlpha = theme().clampAlpha(BiaoGe.options.alpha)
         backgroundSetting = BiaoGe.options.bg
     end
 
@@ -460,6 +528,9 @@ function M.buildRuntimeRegistry()
         main = main,
         background = background,
         title = title,
+        titleText = BG.Title,
+        version = BG.VerText,
+        line = style() and style().findTitleLine(main),
         moduleTabs = moduleTabs,
         raidTabs = raidTabs,
         classic = classic,
@@ -471,7 +542,7 @@ function M.applySavedPreference()
     local legacyAlpha = nil
     if type(BiaoGe) == "table" then
         if type(BiaoGe.BGNext) == "table" and type(BiaoGe.BGNext.settings) == "table" then
-            themeId = UITheme.normalize(BiaoGe.BGNext.settings.uiTheme)
+            themeId = theme().normalize(BiaoGe.BGNext.settings.uiTheme)
         end
         if type(BiaoGe.options) == "table" then
             legacyAlpha = BiaoGe.options.alpha
@@ -494,6 +565,27 @@ local function productionWarn()
     end
 end
 
+-- Bill-table scroll bars (one per boss list, created lazily per raid by
+-- BG.CreateFBScrollFrame, all built at load by BiaoGe.lua) get the thin
+-- preview bar when the runtime registry is built; classic is untouched.
+function M.skinLedgerScrollBars()
+    if not (style() and style().applyScrollBar and style().findScrollBarFill) or type(BG) ~= "table" then return 0 end
+    local count = 0
+    for key, frame in pairs(BG) do
+        if type(key) == "string" and type(frame) == "table" and (key:match("^Frame%u") or key:match("^ReceiveFrame%u")) then
+            for childKey, child in pairs(frame) do
+                local scroll = type(childKey) == "string" and childKey:match("^scrollFrame%d+$") and type(child) == "table" and child.owner
+                if type(scroll) == "table" and scroll.ScrollBar then
+                    style().applyScrollBar(scroll, {cover = style().findScrollBarFill(scroll.ScrollBar)})
+                    count = count + 1
+                end
+            end
+        end
+    end
+    return count
+end
+
+
 -- installRuntime registers exactly one PLAYER_ENTERING_WORLD callback through
 -- the supplied init2 function and, on failure, warns at most once per login.
 function M.installRuntime(init2, warn)
@@ -502,6 +594,7 @@ function M.installRuntime(init2, warn)
     end
     runtimeInstalled = true
     init2(function()
+
         local ok = M.applySavedPreference()
         if not ok and not warned and type(warn) == "function" then
             warned = true
