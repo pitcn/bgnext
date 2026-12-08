@@ -165,7 +165,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.30", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.31", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -176,8 +176,23 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["修复「拍卖记录」里点「生成表格账单」后账单被清空的问题：以前有买家名字带职业颜色时，会先清空表格、写入又出错，结果什么都没写进去。现在先算好再写入，没有可写入的成交记录时不改动表格；按钮改的是窗口里正在显示的那张表。"],
+        test.eq(releaseInfo.changelog[1], localized.L["新外观：界面整体换成深蓝底、金色点缀、直角细线的新样式，没选过外观的玩家更新后默认使用。账单表格、对账页、拍卖记录侧栏、弹窗（含「清空表格」）、勾选框、鼠标提示、小地图右键菜单、设置页、拍卖价格、结算、心愿单和队长工具都统一了样式；账单和对账页的金额改为靠右对齐。"],
             "in-game release notes use the selected locale")
+        -- Rule from 12/05: the in-game update notes list only the current release.
+        test.eq(#localized.updateText_now, #releaseInfo.changelog + 1,
+            "in-game update notes carry only the current release items")
+        for index, text in ipairs(releaseInfo.changelog) do
+            test.eq(localized.updateText_now[index + 1], text,
+                "in-game update note " .. index .. " matches the current release notes")
+        end
+        local older = {}
+        for _, release in ipairs(releaseInfo.history) do
+            for _, text in ipairs(release.changelog) do older[text] = release.version end
+        end
+        for index = 2, #localized.updateText_now do
+            test.eq(older[localized.updateText_now[index]], nil,
+                "in-game update note " .. index .. " is not carried over from an older release")
+        end
         BG = previousBG
     end
     -- Every cooldown name in the catalog is translated, including the ones that
