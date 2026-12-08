@@ -139,4 +139,58 @@ return function(test)
         test.eq(buttons2[1].Text:GetText(), "<经典外观>", "classic button label is localized")
         test.eq(buttons2[2].Text:GetText(), "<BGNext 预览>", "preview button label is localized")
     end
+
+    -- 外观增强 off must never hide the appearance page: those players still get the
+    -- preview theme when nothing is saved, so 经典外观 has to stay reachable.
+    do
+        local mock2 = dofile("tests/options_skin_mock.lua")()
+        -- Real chain (Core/Options.lua BG.OptionsCreateTab): button -> page container
+        -- (shown/hidden by BG.HideTab) -> ScrollFrame -> scroll child (the returned panel).
+        local button = mock2.frame()
+        local page = mock2.frame(); page.parent = button
+        local scroll = mock2.frame(); scroll.parent = page
+        local child = mock2.frame(); child.parent = scroll
+        page:Hide() -- another settings tab is selected; the page container belongs to HideTab
+        BG.OptionsCreateTab = function() return child end
+        BG.CreateButton = function(parent)
+            local b = mock2.frame({button=true, backdrop=true}); b.parent = parent
+            b.Text = mock2.font(); b.bg = b:CreateTexture(nil, "BACKGROUND")
+            function b:SetText(text) self.Text:SetText(text) end
+            return b
+        end
+        local appearanceOn = false
+        BG.BGNext.FeatureSettings = { isCurrentEnabled = function() return appearanceOn end }
+        BG.BGNext.DB = {settings={}}
+        local S = dofile("Core/BGNext/UIThemeSettings.lua")
+        S.buildPanel()
+        test.eq(child:IsShown(), true, "page stays visible with 外观增强 off")
+        test.eq(scroll:IsShown(), true, "page scroll stays visible with 外观增强 off")
+        test.eq(button:IsShown(), true, "tab button stays visible with 外观增强 off")
+        test.eq(page:IsShown(), false, "page container is left to BG.HideTab (no overlap with other tabs)")
+        child:Hide(); scroll:Hide()
+        S.refreshFeatureState()
+        test.eq(child:IsShown() and scroll:IsShown(), true, "refresh re-shows a previously hidden page")
+        test.eq(page:IsShown(), false, "refresh never force-shows the page container")
+        appearanceOn = true
+        S.refreshFeatureState()
+        test.eq(child:IsShown() and scroll:IsShown(), true, "page visible with 外观增强 on")
+        test.eq(page:IsShown(), false, "page container still untouched with 外观增强 on")
+        BG.BGNext.FeatureSettings = nil
+    end
+
+    -- The page description must not claim the theme leaves transparency alone: the new
+    -- look's 背景材质透明度 slider is the real opacity (new players default 0.94).
+    do
+        local old = "不改变布局、透明度"
+        for _, path in ipairs({"Core/BGNext/UIThemeSettings.lua", "Locales/zhCN.lua", "Locales/enUS.lua", "Locales/zhTW.lua"}) do
+            test.eq(read(path):find(old, 1, true), nil, path .. " drops the false transparency claim")
+        end
+        local zh = read("Locales/zhCN.lua")
+        test.eq(zh:find("真实不透明度", 1, true) ~= nil and zh:find("0.94", 1, true) ~= nil, true,
+            "zhCN description explains the real-opacity slider and 0.94 default")
+        test.eq(read("Locales/enUS.lua"):find("real window opacity", 1, true) ~= nil, true, "enUS description updated")
+        test.eq(read("Locales/zhTW.lua"):find("真實不透明度", 1, true) ~= nil, true, "zhTW description updated")
+        test.eq(read("Core/BGNext/UIThemeSettings.lua"):find("• 账单、设置", 1, true), nil,
+            "preview no longer overrides the description with the short text")
+    end
 end

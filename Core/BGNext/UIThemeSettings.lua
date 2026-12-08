@@ -16,10 +16,13 @@ end
 
 function M.refreshFeatureState()
     local enabled = M.isFeatureEnabled(BG.BGNext.DB)
+    -- The page is never hidden: with 外观增强 off the saved/default theme is still
+    -- applied at startup, so 经典外观 must stay reachable. The page container is
+    -- left to BG.HideTab; only the scroll child and its ScrollFrame are shown here.
     if featurePanel then
-        featurePanel:SetShown(enabled)
-        local tab = featurePanel:GetParent()
-        if tab and type(tab.SetShown) == "function" then tab:SetShown(enabled) end
+        featurePanel:Show()
+        local scroll = featurePanel:GetParent()
+        if scroll and type(scroll.Show) == "function" then scroll:Show() end
     end
     return enabled
 end
@@ -95,7 +98,7 @@ function M.buildPanel()
     local description = panel:CreateFontString()
     description:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
     description:SetTextColor(1, 1, 1)
-    description:SetText(L["预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。"])
+    description:SetText(L["新外观只改变界面样式（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、拍卖或账单数据。\n使用新外观时，「背景材质透明度」滑块就是窗口的真实不透明度，新玩家默认 0.94，已保存的值不会改变。"])
     description:SetPoint("TOPLEFT", panel, 15, y)
     y = y - 40
 
@@ -116,8 +119,7 @@ function M.buildPanel()
             UIStyle.applySegment(classicButton, {selected = current == "classic"})
             UIStyle.applySegment(previewButton, {selected = current == "preview", after = classicButton})
             UIStyle.applyLabel(heading, {role = "sectionTitle", color = "accent", plain = true})
-            UIStyle.applyLabel(description, {color = "textDim", width = 520,
-                text = L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"]})
+            UIStyle.applyLabel(description, {color = "textDim", width = 520})
             UIStyle.applyLabel(status, {alpha = 0})
             UIStyle.applyLabel(note, {role = "caption", color = "textMuted"})
         end
