@@ -1,5 +1,5 @@
 return function(test)
-    local mock = dofile("tests/options_skin_mock.lua")()
+    local mock = dofile("tests/options_skin_mock.lua")({ badFile = "toggle-", dropFailed = true }) -- stepped-capsule fallback; textured toggles: test_ui_toggle.lua
     BG = { BGNext = { DB = { settings = { uiTheme = "classic" } } }, options = {} }
     local Theme = dofile("Core/BGNext/UITheme.lua")
     local Style = dofile("Core/BGNext/UIStyle.lua")

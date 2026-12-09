@@ -26,6 +26,7 @@ local suites = {
     "tests/test_raid_welcome_panel.lua",
     "tests/test_ui_palette.lua",
     "tests/test_ui_toggle.lua",
+    "tests/test_toggle_textures.lua",
     "tests/test_init.lua",
     "tests/test_ui_theme.lua",
     "tests/test_ui_style.lua",

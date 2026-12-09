@@ -32,7 +32,7 @@ return function(test)
     end
 
     local function run(startTheme, palette, masks)
-        mock = dofile("tests/options_skin_mock.lua")({ masks = masks })
+        mock = dofile("tests/options_skin_mock.lua")({ badFile = (not masks) and "toggle-" or nil, dropFailed = true })
         BG = { BGNext = { DB = { settings = { uiTheme = "classic" } } }, options = {} }
         BIAOGE_TEXT_FONT = "Fonts\\BGNEXT.TTF"
         CreateFrame = function(kind, _, parent, template) return newFrame(kind, parent, template) end
@@ -52,7 +52,7 @@ return function(test)
         Style.refreshAll(startTheme)
         Welcome.buildPanel(parent, -300)
         local check, edit = created.CheckButton, created.EditBox
-        local label = startTheme .. "/" .. palette .. (masks and "/masks" or "") .. ": "
+        local label = startTheme .. "/" .. palette .. (masks and "/textured" or "/stepped") .. ": "
 
         Style.refreshAll("preview")
         local previewY = check.points[1][5]
@@ -65,7 +65,7 @@ return function(test)
         test.eq(check.hit[1], 0, label .. "click area starts at the toggle's left edge")
         test.eq(check.hit[2] < 0, true, label .. "label area stays clickable")
 
-        local function knobX() return check.textures[masks and 7 or 11].points[1][4] end
+        local function knobX() return check.textures[masks and 3 or 11].points[1][4] end
         local offX = knobX()
         edit:SetText("123")
         check:SetChecked(true)

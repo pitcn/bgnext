@@ -31,7 +31,24 @@ return function(mockOpts)
         local t = region("texture")
         t.layer, t.sub = layer, sub
         function t:SetColorTexture(r, g, b, a) self.color = { r, g, b, a }; self.file = nil end
-        function t:SetTexture(file) self.file = file; self.color = nil end
+        function t:SetTexture(file, h, v, filter)
+            if mockOpts.badFile and file and file:find(mockOpts.badFile, 1, true) then
+                -- dropFailed: forget the half-built texture so legacy index-based suites see only the fallback.
+                if mockOpts.dropFailed and self.owner then
+                    for i, other in ipairs(self.owner.textures) do
+                        if other == self then table.remove(self.owner.textures, i) break end
+                    end
+                end
+                error("bad texture file")
+            end
+            if filter and mockOpts.noFilter then error("filter unsupported") end
+            self.file, self.hwrap, self.vwrap, self.filter, self.color = file, h, v, filter, nil
+            self.setTextureCalls = (self.setTextureCalls or 0) + 1
+        end
+        if mockOpts.snap then
+            function t:SetSnapToPixelGrid(v) self.snapGrid = v end
+            function t:SetTexelSnappingBias(v) self.snapBias = v end
+        end
         function t:GetTexture() return self.file end
         function t:SetTexCoord(...) self.coords = { ... } end
         function t:GetTexCoord() return unpack(self.coords or { 0, 0, 0, 1, 1, 0, 1, 1 }) end
@@ -80,6 +97,7 @@ return function(mockOpts)
         end
         function f:CreateTexture(_, layer, _, sub)
             local t = texture(layer, sub)
+            t.owner = self
             self.textures[#self.textures + 1] = t
             return t
         end
