@@ -93,7 +93,8 @@ return function(test)
             GetClassRGB = function() return 1, 1, 1 end, GetItemID = itemID,
             AddTexture = function() return "" end, Maxb = { [raidId] = 16 } }
         setfenv(assert(loadfile("Core/Module/Loot.lua")), e)("BGNext", ns)
-        init[1]()
+        -- Every registered Init runs (the preview shim also registers the UITheme palette Init).
+        for _, fn in ipairs(init) do fn() end
         function f.emit(name, ...)
             for _, fn in ipairs(f.events[name] or {}) do fn(nil, name, ...) end
         end

@@ -24,6 +24,8 @@ local suites = {
     "tests/test_raid_welcome.lua",
     "tests/test_raid_welcome_events.lua",
     "tests/test_raid_welcome_panel.lua",
+    "tests/test_ui_palette.lua",
+    "tests/test_ui_toggle.lua",
     "tests/test_init.lua",
     "tests/test_ui_theme.lua",
     "tests/test_ui_style.lua",
@@ -205,9 +207,13 @@ if theme == "preview" then
     prefix = "[preview] "
 end
 
+local pin = dofile("tests/palette_pin.lua")
 for _, path in ipairs(suites) do
     if theme ~= "preview" or not shim.isExcluded(path) then
-        T.run(prefix .. path, dofile(path))
+        local suite = dofile(path)
+        local name = path:gsub("\\", "/"):match("([^/]+)%.lua$")
+        if pin.bluePinned[name] then suite = pin.wrap("blue", suite) end
+        T.run(prefix .. path, suite)
     end
 end
 

@@ -38,6 +38,35 @@ function M.read(root)
     return UITheme.normalize(theme)
 end
 
+-- readPalette resolves the saved palette choice without writing. No saved choice
+-- (or an invalid one) is UITheme.DEFAULT_PALETTE; an explicit pick is always kept.
+function M.readPalette(root)
+    return UITheme.readPalette(root)
+end
+
+-- choosePalette mirrors choose: the id is validated, applied through the supplied
+-- function, and persisted to settings.uiPalette only after a successful apply.
+function M.choosePalette(root, paletteId, apply)
+    if paletteId ~= "blue" and paletteId ~= "black" then
+        return false, "invalid-palette"
+    end
+    if type(root) ~= "table" then
+        return false, "no-root"
+    end
+    if type(apply) ~= "function" then
+        return false, "no-apply"
+    end
+    local ok, err = apply(paletteId)
+    if not ok then
+        return false, err
+    end
+    if type(root.settings) ~= "table" then
+        root.settings = {}
+    end
+    root.settings.uiPalette = paletteId
+    return true
+end
+
 -- choose validates the theme, applies it through the supplied function, and
 -- persists the value only after a successful apply.
 function M.choose(root, themeId, apply)
@@ -108,10 +137,20 @@ function M.buildPanel()
     status:SetPoint("TOPLEFT", panel, 15, y)
 
     local classicButton, previewButton, note
+    local paletteLabel, blackButton, blueButton
     local function refresh()
         local current = M.read(BG.BGNext.DB)
         status:SetText(current == "preview" and L["当前：BGNext 预览"] or L["当前：经典外观"])
-        if UIStyle and type(UIStyle.applySegment) == "function" and classicButton and previewButton and note then
+        if UIStyle and type(UIStyle.applySegment) == "function" and classicButton and previewButton and note
+            and paletteLabel and blackButton and blueButton then
+            local palette = M.readPalette(BG.BGNext.DB)
+            if UIStyle.isPreviewActive() then
+                UIStyle.setButtonState(blackButton, palette == "black" and "selected" or "normal")
+                UIStyle.setButtonState(blueButton, palette == "blue" and "selected" or "normal")
+            end
+            UIStyle.applySegment(blackButton, {selected = palette == "black"})
+            UIStyle.applySegment(blueButton, {selected = palette == "blue", after = blackButton})
+            UIStyle.applyLabel(paletteLabel, {role = "heading", color = "textDim", plain = true})
             if UIStyle.isPreviewActive() then
                 UIStyle.setButtonState(classicButton, current == "classic" and "selected" or "normal")
                 UIStyle.setButtonState(previewButton, current == "preview" and "selected" or "normal")
@@ -160,6 +199,46 @@ function M.buildPanel()
     note:SetTextColor(0.8, 0.8, 0.8)
     note:SetText(L["预览主题仍在测试；如遇显示问题可立即切回经典外观。"])
     note:SetPoint("TOPLEFT", panel, 15, y - 72)
+
+    paletteLabel = panel:CreateFontString()
+    paletteLabel:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+    paletteLabel:SetTextColor(1, 1, 1)
+    paletteLabel:SetText(L["配色"])
+    paletteLabel:SetPoint("TOPLEFT", panel, 15, y - 114)
+
+    -- Switching palettes repaints live: the colour set is swapped in place, then the
+    -- ledger skin and every registered surface are re-applied (only while the preview
+    -- theme is active; under classic the choice is just stored for the next preview).
+    local function choosePaletteClick(paletteId)
+        local ok = M.choosePalette(BG.BGNext.DB, paletteId, function(id)
+            local previous = UITheme.getPalette()
+            UITheme.setPalette(id)
+            if M.read(BG.BGNext.DB) == "preview" then
+                local applied, err = Skin.apply("preview", Skin.buildRuntimeRegistry(), BiaoGe.options.alpha)
+                if not applied then
+                    UITheme.setPalette(previous)
+                    return false, err
+                end
+                if UIStyle then UIStyle.refreshAll("preview", BiaoGe.options.alpha) end
+            end
+            return true
+        end)
+        if ok then
+            refresh()
+        end
+    end
+
+    blackButton = BG.CreateButton(panel)
+    blackButton:SetSize(100, 25)
+    blackButton:SetPoint("TOPLEFT", panel, 70, y - 110)
+    blackButton:SetText(L["黑色"])
+    blackButton:SetScript("OnClick", function() choosePaletteClick("black") end)
+
+    blueButton = BG.CreateButton(panel)
+    blueButton:SetSize(100, 25)
+    blueButton:SetPoint("LEFT", blackButton, "RIGHT", 10, 0)
+    blueButton:SetText(L["深蓝"])
+    blueButton:SetScript("OnClick", function() choosePaletteClick("blue") end)
 
     refresh()
     if UIStyle and type(UIStyle.onRefresh) == "function" then UIStyle.onRefresh(refresh) end

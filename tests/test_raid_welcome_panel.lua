@@ -2,7 +2,7 @@
 -- toggle looked like it could not be turned on). The mock normalises SetPoint to
 -- the real client's GetPoint shape (point, relativeTo, relativePoint, x, y).
 return function(test)
-    local mock = dofile("tests/options_skin_mock.lua")()
+    local mock
 
     local function newFrame(kind, parent, template)
         local f
@@ -31,11 +31,13 @@ return function(test)
         return f
     end
 
-    local function run(startTheme)
+    local function run(startTheme, palette, masks)
+        mock = dofile("tests/options_skin_mock.lua")({ masks = masks })
         BG = { BGNext = { DB = { settings = { uiTheme = "classic" } } }, options = {} }
         BIAOGE_TEXT_FONT = "Fonts\\BGNEXT.TTF"
         CreateFrame = function(kind, _, parent, template) return newFrame(kind, parent, template) end
         BG.BGNext.UITheme = dofile("Core/BGNext/UITheme.lua")
+        BG.BGNext.UITheme.setPalette(palette)
         local Style = dofile("Core/BGNext/UIStyle.lua")
         BG.BGNext.UIStyle = Style
         local Welcome = dofile("Core/BGNext/RaidWelcome.lua")
@@ -50,7 +52,7 @@ return function(test)
         Style.refreshAll(startTheme)
         Welcome.buildPanel(parent, -300)
         local check, edit = created.CheckButton, created.EditBox
-        local label = startTheme .. ": "
+        local label = startTheme .. "/" .. palette .. (masks and "/masks" or "") .. ": "
 
         Style.refreshAll("preview")
         local previewY = check.points[1][5]
@@ -63,7 +65,7 @@ return function(test)
         test.eq(check.hit[1], 0, label .. "click area starts at the toggle's left edge")
         test.eq(check.hit[2] < 0, true, label .. "label area stays clickable")
 
-        local function knobX() return check.textures[11].points[1][4] end
+        local function knobX() return check.textures[masks and 7 or 11].points[1][4] end
         local offX = knobX()
         edit:SetText("123")
         check:SetChecked(true)
@@ -85,6 +87,10 @@ return function(test)
         test.eq(check.hit[1] == 0 and check.hit[2] == -145, true, label .. "classic restores the click area")
     end
 
-    run("preview")
-    run("classic")
+    for _, palette in ipairs({ "blue", "black" }) do
+        for _, masks in ipairs({ false, true }) do
+            run("preview", palette, masks)
+            run("classic", palette, masks)
+        end
+    end
 end

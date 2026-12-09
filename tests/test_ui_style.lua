@@ -140,10 +140,16 @@ return function(test)
     for _, token in ipairs({
         "SetParent", "SetScript", "OnUpdate", "C_Timer",
         "SendAddonMessage", "SendChatMessage", "BiaoGe.BGNext.settings =",
-        "SetMask", "AddMaskTexture", ".tga", ".blp", "SetRotation",
+        "SetMask", ".tga", ".blp", "SetRotation",
     }) do
         test.eq(source:find(token, 1, true), nil, "style source forbids " .. token)
     end
+    -- The only mask allowed is the toggle's: the shipped circle mask file (already used by
+    -- Core/function1.lua), attached to solid-colour textures.
+    local _, maskCalls = source:gsub("AddMaskTexture%(", "")
+    test.eq(maskCalls, 1, "exactly one AddMaskTexture call (the round toggle pieces)")
+    test.eq(source:find('"Interface/CharacterFrame/TempPortraitAlphaMaskSmall"', 1, true) ~= nil, true,
+        "the toggle uses the shipped circle mask file")
     local applierPart = source:sub(marker or #source)
     local _, gradientCalls = applierPart:gsub('M%.setGradient%(opts%.titleBg', "")
     test.eq(gradientCalls, 1, "only classic title restoration uses a gradient")

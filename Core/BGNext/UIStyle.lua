@@ -11,43 +11,50 @@ local repaintSegment
 local releaseFlatClose
 local captureButtonClassic
 
--- Preview button palettes follow the UITheme surface ladder; gold is the only
--- accent (selected border), cyan is retired.
-local palettes = {
-    normal = {
-        id = "normal", fill = "1C2B47", border = "2E4366", text = "F5B230", alphaLift = 0.14, borderAlpha = 0.95,
-    },
-    hover = {
-        id = "hover", fill = "22345A", border = "3C5580", text = "F2F6FB", alphaLift = 0.32, borderAlpha = 0.95,
-    },
-    selected = {
-        id = "selected", fill = "22345A", border = "F5B230", text = "F2F6FB", alphaLift = 0.30, borderAlpha = 0.95,
-    },
-    disabled = {
-        -- Dimmed below textMuted on purpose: unavailable reads as unavailable.
-        id = "disabled", fill = "15223A", border = "2E4366", text = "7D8AA3", alphaLift = -0.24, borderAlpha = 0.5,
-    },
-    danger = {
-        id = "danger", fill = "2A1018", border = "8F3347", text = "FF8098", alphaLift = 0.20, borderAlpha = 0.88,
-    },
-    listNormal = {
-        id = "listNormal", fill = "15223A", border = "2E4366", text = "BAC6D8", alphaLift = -0.08, borderAlpha = 0.28,
-    },
-    listSelected = {
-        id = "listSelected", fill = "22345A", border = "F5B230", text = "F2F6FB", alphaLift = 0.18, borderAlpha = 0.92,
-    },
-}
+-- Preview button palettes follow the UITheme surface ladder of the ACTIVE palette;
+-- the accent is the only highlight (selected border). They are derived from the
+-- tokens and rebuilt whenever the palette changes, so a live switch repaints.
+local paletteStore, paletteFor = {}, nil
+local textStore, textFor = {}, nil
 
-local textColors = {
-    brand = "F5B230",
-    primary = "F2F6FB",
-    secondary = "BAC6D8",
-    muted = "9AA7BD",
-    onAccent = "0A0D14",
-    success = "38C878",
-    warning = "FF9F5A",
-    danger = "FF8098",
-}
+local function tokens()
+    local preview = UITheme.tokens.preview
+    return preview.colors, preview.extra or {}
+end
+
+local function buildPalettes()
+    local c, x = tokens()
+    return {
+        normal = { id = "normal", fill = c.control, border = c.border, text = c.accent, alphaLift = 0.14, borderAlpha = 0.95 },
+        hover = { id = "hover", fill = c.sky, border = x.hoverBorder or c.border, text = c.text, alphaLift = 0.32, borderAlpha = 0.95 },
+        selected = { id = "selected", fill = c.sky, border = c.accent, text = c.text, alphaLift = 0.30, borderAlpha = 0.95 },
+        -- Dimmed below textMuted on purpose: unavailable reads as unavailable.
+        disabled = { id = "disabled", fill = c.panel, border = c.border, text = x.disabledText or c.textMuted, alphaLift = -0.24, borderAlpha = 0.5 },
+        danger = { id = "danger", fill = "2A1018", border = "8F3347", text = c.danger, alphaLift = 0.20, borderAlpha = 0.88 },
+        listNormal = { id = "listNormal", fill = c.panel, border = c.border, text = c.textDim, alphaLift = -0.08, borderAlpha = 0.28 },
+        listSelected = { id = "listSelected", fill = c.sky, border = c.accent, text = c.text, alphaLift = 0.18, borderAlpha = 0.92 },
+    }
+end
+
+local function buildTextColors()
+    local c = tokens()
+    return {
+        brand = c.accent, primary = c.text, secondary = c.textDim, muted = c.textMuted,
+        onAccent = c.onAccent, success = c.success, warning = c.warning, danger = c.danger,
+    }
+end
+
+-- Proxies so existing `palettes.x` / `textColors.x` reads always see the active palette.
+local palettes = setmetatable({}, { __index = function(_, key)
+    local id = UITheme.getPalette and UITheme.getPalette()
+    if paletteFor ~= id or not next(paletteStore) then paletteStore, paletteFor = buildPalettes(), id end
+    return paletteStore[key]
+end })
+local textColors = setmetatable({}, { __index = function(_, key)
+    local id = UITheme.getPalette and UITheme.getPalette()
+    if textFor ~= id or not next(textStore) then textStore, textFor = buildTextColors(), id end
+    return textStore[key]
+end })
 
 -- Hex strings are parsed once; hover and refresh paths reuse the numbers.
 local rgbCache = {}
@@ -969,9 +976,55 @@ local function capsule(frame, width, height, layer, inset)
     return strips
 end
 
-local function paintCapsule(strips, key, alpha, shown)
+-- Round capsules: solid colour textures with circle masks for the round parts
+-- (end caps and the knob) plus a plain rectangle between the cap centres. Uses the
+-- shipped Blizzard circle mask file; the call shape mirrors Core/function1.lua.
+local MASK_FILE = "Interface/CharacterFrame/TempPortraitAlphaMaskSmall"
+local MASK_WRAP = "CLAMPTOBLACKADDITIVE"
+
+local function maskedPiece(frame, layer, spec, created)
+    local tex = newTexture(frame, layer, 1)
+    created[#created + 1] = tex
+    local piece = { tex = tex, x = spec.x, y = spec.y, w = spec.w, h = spec.h }
+    if spec.circle then
+        local mask = frame:CreateMaskTexture()
+        mask:SetTexture(MASK_FILE, MASK_WRAP, MASK_WRAP)
+        mask:SetAllPoints(tex)
+        tex:AddMaskTexture(mask)
+    end
+    return piece
+end
+
+-- Pill: left cap, right cap, and (when the pill is wider than tall) the centre rectangle.
+local function maskedSpecs(width, height)
+    if width <= height then return { { x = 0, y = 0, w = width, h = height, circle = true } } end
+    return {
+        { x = 0, y = 0, w = height, h = height, circle = true },
+        { x = width - height, y = 0, w = height, h = height, circle = true },
+        { x = height / 2, y = 0, w = width - height, h = height },
+    }
+end
+
+local function maskedCapsule(frame, width, height, layer, inset, created)
+    local strips = {}
+    for _, spec in ipairs(maskedSpecs(width, height)) do
+        strips[#strips + 1] = maskedPiece(frame, layer, spec, created)
+    end
+    placeCapsule(frame, strips, inset or 0, inset or 0)
+    return strips
+end
+
+-- fade (0..1) blends the colour toward the window ground at full opacity: overlapping
+-- round pieces must never be dimmed through alpha, or the overlap would show.
+local function paintCapsule(strips, key, alpha, shown, fade)
     for _, strip in ipairs(strips) do
-        paint(strip.tex, key, alpha)
+        if fade then
+            local r, g, b = M.rgba(key)
+            local wr, wg, wb = M.rgba("window")
+            strip.tex:SetColorTexture(r + (wr - r) * fade, g + (wg - g) * fade, b + (wb - b) * fade, 1)
+        else
+            paint(strip.tex, key, alpha)
+        end
         strip.tex:SetShown(shown ~= false)
     end
 end
@@ -980,13 +1033,28 @@ local function hideCapsule(strips)
     for _, strip in ipairs(strips) do strip.tex:Hide() end
 end
 
+local TOGGLE_PARTS = { "edge", "track", "knob" }
+
 kinds.optionsToggle = {
     build = function(frame)
+        if type(frame.CreateMaskTexture) == "function" then
+            local created = {}
+            local ok, parts = pcall(function()
+                return { masked = true,
+                    edge = maskedCapsule(frame, 36, 18, "BACKGROUND", 0, created),
+                    track = maskedCapsule(frame, 34, 16, "BORDER", 1, created),
+                    knob = maskedCapsule(frame, 14, 14, "OVERLAY", 2, created) }
+            end)
+            if ok then return parts end
+            -- No half-built pill: hide what was created and draw the stepped capsule.
+            for _, tex in ipairs(created) do tex:Hide() end
+        end
         return { edge = capsule(frame, 36, 18, "BACKGROUND"),
             track = capsule(frame, 34, 16, "BORDER", 1), knob = capsule(frame, 14, 14, "OVERLAY", 2) }
     end,
     capture = function(frame)
-        return {width = call(frame, "GetWidth"), height = call(frame, "GetHeight"), points = pointsOf(frame),
+        return {width = call(frame, "GetWidth"), height = call(frame, "GetHeight"),
+            points = pointsOf(frame),
             hit = {call(frame, "GetHitRectInsets")}, alpha = call(frame, "GetAlpha"),
             art = captureAlphas(buttonArt(frame)), checked = call(call(frame, "GetCheckedTexture"), "GetAlpha")}
     end,
@@ -1012,16 +1080,20 @@ kinds.optionsToggle = {
             call(frame, "SetHitRectInsets", left, right, saved.hit[3] - delta, saved.hit[4] - delta)
         end
         setAlphas(buttonArt(frame), 0); call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
-        call(frame, "SetAlpha", (saved.alpha or 1) * (call(frame, "IsEnabled") == false and 0.45 or 1))
+        local disabled = call(frame, "IsEnabled") == false
+        local parts = entry.parts
+        -- Round pieces overlap, so the masked toggle fades by colour; stepped strips by alpha.
+        local fade = parts.masked and disabled and 0.55 or nil
+        call(frame, "SetAlpha", (saved.alpha or 1) * ((disabled and not parts.masked) and 0.45 or 1))
         -- Off keeps a 3:1 outline; hover brightens it (not while disabled).
-        local lit = entry.hovered and call(frame, "IsEnabled") ~= false
-        paintCapsule(entry.parts.edge, lit and "text" or (on and "accent" or "controlEdge"), 1)
-        paintCapsule(entry.parts.track, on and "accent" or "control", 1)
-        placeCapsule(frame, entry.parts.knob, on and 20 or 2, 2)
-        paintCapsule(entry.parts.knob, on and "onAccent" or "textDim", 1)
+        local lit = entry.hovered and not disabled
+        paintCapsule(parts.edge, lit and "text" or (on and "accent" or "controlEdge"), 1, true, fade)
+        paintCapsule(parts.track, on and "accent" or "control", 1, true, fade)
+        placeCapsule(frame, parts.knob, on and 20 or 2, 2)
+        paintCapsule(parts.knob, on and "text" or "textDim", 1, true, fade)
     end,
     restore = function(frame, entry, saved)
-        for _, strips in pairs(entry.parts) do hideCapsule(strips) end
+        for _, name in ipairs(TOGGLE_PARTS) do hideCapsule(entry.parts[name]) end
         restorePoints(frame, saved.points); call(frame, "SetSize", saved.width, saved.height)
         if #saved.hit == 4 then call(frame, "SetHitRectInsets", unpack(saved.hit)) end
         call(frame, "SetAlpha", saved.alpha)

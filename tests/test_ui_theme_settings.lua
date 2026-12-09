@@ -132,12 +132,15 @@ return function(test)
         BG.BGNext.DB = {settings={uiTheme="classic"}}
         loadfile("Core/BGNext/UIThemeSettings.lua")("BGNext", ns).buildPanel()
         test.eq(tabName, "<外观预览>", "appearance tab name is localized")
-        test.eq(#panel2.fonts, 4, "appearance tab has four texts")
+        test.eq(#panel2.fonts, 5, "appearance tab has five texts (heading, description, status, note, palette label)")
         for index, fs in ipairs(panel2.fonts) do
             test.eq(tostring(fs:GetText()):sub(1, 1), "<", "appearance text " .. index .. " is localized")
         end
+        test.eq(panel2.fonts[5]:GetText(), "<配色>", "palette label is localized")
         test.eq(buttons2[1].Text:GetText(), "<经典外观>", "classic button label is localized")
         test.eq(buttons2[2].Text:GetText(), "<BGNext 预览>", "preview button label is localized")
+        test.eq(buttons2[3].Text:GetText(), "<黑色>", "black button label is localized")
+        test.eq(buttons2[4].Text:GetText(), "<深蓝>", "deep blue button label is localized")
     end
 
     -- 外观增强 off must never hide the appearance page: those players still get the
@@ -192,5 +195,82 @@ return function(test)
         test.eq(read("Locales/zhTW.lua"):find("真實不透明度", 1, true) ~= nil, true, "zhTW description updated")
         test.eq(read("Core/BGNext/UIThemeSettings.lua"):find("• 账单、设置", 1, true), nil,
             "preview no longer overrides the description with the short text")
+    end
+
+    -- 配色: two more segments below the theme row. The default palette (black) is selected
+    -- until the player picks. Clicking repaints live (no /reload), persists only after a
+    -- successful apply, and just stores the choice under classic.
+    do
+        local mock3 = dofile("tests/options_skin_mock.lua")()
+        local Theme = BG.BGNext.UITheme
+        Theme.setPalette(Theme.DEFAULT_PALETTE)
+        local panel3, buttons3 = mock3.frame(), {}
+        BG.OptionsCreateTab = function() return panel3 end
+        BG.CreateButton = function(parent)
+            local b = mock3.frame({button=true, backdrop=true}); b.parent = parent
+            b.Text = mock3.font(); b.bg = b:CreateTexture(nil, "BACKGROUND")
+            function b:SetText(text) self.Text:SetText(text) end
+            buttons3[#buttons3 + 1] = b
+            return b
+        end
+        BIAOGE_TEXT_FONT = "Fonts\BGNEXT.TTF"
+        BiaoGe = {options = {alpha = 0.6}}
+        BG.options = {}
+        BG.BGNext.DB = {settings = {uiTheme = "preview"}}
+        local applies, applyOk = 0, true
+        BG.BGNext.LegacyLedgerSkin = {
+            apply = function(id) applies = applies + 1; return applyOk, applyOk and nil or "boom" end,
+            buildRuntimeRegistry = function() return {} end,
+        }
+        local Style3 = BG.BGNext.UIStyle
+        local S = dofile("Core/BGNext/UIThemeSettings.lua")
+        Style3.refreshAll("preview", 0.6)
+        S.buildPanel()
+        test.eq(#buttons3, 4, "four segment buttons (theme x2, palette x2)")
+        local blackButton, blueButton = buttons3[3], buttons3[4]
+        test.eq(blackButton.Text:GetText(), "黑色", "the first palette segment is 黑色")
+        test.eq(blueButton.Text:GetText(), "深蓝", "the second palette segment is 深蓝")
+        test.eq(blackButton.points[1][2], panel3, "palette buttons live on the page")
+        test.eq(blackButton.points[1][4] < buttons3[1].points[1][4], true, "palette row sits below the theme row")
+
+        local heading = mock3.font()
+        Style3.applyLabel(heading, {color = "accent"})
+        Style3.refreshAll("preview", 0.6)
+        local function red(fs) return math.floor(fs.color[1] * 255 + 0.5) end
+        test.eq(Theme.DEFAULT_PALETTE == "black" and blackButton._BGNextVisualState or blueButton._BGNextVisualState,
+            "selected", "the default palette's segment is selected")
+        test.eq(blackButton._BGNextVisualState, "selected", "black (the default) is selected without a saved choice")
+        test.eq(blueButton._BGNextVisualState, "normal", "deep blue is not selected by default")
+        test.eq(red(heading), 0x3B, "a registered surface starts with the default cyan accent")
+        test.eq(BG.BGNext.DB.settings.uiPalette, nil, "building the page never writes uiPalette")
+
+        blueButton.scripts.OnClick()
+        test.eq(BG.BGNext.DB.settings.uiPalette, "blue", "clicking deep blue persists the explicit choice")
+        test.eq(Theme.getPalette(), "blue", "clicking deep blue switches the active palette")
+        test.eq(applies, 1, "the ledger skin is re-applied live")
+        test.eq(red(heading), 0xF5, "a registered surface repaints with the gold accent live")
+        test.eq(blueButton._BGNextVisualState, "selected", "deep blue becomes selected")
+        test.eq(blackButton._BGNextVisualState, "normal", "black is deselected")
+
+        blackButton.scripts.OnClick()
+        test.eq(BG.BGNext.DB.settings.uiPalette, "black", "clicking black persists the choice")
+        test.eq(red(heading), 0x3B, "the surface returns to the cyan accent")
+        test.eq(blackButton._BGNextVisualState, "selected", "black is selected again")
+
+        applyOk = false
+        blueButton.scripts.OnClick()
+        test.eq(Theme.getPalette(), "black", "a failed apply rolls the palette back")
+        test.eq(BG.BGNext.DB.settings.uiPalette, "black", "a failed apply persists nothing")
+        applyOk = true
+
+        -- Under the classic theme the choice is only stored; nothing is repainted.
+        BG.BGNext.DB.settings.uiTheme = "classic"
+        local before = applies
+        blueButton.scripts.OnClick()
+        test.eq(BG.BGNext.DB.settings.uiPalette, "blue", "classic: the choice is stored")
+        test.eq(applies, before, "classic: no skin re-apply")
+        Theme.setPalette(Theme.DEFAULT_PALETTE)
+        Style3.refreshAll("classic")
+        BiaoGe = nil
     end
 end

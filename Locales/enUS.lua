@@ -3679,6 +3679,9 @@ end
 
 L["外观预览"] = "Appearance Preview"
 L["BGNext 外观"] = "BGNext Appearance"
+L["配色"] = "Palette"
+L["深蓝"] = "Deep blue"
+L["黑色"] = "Black"
 L["新外观只改变界面样式（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、拍卖或账单数据。\n使用新外观时，「背景材质透明度」滑块就是窗口的真实不透明度，新玩家默认 0.94，已保存的值不会改变。"] = "The new look only changes styling (ledger, minimap menu, popups, guide, About window, character overview). It does not change layout, auctions or ledger data.\nWith the new look, the Background Texture Opacity slider is the real window opacity. New players default to 0.94; saved values are unchanged."
 L["当前：BGNext 预览"] = "Current: BGNext Preview"
 L["当前：经典外观"] = "Current: Classic"

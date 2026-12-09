@@ -124,7 +124,7 @@ return function(test)
     local off, on = checks[2], checks[1]
     test.eq(sameColor(off.textures[1], "controlEdge", 1), true, "off toggle outline uses the control edge token")
     test.eq(sameColor(off.textures[11], "textDim", 1), true, "off knob is secondary text")
-    test.eq(sameColor(on.textures[11], "onAccent", 1), true, "on knob is dark on the gold track")
+    test.eq(sameColor(on.textures[11], "text", 1), true, "on knob is white on the accent track")
     -- Object budget: each capsule is a centre block plus two stepped ends (5 + 5 + 5).
     test.eq(#off.textures, 15, "each toggle owns 15 textures instead of 48")
     test.eq(off.textures[1]:GetHeight(), 18, "the edge centre block covers the full 18px")

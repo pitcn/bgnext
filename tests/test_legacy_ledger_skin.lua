@@ -374,6 +374,34 @@ return function(test)
     test.eq(Skin.applySavedPreference(), true, "invalid preference applies classic")
     test.eq(Skin.getRuntimeTheme(), "classic", "invalid preference stays classic")
 
+    -- The saved palette is applied before the first preview paint (nothing paints in
+    -- the default colours first). This suite is pinned to deep blue, so a saved black and
+    -- a missing choice (the default, black) both prove the saved variables are read.
+    local Theme = BG.BGNext.UITheme
+    local function groundIs(hexR, hexB)
+        local ground = registry.background.color
+        return math.abs(ground[1] - hexR / 255) < 0.002 and math.abs(ground[3] - hexB / 255) < 0.002
+    end
+    BiaoGe.BGNext.settings.uiTheme = "preview"
+    BiaoGe.BGNext.settings.uiPalette = "black"
+    Theme.setPalette("blue")
+    test.eq(Skin.applySavedPreference(), true, "preview applies with a saved black palette")
+    test.eq(Theme.getPalette(), "black", "applySavedPreference applies the saved palette first")
+    test.eq(groundIs(0x14, 0x14), true, "the ledger ground is painted with the black window colour")
+    test.eq(BiaoGe.BGNext.settings.uiPalette, "black", "applying never rewrites the saved palette")
+    BiaoGe.BGNext.settings.uiPalette = "blue"
+    Theme.setPalette("black")
+    test.eq(Skin.applySavedPreference(), true, "preview applies with a saved blue palette")
+    test.eq(Theme.getPalette(), "blue", "an explicit saved blue is kept (not replaced by the default)")
+    test.eq(groundIs(0x10, 0x2C), true, "the ledger ground is painted with the blue window colour")
+    test.eq(BiaoGe.BGNext.settings.uiPalette, "blue", "applying never rewrites a saved blue")
+    BiaoGe.BGNext.settings.uiPalette = nil
+    Theme.setPalette("blue")
+    test.eq(Skin.applySavedPreference(), true, "no saved palette applies the default")
+    test.eq(Theme.getPalette(), Theme.DEFAULT_PALETTE, "a missing uiPalette is the default palette")
+    test.eq(BiaoGe.BGNext.settings.uiPalette, nil, "applying never writes uiPalette")
+    Theme.setPalette("blue")
+
     test.eq(BiaoGe.options.alpha, 0.58, "no runtime path writes legacy alpha")
     test.eq(source:find("options%.alpha%s*="), nil, "skin source never assigns options.alpha")
 

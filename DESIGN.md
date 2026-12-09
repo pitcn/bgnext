@@ -13,6 +13,21 @@ BGNext uses a dense, translucent, dark interface designed to remain readable whi
 
 The preview theme is the default when the player has never chosen one (no saved `uiTheme`). An explicit choice of classic is kept and looks as it always has. Both looks live behind the appearance theme (settings tab 外观预览, ids `classic` / `preview`); preview tokens come from `UITheme.tokens.preview`.
 
+### Palettes
+
+The preview theme has two colour sets, chosen under 设置 → 外观预览 → 配色 and saved as `settings.uiPalette`. **Black (黑色) is the default** (`UITheme.DEFAULT_PALETTE`, the single place that names it); deep blue (深蓝) stays selectable and is byte-identical to the earlier preview colours. A missing, empty or unknown saved value is the default; an explicit pick of either value is always kept and nothing is written on load. Classic never reads a palette. The hex table below is the deep-blue set; black replaces it token by token:
+
+| Token | Black | Deep blue |
+| --- | --- | --- |
+| side / window / panel | `#0E0E0E` / `#141414` / `#1E1E1E` | `#0B1220` / `#101A2C` / `#15223A` |
+| control / sky | `#262626` / `#2E2E2E` | `#1C2B47` / `#22345A` |
+| controlEdge (non-text edge, >= 3:1) | `#6B6B6B` | `#5A7099` |
+| accent (gold alias follows it) | `#3BA3C4` | `#F5B230` |
+| text / textDim / textMuted | `#F2F2F2` / `#BBBBBB` / `#9C9C9C` | `#F2F6FB` / `#BAC6D8` / `#9AA7BD` |
+| border | `#333333` | `#2E4366` |
+
+Status colours (success, warning, danger), on-accent text and equipment quality / class colours are the same in both. Button states, text roles and the ledger border are derived from the active tokens, so a palette switch repaints live.
+
 | Role | Hex | Use |
 | --- | --- | --- |
 | Brand / accent | `#F5B230` | The only accent: selection, focus, hover rows in menus. Cyan is retired |
@@ -61,7 +76,7 @@ Equipment quality colors and Blizzard class colors remain authoritative data col
 
 ## Controls
 
-- Corners are square everywhere, with 1px hairlines. The only capsules are toggle tracks (36x18).
+- Corners are square everywhere, with 1px hairlines. The only rounded shape is the toggle: a 36x18 pill track (accent when on, control grey with a quiet edge when off) with a round white 14px knob, drawn with solid colours and circle masks (stepped capsule where masks are unavailable).
 - Ordinary button: Control surface, hairline border, primary or restrained gold text where legacy affordance requires it.
 - Hover: Sky surface (or a 6% white wash on rows), brighter hairline, primary text.
 - Selected: a 2px gold bar on the row edge plus an 11% white wash; buttons use a gold hairline.
