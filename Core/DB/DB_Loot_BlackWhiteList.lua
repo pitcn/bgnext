@@ -10,7 +10,7 @@ BG.Loot.whitelist = {}
 BG.Loot.zaXiangItems = {}
 BG.Loot.stackItems = {}
 BG.Loot.noStackItems = {}
-BG.Loot.itemToBoss = {}
+BG.Loot.itemToBoss = BG.Loot.itemToBoss or {} -- Forever DB (loaded earlier) pre-fills its own raid
 BG.Loot.itemPack = {}
 
 if BG.IsVanilla then
