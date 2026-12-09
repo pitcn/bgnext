@@ -34,7 +34,7 @@ return function(test)
     test.eq(count(legacy, "ink(status, \"success\")") + count(legacy, "ink(status, \"warning\")"), 2, "cleanup state line uses state tokens")
 
     -- Tooltips: detail lines follow the shared tooltip vocabulary in preview, classic keeps the original call.
-    test.eq(count(own, "previewTipLine("), 9, "role overview tooltips use the shared body line (definition plus eight call sites)")
+    test.eq(count(own, "previewTipLine("), 10, "role overview tooltips use the shared body line (definition plus nine call sites)")
     test.eq(count(settle, 'tipLine("body", self.fullReason or "", true, 1, 0.82, 0)'), 1, "checklist reason tooltip uses the body line")
     test.eq(count(settle, 'tipLine("body", line, true, 1, 1, 1)'), 1, "item tooltip lines use the body line")
 end

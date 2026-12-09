@@ -129,6 +129,8 @@ local suites = {
     "tests/test_own_character_secondary_skills.lua",
     "tests/test_own_character_ui.lua",
     "tests/test_own_character_legendary_display.lua",
+    "tests/test_own_character_name_column.lua",
+    "tests/test_own_character_item_level_overlay.lua",
     "tests/test_role_overview_entry.lua",
     "tests/test_role_overview_scale.lua",
     "tests/test_entry_interactions.lua",

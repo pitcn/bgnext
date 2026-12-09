@@ -164,10 +164,10 @@ return function(test)
         "older clients fall back to an item hyperlink")
     test.eq(tooltipCalls[#tooltipCalls][2], "item:789", "fallback hyperlink contains the item id")
 
-    test.eq(UI.rowLabel("raid", { display = "Piti", itemLevel = 230.75 }), "Piti (230)",
-        "raid rows use the original parenthesized item level")
-    test.eq(UI.rowLabel("resource", { display = "Piti", level = 80 }), "Piti (80)",
-        "resource rows use the original parenthesized level")
+    test.eq(UI.rowLevelText("raid", { display = "Piti", itemLevel = 230.75 }), "230",
+        "raid rows show the plain item level")
+    test.eq(UI.rowLevelText("resource", { display = "Piti", level = 80 }), "80",
+        "resource rows show the plain level")
     local cyan = UI.hexColor("00BFFF")
     test.eq(cyan.r, 0, "hex color parses red")
     test.eq(cyan.g > 0.7, true, "hex color parses green")

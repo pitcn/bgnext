@@ -27,7 +27,12 @@ M.metrics = {
     iconGap = 1,
     columnGap = 8,
     sectionControlWidth = 18,
-    nameColumnWidth = 120,
+    nameColumnWidth = 156,
+    -- The level / item level is its own right-aligned string at the end of the
+    -- name column so a long name is truncated instead of hiding it.
+    levelWidth = 28,
+    levelGap = 4,
+    nameTrailingPad = 4,
     sectionGap = 10,
     padding = 8,
     columnWidths = { narrow = 44, normal = 64, wide = 110 },

@@ -3458,6 +3458,9 @@ do -- BGNext character overview
     L["每周上限"] = true
     L["当前等级"] = true
     L["等级上限"] = true
+    L["服务器：%s"] = true
+    L["装等：%d"] = true
+    L["等级：%d"] = true
     L["烹饪技能等级"] = true
     L["钓鱼技能等级"] = true
     L["急救技能等级"] = true

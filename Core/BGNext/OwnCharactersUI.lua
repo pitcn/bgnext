@@ -43,7 +43,10 @@ M.metrics = View and View.metrics or {
     iconGap = 1,
     columnGap = 8,
     sectionControlWidth = 18,
-    nameColumnWidth = 120,
+    nameColumnWidth = 156,
+    levelWidth = 28,
+    levelGap = 4,
+    nameTrailingPad = 4,
     sectionGap = 10,
     padding = 8,
     columnWidths = { narrow = 44, normal = 64, wide = 110 },
@@ -163,14 +166,50 @@ function M.hexColor(value)
     }
 end
 
-function M.rowLabel(section, row)
-    if type(row) ~= "table" then return "" end
-    local display = type(row.display) == "string" and row.display or ""
-    local trailing = section == "raid" and row.itemLevel or row.level
-    if type(trailing) == "number" then
-        return string.format("%s (%d)", display, math.floor(trailing))
+local function rowLevelValue(section, row)
+    if type(row) ~= "table" then return nil end
+    local value
+    if section == "raid" then value = row.itemLevel else value = row.level end
+    if type(value) == "number" and value == value and value > -math.huge and value < math.huge then
+        return math.floor(value)
     end
-    return display
+end
+
+-- The plain number shown at the right end of the name column: item level in
+-- the raid section, character level elsewhere. nil when it is not known.
+function M.rowLevelText(section, row)
+    local value = rowLevelValue(section, row)
+    return value and tostring(value) or nil
+end
+
+-- Width left for the name once the level (when present) and the trailing pad
+-- are reserved; only the name is ever truncated.
+function M.nameTextWidth(hasLevel)
+    local metrics = M.metrics
+    local width = metrics.nameColumnWidth - metrics.nameTrailingPad
+    if hasLevel then width = width - metrics.levelWidth - metrics.levelGap end
+    return math.max(0, width)
+end
+
+-- Hover content for the name area: the full untruncated name plus the realm
+-- and the level shown in the row. Built only from the row being drawn.
+function M.nameTooltipLines(section, row)
+    local info = { title = "", lines = {} }
+    if type(row) ~= "table" then return info end
+    if type(row.player) == "string" and row.player ~= "" then
+        info.title = row.player
+    elseif type(row.display) == "string" then
+        info.title = row.display
+    end
+    if type(row.realmName) == "string" and row.realmName ~= "" then
+        info.lines[#info.lines + 1] = string.format(L["服务器：%s"], row.realmName)
+    end
+    local value = rowLevelValue(section, row)
+    if value then
+        info.lines[#info.lines + 1] = string.format(
+            section == "raid" and L["装等：%d"] or L["等级：%d"], value)
+    end
+    return info
 end
 
 local function liveCurrencyInfo(currencyId)
@@ -597,7 +636,7 @@ local settingsHandler
 local renderMode = "pinned"
 local pool = {
     rows = {}, texts = {}, textures = {}, buttons = {}, itemButtons = {},
-    headerButtons = {}, addButtons = {}, valueButtons = {},
+    headerButtons = {}, addButtons = {}, valueButtons = {}, nameButtons = {},
 }
 
 -- The entry module supplies the projection. Keeping it a callback is what
@@ -861,6 +900,65 @@ local function acquireItemButton(parent, index)
     end
     item:ClearAllPoints()
     item:SetFrameLevel(parent:GetFrameLevel() + 3)
+    -- A reused button must never show the previous cell's number.
+    if item.__levelText then
+        item.__levelText:SetText("")
+        item.__levelText:Hide()
+    end
+    item:Show()
+    return item
+end
+
+-- The number belongs to the icon button itself (OVERLAY layer), so it draws
+-- above the button's own icon texture instead of behind it.
+local function itemLevelText(button)
+    local text = button.__levelText
+    if not text then
+        text = button:CreateFontString(nil, "OVERLAY")
+        button.__levelText = text
+        text:SetWordWrap(false)
+        text:SetJustifyH("RIGHT")
+        text:SetJustifyV("BOTTOM")
+    end
+    text:SetFont(BIAOGE_TEXT_FONT, 11, "OUTLINE")
+    text:ClearAllPoints()
+    text:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
+    text:SetSize(M.metrics.iconSize + 6, M.metrics.iconSize)
+    text:SetTextColor(1, 1, 1)
+    return text
+end
+
+local function showNameTooltip(self)
+    if not GameTooltip or type(GameTooltip.SetOwner) ~= "function" then return end
+    local info = M.nameTooltipLines(self.__section, self.__row)
+    if info.title == "" and #info.lines == 0 then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(info.title)
+    for _, line in ipairs(info.lines) do
+        if not previewTipLine(GameTooltip, "body", line) then GameTooltip:AddLine(line, 1, 1, 1) end
+    end
+    GameTooltip:Show()
+end
+
+-- Transparent hit area over the name so the full name, realm and level can be
+-- read on hover. Sits above the row button and still forwards right-clicks.
+local function acquireNameButton(parent, index)
+    local item = pool.nameButtons[index]
+    if not item then
+        item = CreateFrame("Button", nil, parent)
+        item.__nameButton = true
+        local enter, leave = withRowHover(showNameTooltip, hideItemTooltip)
+        item:SetScript("OnEnter", enter)
+        item:SetScript("OnLeave", leave)
+        item:SetScript("OnMouseDown", function(self, mouseButton)
+            if mouseButton == "RightButton" and rowHandler then
+                rowHandler(self.__section, self.__row)
+            end
+        end)
+        pool.nameButtons[index] = item
+    end
+    item:ClearAllPoints()
+    item:SetFrameLevel(parent:GetFrameLevel() + 2)
     item:Show()
     return item
 end
@@ -889,7 +987,14 @@ local function resetPool()
     for _, item in ipairs(pool.texts) do item:Hide() end
     for _, item in ipairs(pool.textures) do item:Hide() end
     for _, item in ipairs(pool.buttons) do item:Hide() end
-    for _, item in ipairs(pool.itemButtons) do item:Hide() end
+    for _, item in ipairs(pool.itemButtons) do
+        if item.__levelText then
+            item.__levelText:SetText("")
+            item.__levelText:Hide()
+        end
+        item:Hide()
+    end
+    for _, item in ipairs(pool.nameButtons) do item:Hide() end
     for _, item in ipairs(pool.headerButtons) do item:Hide() end
     for _, item in ipairs(pool.addButtons) do item:Hide() end
     for _, item in ipairs(pool.valueButtons) do item:Hide() end
@@ -906,25 +1011,37 @@ end
 
 -- Resolve display metadata from Blizzard's local item cache only. Owned-item
 -- snapshots remain counts; no extra equipment data is persisted for bag items.
-local function legendaryLevel(item)
+local function cachedItemLevel(item)
     local getInfo = GetItemInfo or (C_Item and C_Item.GetItemInfo)
     if type(getInfo) ~= "function" then return nil end
-    local ok, _, _, _, level = pcall(getInfo, item.itemId)
-    if ok and type(level) == "number" and level > 0 and level < math.huge then
-        return tostring(math.floor(level))
+    local keys = {}
+    if type(item.link) == "string" and item.link ~= "" then keys[#keys + 1] = item.link end
+    if type(item.itemId) == "number" then
+        keys[#keys + 1] = item.itemId
+        keys[#keys + 1] = "item:" .. tostring(item.itemId)
+    end
+    for _, key in ipairs(keys) do
+        local ok, _, _, _, level = pcall(getInfo, key)
+        if ok and type(level) == "number" and level > 0 and level < math.huge then
+            return tostring(math.floor(level))
+        end
     end
 end
 
-local function drawLegendaryLevel(overlay, item)
-    local text = legendaryLevel(item)
+-- Draws the item-level number (or "?" while unknown) on the icon button's own
+-- font string. Display only: the stored snapshot is never written to.
+local function drawItemLevel(button, item)
+    local overlay = itemLevelText(button)
+    overlay:Show()
+    local text = cachedItemLevel(item)
     overlay:SetText(text or "?")
-    if text or not Item or type(Item.CreateFromItemID) ~= "function" then return end
+    if text or type(item.itemId) ~= "number" or not Item or type(Item.CreateFromItemID) ~= "function" then return end
     local ok, object = pcall(Item.CreateFromItemID, Item, item.itemId)
     if not ok or type(object) ~= "table" or type(object.ContinueOnItemLoad) ~= "function" then return end
     local owner, revision = frame, drawRevision
     pcall(object.ContinueOnItemLoad, object, function()
         if frame ~= owner or drawRevision ~= revision or not M.IsVisible() then return end
-        local loaded = legendaryLevel(item)
+        local loaded = cachedItemLevel(item)
         if loaded then overlay:SetText(loaded) end
     end)
 end
@@ -942,7 +1059,7 @@ function M.Draw(layout)
     local entry = BG.BGNext.RoleOverviewEntry
     if entry and type(entry.RefreshScale) == "function" then entry.RefreshScale() end
 
-    local textIndex, textureIndex, buttonIndex, itemButtonIndex, headerButtonIndex, addButtonIndex, valueButtonIndex = 0, 0, 0, 0, 0, 0, 0
+    local textIndex, textureIndex, buttonIndex, itemButtonIndex, headerButtonIndex, addButtonIndex, valueButtonIndex, nameButtonIndex = 0, 0, 0, 0, 0, 0, 0, 0
     local function nextText()
         textIndex = textIndex + 1
         return acquireText(frame, textIndex)
@@ -966,6 +1083,10 @@ function M.Draw(layout)
     local function nextAddButton()
         addButtonIndex = addButtonIndex + 1
         return acquireAddButton(frame, addButtonIndex)
+    end
+    local function nextNameButton()
+        nameButtonIndex = nameButtonIndex + 1
+        return acquireNameButton(frame, nameButtonIndex)
     end
     local function nextValueButton()
         valueButtonIndex = valueButtonIndex + 1
@@ -1123,13 +1244,34 @@ function M.Draw(layout)
                 hit.__row = row
             end
 
+            local levelText = M.rowLevelText(section.key, row)
+            local centerY = M.rowCenterY(row.y)
+            if levelText then
+                -- The number is its own right-aligned string so a long name is
+                -- truncated on its own and never hides the level.
+                local level = nextText()
+                level:SetFont(BIAOGE_TEXT_FONT, 11, "OUTLINE")
+                level:SetPoint("RIGHT", frame, "TOPLEFT",
+                    M.metrics.padding + M.metrics.nameColumnWidth - M.metrics.nameTrailingPad, centerY)
+                level:SetSize(M.metrics.levelWidth, M.metrics.rowHeight)
+                level:SetJustifyH("RIGHT")
+                level:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
+                level:SetText(levelText)
+            end
+
             local name = nextText()
-            name:SetPoint("LEFT", frame, "TOPLEFT", M.metrics.padding, M.rowCenterY(row.y))
-            name:SetSize(M.metrics.nameColumnWidth, M.metrics.rowHeight)
+            name:SetPoint("LEFT", frame, "TOPLEFT", M.metrics.padding, centerY)
+            name:SetSize(M.nameTextWidth(levelText ~= nil), M.metrics.rowHeight)
             name:SetWordWrap(false)
             local classColor = M.classColor(row.class)
             name:SetTextColor(classColor.r, classColor.g, classColor.b)
-            name:SetText(M.rowLabel(section.key, row))
+            name:SetText(row.display or "")
+
+            local nameHit = nextNameButton()
+            nameHit:SetPoint("TOPLEFT", frame, "TOPLEFT", M.metrics.padding, row.y)
+            nameHit:SetSize(M.metrics.nameColumnWidth, M.metrics.rowHeight)
+            nameHit.__section = section.key
+            nameHit.__row = row
 
             for index, column in ipairs(section.columns) do
                 local cell = row.cells[index]
@@ -1171,19 +1313,23 @@ function M.Draw(layout)
                             icon.__item = item
                             icon.__section = section.key
                             icon.__row = row
-                            local legendary = column.id == "legendaryItems"
-                            if legendary or item.itemLevel or (type(item.count) == "number" and item.count > 1) then
-                                local overlay = nextText()
-                                overlay:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
-                                overlay:SetSize(M.metrics.iconSize, M.metrics.iconSize)
-                                overlay:SetFont(BIAOGE_TEXT_FONT, 10, "OUTLINE")
-                                overlay:SetJustifyH("RIGHT")
-                                overlay:SetJustifyV("BOTTOM")
-                                if legendary then
-                                    drawLegendaryLevel(overlay, item)
+                            -- Owned legendaries and equipped weapons/trinkets
+                            -- (items with a slot) always show a level or "?";
+                            -- other cells show a stored level or a stack count.
+                            local levelItem = column.id == "legendaryItems" or type(item.slot) == "number"
+                            if levelItem then
+                                if type(item.itemLevel) == "number" and item.itemLevel > 0
+                                    and item.itemLevel < math.huge then
+                                    local overlay = itemLevelText(icon)
+                                    overlay:Show()
+                                    overlay:SetText(tostring(math.floor(item.itemLevel)))
                                 else
-                                    overlay:SetText(tostring(math.floor(item.itemLevel or item.count)))
+                                    drawItemLevel(icon, item)
                                 end
+                            elseif item.itemLevel or (type(item.count) == "number" and item.count > 1) then
+                                local overlay = itemLevelText(icon)
+                                overlay:Show()
+                                overlay:SetText(tostring(math.floor(item.itemLevel or item.count)))
                             end
                         end
                     elseif cell.state == "professions" then
