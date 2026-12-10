@@ -46,7 +46,20 @@ return function(test)
             end
         end
     end
-    test.eq(total, 8 + 8 + 7 + 2 + 5 + 17 + 10 + 7 + 3 + 16 + 16 + 3 + 11 + 3 + 2 + 17, "included item total")
+    test.eq(total, (9 + 8 + 8 + 4 + 6) + (17 + 10 + 8 + 3 + 16 + 17 + 5 + 13 + 3 + 4) + 17, "included item total")
+
+    -- (1b) 喵影 boss assignments added on 2026-12-10, including the former Kathris/Nythus conflict
+    local fromMiaoying = {
+        BDforever = { [278607] = 1, [278659] = 3, [278661] = 4, [278933] = 4, [278919] = 5 },
+        HSforever = { [278539] = 3, [278545] = 6, [278445] = 7, [278474] = 7, [278311] = 8,
+            [278538] = 8, [278389] = 10, [278410] = 10 },
+    }
+    for raid, items in pairs(fromMiaoying) do
+        for id, index in pairs(items) do
+            test.eq(included[raid][id], index, raid .. " 喵影 item " .. id .. " sits under boss " .. index)
+            test.eq(bg.Loot.itemToBoss[raid][id], index, raid .. " 喵影 item " .. id .. " maps to boss " .. index)
+        end
+    end
 
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
     for _, raid in ipairs({ "BDforever", "HSforever" }) do
