@@ -18,6 +18,7 @@ local suites = {
     "tests/test_client_compat_bag_scan.lua",
     "tests/test_forever_raids.lua",
     "tests/test_forever_p1_loot.lua",
+    "tests/test_loot_picker_nil_link.lua",
     "tests/test_auction_log_filter.lua",
     "tests/test_titan_weeklies.lua",
     "tests/test_wishlist_browse.lua",
