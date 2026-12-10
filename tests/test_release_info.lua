@@ -11,7 +11,7 @@ return function(test)
     test.eq(info.official, false, "independent project")
     test.eq(type(info.changelog), "table", "local changelog")
     local changelogItems = table.concat(info.changelog, "\n")
-    for _, text in ipairs({ "新外观", "黑石塔上层", "装等" }) do
+    for _, text in ipairs({ "新外观", "黑石塔上层", "装等", "海加尔峰" }) do
         test.eq(changelogItems:find(text, 1, true) ~= nil, true, "in-game release notes cover " .. text)
     end
     test.eq(type(info.history), "table", "historical release notes are available")

@@ -259,6 +259,7 @@ do -- BGNext 0.8.10 release text
     L["无限服黑石塔上层的索拉卡·火冠、杰德、古拉鲁克、盖斯没有首领战事件，他们掉落的装备和图纸之前都进了杂项，现在按物品固定记到各自首领；其他首领的图纸仍记杂项。"] = "Forever: in Upper Blackrock Spire, Solakar Flamewreath, Jed, Goraluk Anvilcrack and Gyth have no boss encounter events, so their gear and plans used to be recorded under Miscellaneous. They are now recorded on each boss by item. Plans from other bosses are still recorded under Miscellaneous."
     L["角色总览名字列加宽，装等/等级固定显示在名字栏最右侧，名字过长时只截断名字，鼠标悬停名字可看完整名字、服务器和装等。"] = "The character overview name column is wider, and the item level or level is fixed at the far right of the name column. When a name is too long, only the name is truncated; hover over the name to see the full name, realm and item level."
     L["修复角色总览里武器、饰品图标右下角的装等数字被图标盖住看不到的问题，并在缺少数据时显示“?”。"] = "Fixed the item level number in the bottom-right corner of the weapon and trinket icons in the character overview being hidden behind the icon. When no data is recorded, it shows \"?\"."
+    L["无限服：深穴（5 个首领）、海加尔峰（10 个首领）和奥妮克希亚补充了按首领分的掉落。深穴和海加尔峰没有首领战事件，掉落按物品固定记到对应首领；只收录多方公开记录一致的装备，碎片、职业套装代币、坐骑和任务物品不收，尚未确认的装备和首领暂时留空。"] = "Forever: Barrow Deeps (5 bosses), Hyjal Summit (10 bosses) and Onyxia now have per-boss loot. Barrow Deeps and Hyjal Summit have no boss encounter events, so their loot is recorded on each boss by item. Only gear confirmed by several public drop records is included; shards, class tier tokens, mounts and quest items are left out, and unconfirmed gear and bosses stay empty for now."
     ns.updateText_now = {
         "BGNext 0.8.32",
         L["修复：在「功能管理」里关掉「外观增强」的玩家，没存过外观时仍会默认用新外观，但「外观预览」页被隐藏，没法切回经典外观。现在这一页始终可见，随时可以切换。"],
@@ -271,6 +272,7 @@ do -- BGNext 0.8.10 release text
         L["无限服黑石塔上层的索拉卡·火冠、杰德、古拉鲁克、盖斯没有首领战事件，他们掉落的装备和图纸之前都进了杂项，现在按物品固定记到各自首领；其他首领的图纸仍记杂项。"],
         L["角色总览名字列加宽，装等/等级固定显示在名字栏最右侧，名字过长时只截断名字，鼠标悬停名字可看完整名字、服务器和装等。"],
         L["修复角色总览里武器、饰品图标右下角的装等数字被图标盖住看不到的问题，并在缺少数据时显示“?”。"],
+        L["无限服：深穴（5 个首领）、海加尔峰（10 个首领）和奥妮克希亚补充了按首领分的掉落。深穴和海加尔峰没有首领战事件，掉落按物品固定记到对应首领；只收录多方公开记录一致的装备，碎片、职业套装代币、坐骑和任务物品不收，尚未确认的装备和首领暂时留空。"],
     }
 end
 
