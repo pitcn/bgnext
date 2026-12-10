@@ -249,13 +249,30 @@ do -- BGNext 0.8.10 release text
     L["想用原来的样子：在「设置 → 外观预览」点「经典外观」即可切回，之后也能随时再换，不影响账单和拍卖数据。"] = "To get the old look back, open Settings, go to the Appearance Preview tab and click Classic. You can switch again at any time; bill and auction data are not affected."
     L["「竞拍欢呼语」改为默认关闭，更新后会统一关闭一次；需要的话可在设置的「自动拍卖」页重新勾选。队长工具窗口现在可以按 Esc 关闭。"] = "Bidding Cheer is now off by default and is turned off once after this update; you can turn it back on in the AutoAuction settings page. The leader tools window now closes with Esc."
     L["时光服：角色总览的「已有」「升级」两列补上了第 6、7 阶段的橙装升级材料和第 6 阶段的橙弓（索利达尔）。第 7 阶段的橙装成品要等开服确认物品后再补。"] = "Titan: the character overview's owned legendary and upgrade columns now include the Phase 6 and 7 legendary upgrade materials and the Phase 6 legendary bow (Thori'dal). Phase 7 legendary items will be added once they are confirmed after launch."
+    L["修复：在「功能管理」里关掉「外观增强」的玩家，没存过外观时仍会默认用新外观，但「外观预览」页被隐藏，没法切回经典外观。现在这一页始终可见，随时可以切换。"] = "Fixed: players who turned off Appearance Enhancements in Feature Management and never saved a look still defaulted to the new look, but the Appearance Preview page was hidden, so they could not switch back to Classic. This page is now always visible, so you can switch at any time."
+    L["「外观预览」页的说明改得准确：新外观下「背景材质透明度」滑块就是窗口的真实不透明度，新玩家默认 0.94，已保存的值不变；去掉了原来“不改变透明度”的错误说法。"] = "The Appearance Preview description is now accurate: with the new look, the Background Texture Opacity slider is the window's real opacity, new players start at 0.94, and saved values are kept. The earlier incorrect claim that it does not change transparency has been removed."
+    L["修复新外观下「设置 → 其他功能」里「启用入团欢迎语」点了没反应的问题：开关的外观没有跟着点击刷新，看起来像打不开。现在点击后会立刻显示开或关。"] = "Fixed the Enable Raid Welcome toggle under Settings → Other Features not responding in the new look: the toggle's appearance did not refresh after a click, so it looked like it could not be turned on. It now shows on or off immediately after a click."
+    L["新外观的开关重画成圆角胶囊加圆形白色旋钮：开启时底色是强调色，关闭时是深灰，边缘更平滑；点击后立即刷新。"] = "The new look's toggle is redrawn as a rounded capsule with a round white knob: accent-colored when on and dark gray when off, with smoother edges. It refreshes immediately after a click."
+    L["新外观现在默认使用黑色配色（近黑底、青色强调）；喜欢原来深蓝的，可在「设置 → 外观预览 → 配色」里选「深蓝」，也可随时切回「黑色」，切换立即生效。没选过的玩家（包括已在用新外观的）更新后会看到黑色，已有的存档不会被改写；经典外观不受影响。"] = "The new look now uses the black palette by default (near-black background with a cyan accent). If you prefer the previous deep blue, choose Deep Blue under Settings → Appearance Preview → Palette, and you can switch back to Black at any time; the change applies immediately. Players who have not chosen a palette (including those already using the new look) will see black after the update; existing saved data is not rewritten, and Classic is unaffected."
+    L["新外观开关的边缘和圆形旋钮改用自带的抗锯齿图片，不再有锯齿。"] = "The edges and round knob of the new look's toggle now use built-in anti-aliased images, so they are no longer jagged."
+    L["新外观下开关旁的文字与开关垂直居中，并和开关右端留出合适的间距；点击范围随之扩大，仍能点到整行文字。"] = "In the new look, the text beside a toggle is vertically centered with the toggle and has a proper gap from the toggle's right edge. The click area grows with it, and the whole text row remains clickable."
+    L["无限服黑石塔上层的索拉卡·火冠、杰德、古拉鲁克、盖斯没有首领战事件，他们掉落的装备和图纸之前都进了杂项，现在按物品固定记到各自首领；其他首领的图纸仍记杂项。"] = "Forever: in Upper Blackrock Spire, Solakar Flamewreath, Jed, Goraluk Anvilcrack and Gyth have no boss encounter events, so their gear and plans used to be recorded under Miscellaneous. They are now recorded on each boss by item. Plans from other bosses are still recorded under Miscellaneous."
+    L["角色总览名字列加宽，装等/等级固定显示在名字栏最右侧，名字过长时只截断名字，鼠标悬停名字可看完整名字、服务器和装等。"] = "The character overview name column is wider, and the item level or level is fixed at the far right of the name column. When a name is too long, only the name is truncated; hover over the name to see the full name, realm and item level."
+    L["修复角色总览里武器、饰品图标右下角的装等数字被图标盖住看不到的问题，并在缺少数据时显示“?”。"] = "Fixed the item level number in the bottom-right corner of the weapon and trinket icons in the character overview being hidden behind the icon. When no data is recorded, it shows \"?\"."
+    L["无限服：深穴（5 个首领）、海加尔峰（10 个首领）和奥妮克希亚补充了按首领分的掉落。深穴和海加尔峰没有首领战事件，掉落按物品固定记到对应首领；只收录多方公开记录一致的装备，碎片、职业套装代币、坐骑和任务物品不收，尚未确认的装备和首领暂时留空。"] = "Forever: Barrow Deeps (5 bosses), Hyjal Summit (10 bosses) and Onyxia now have per-boss loot. Barrow Deeps and Hyjal Summit have no boss encounter events, so their loot is recorded on each boss by item. Only gear confirmed by several public drop records is included; shards, class tier tokens, mounts and quest items are left out, and unconfirmed gear and bosses stay empty for now."
     ns.updateText_now = {
-        "BGNext 0.8.31",
-        L["新外观：界面整体换成深蓝底、金色点缀、直角细线的新样式，没选过外观的玩家更新后默认使用。账单表格、对账页、拍卖记录侧栏、弹窗（含「清空表格」）、勾选框、鼠标提示、小地图右键菜单、设置页、拍卖价格、结算、心愿单和队长工具都统一了样式；账单和对账页的金额改为靠右对齐。"],
-        L["新外观下，「背景材质透明度」拉到多少，窗口就是多少不透明；新玩家默认 0.94，已经调过的保持不变。"],
-        L["想用原来的样子：在「设置 → 外观预览」点「经典外观」即可切回，之后也能随时再换，不影响账单和拍卖数据。"],
-        L["「竞拍欢呼语」改为默认关闭，更新后会统一关闭一次；需要的话可在设置的「自动拍卖」页重新勾选。队长工具窗口现在可以按 Esc 关闭。"],
-        L["时光服：角色总览的「已有」「升级」两列补上了第 6、7 阶段的橙装升级材料和第 6 阶段的橙弓（索利达尔）。第 7 阶段的橙装成品要等开服确认物品后再补。"],
+        "BGNext 0.8.32",
+        L["修复：在「功能管理」里关掉「外观增强」的玩家，没存过外观时仍会默认用新外观，但「外观预览」页被隐藏，没法切回经典外观。现在这一页始终可见，随时可以切换。"],
+        L["「外观预览」页的说明改得准确：新外观下「背景材质透明度」滑块就是窗口的真实不透明度，新玩家默认 0.94，已保存的值不变；去掉了原来“不改变透明度”的错误说法。"],
+        L["修复新外观下「设置 → 其他功能」里「启用入团欢迎语」点了没反应的问题：开关的外观没有跟着点击刷新，看起来像打不开。现在点击后会立刻显示开或关。"],
+        L["新外观的开关重画成圆角胶囊加圆形白色旋钮：开启时底色是强调色，关闭时是深灰，边缘更平滑；点击后立即刷新。"],
+        L["新外观现在默认使用黑色配色（近黑底、青色强调）；喜欢原来深蓝的，可在「设置 → 外观预览 → 配色」里选「深蓝」，也可随时切回「黑色」，切换立即生效。没选过的玩家（包括已在用新外观的）更新后会看到黑色，已有的存档不会被改写；经典外观不受影响。"],
+        L["新外观开关的边缘和圆形旋钮改用自带的抗锯齿图片，不再有锯齿。"],
+        L["新外观下开关旁的文字与开关垂直居中，并和开关右端留出合适的间距；点击范围随之扩大，仍能点到整行文字。"],
+        L["无限服黑石塔上层的索拉卡·火冠、杰德、古拉鲁克、盖斯没有首领战事件，他们掉落的装备和图纸之前都进了杂项，现在按物品固定记到各自首领；其他首领的图纸仍记杂项。"],
+        L["角色总览名字列加宽，装等/等级固定显示在名字栏最右侧，名字过长时只截断名字，鼠标悬停名字可看完整名字、服务器和装等。"],
+        L["修复角色总览里武器、饰品图标右下角的装等数字被图标盖住看不到的问题，并在缺少数据时显示“?”。"],
+        L["无限服：深穴（5 个首领）、海加尔峰（10 个首领）和奥妮克希亚补充了按首领分的掉落。深穴和海加尔峰没有首领战事件，掉落按物品固定记到对应首领；只收录多方公开记录一致的装备，碎片、职业套装代币、坐骑和任务物品不收，尚未确认的装备和首领暂时留空。"],
     }
 end
 
@@ -3542,6 +3559,9 @@ do -- BGNext character overview
     L["每周上限"] = "Weekly cap"
     L["当前等级"] = "Current level"
     L["等级上限"] = "Level cap"
+    L["服务器：%s"] = "Realm: %s"
+    L["装等：%d"] = "Item level: %d"
+    L["等级：%d"] = "Level: %d"
     L["烹饪技能等级"] = "Cooking skill level"
     L["钓鱼技能等级"] = "Fishing skill level"
     L["急救技能等级"] = "First Aid skill level"
@@ -3677,10 +3697,12 @@ do -- BGNext Forever bill reset prompt
     L["检测到你进入了新团队，且副本进度已重置。表格< %s >仍有上次的账单内容，要清空上次账单吗？"] = "You joined a new raid group and the raid progress was reset. Table <%s> still holds the previous bill. Clear the previous bill?"
 end
 
-L["预览主题仅调整外观。\n• 账单、设置、菜单与窗口"] = "The preview theme changes appearance only.\n• Ledger, settings, menus and windows"
 L["外观预览"] = "Appearance Preview"
 L["BGNext 外观"] = "BGNext Appearance"
-L["预览主题只改变外观（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、透明度、拍卖或账单数据。"] = "The preview theme changes appearance only (ledger, minimap menu, popups, guide, About window, character overview). It does not change layout, transparency, auctions or ledger data."
+L["配色"] = "Palette"
+L["深蓝"] = "Deep blue"
+L["黑色"] = "Black"
+L["新外观只改变界面样式（团队账单、小地图菜单、弹窗、说明书、关于窗口、角色总览），不改变布局、拍卖或账单数据。\n使用新外观时，「背景材质透明度」滑块就是窗口的真实不透明度，新玩家默认 0.94，已保存的值不会改变。"] = "The new look only changes styling (ledger, minimap menu, popups, guide, About window, character overview). It does not change layout, auctions or ledger data.\nWith the new look, the Background Texture Opacity slider is the real window opacity. New players default to 0.94; saved values are unchanged."
 L["当前：BGNext 预览"] = "Current: BGNext Preview"
 L["当前：经典外观"] = "Current: Classic"
 L["经典外观"] = "Classic"

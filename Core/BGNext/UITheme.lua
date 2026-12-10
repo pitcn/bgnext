@@ -8,18 +8,11 @@ M.tokens = {
         id = "preview",
         -- Surface ladder (darkest to lightest), one gold accent, three text
         -- levels and status colours. Cyan is retired as an accent.
-        colors = {
-            side = "0B1220", window = "101A2C", panel = "15223A",
-            control = "1C2B47", sky = "22345A",
-            -- Non-text edge of off-state controls and tracks: 3:1 on window/panel.
-            controlEdge = "5A7099",
-            accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
-            text = "F2F6FB", textDim = "BAC6D8", textMuted = "9AA7BD",
-            success = "38C878", warning = "FF9F5A", danger = "FF8098",
-            -- Aliases consumed by the legacy ledger skin.
-            surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",
-            border = "2E4366",
-        },
+        -- Filled in place from the active palette below (setPalette); the table
+        -- identity never changes, so every reference sees a palette switch.
+        colors = {},
+        -- Palette-only extras that are not colour tokens (see PALETTES).
+        extra = {},
         -- White overlays expressed as alpha over the surface below.
         overlays = { hairline = 0.10, edge = 0.14, hover = 0.06, selected = 0.11, band = 0.03 },
         -- Window ground opacity: large windows 94%, dialogs and menus 97%. Any ground
@@ -40,6 +33,87 @@ M.tokens = {
         localAlphaLift = 0.14,
     },
 }
+
+-- Preview palettes. DEFAULT_PALETTE is the single place that names the default;
+-- every reader (normalizePalette, the initial colour set, startup, the settings
+-- page) derives from it. Classic never reads a palette.
+M.DEFAULT_PALETTE = "black"
+
+local PALETTES = {
+    -- Deep blue: exactly the colours shipped before palettes existed.
+    blue = {
+        colors = {
+            side = "0B1220", window = "101A2C", panel = "15223A",
+            control = "1C2B47", sky = "22345A",
+            -- Non-text edge of off-state controls and tracks: 3:1 on window/panel.
+            controlEdge = "5A7099",
+            accent = "F5B230", gold = "F5B230", onAccent = "0A0D14",
+            text = "F2F6FB", textDim = "BAC6D8", textMuted = "9AA7BD",
+            success = "38C878", warning = "FF9F5A", danger = "FF8098",
+            -- Aliases consumed by the legacy ledger skin.
+            surface = "15223A", raised = "1C2B47", secondaryText = "BAC6D8",
+            border = "2E4366",
+        },
+        extra = { hoverBorder = "3C5580", disabledText = "7D8AA3", mainBorder = { 0.141, 0.267, 0.369 } },
+    },
+    -- Black: near-black grounds, cyan accent (gold is only an alias and follows it).
+    black = {
+        colors = {
+            side = "0E0E0E", window = "141414", panel = "1E1E1E",
+            control = "262626", sky = "2E2E2E",
+            controlEdge = "6B6B6B",
+            accent = "3BA3C4", gold = "3BA3C4", onAccent = "0A0D14",
+            text = "F2F2F2", textDim = "BBBBBB", textMuted = "9C9C9C",
+            success = "38C878", warning = "FF9F5A", danger = "FF8098",
+            surface = "1E1E1E", raised = "262626", secondaryText = "BBBBBB",
+            border = "333333",
+        },
+        extra = { hoverBorder = "444444", disabledText = "888888", mainBorder = { 0.2, 0.2, 0.2 } },
+    },
+}
+
+local activePalette
+
+local function fill(target, source)
+    for key in pairs(target) do
+        if source[key] == nil then target[key] = nil end
+    end
+    for key, value in pairs(source) do target[key] = value end
+end
+
+-- Only "blue" and "black" are choices; nil, "" and anything else is the default.
+function M.normalizePalette(value)
+    if value == "blue" or value == "black" then return value end
+    return M.DEFAULT_PALETTE
+end
+
+-- Swaps the active colour set in place (no allocation); returns the normalised id.
+function M.setPalette(id)
+    id = M.normalizePalette(id)
+    fill(M.tokens.preview.colors, PALETTES[id].colors)
+    fill(M.tokens.preview.extra, PALETTES[id].extra)
+    activePalette = id
+    return id
+end
+
+function M.getPalette()
+    return activePalette
+end
+
+-- readPalette reads the saved choice without writing (nothing is ever written on load).
+function M.readPalette(root)
+    local value
+    if type(root) == "table" and type(root.settings) == "table" then value = root.settings.uiPalette end
+    return M.normalizePalette(value)
+end
+
+-- applySavedPalette: root defaults to the saved variables' BGNext table.
+function M.applySavedPalette(root)
+    if root == nil and type(BiaoGe) == "table" then root = BiaoGe.BGNext end
+    return M.setPalette(M.readPalette(root))
+end
+
+M.setPalette(M.DEFAULT_PALETTE)
 
 -- nil or empty: the current default (preview). An explicit "classic" or any
 -- unknown saved value stays classic, so a chosen classic look is never lost.
@@ -132,6 +206,11 @@ end
 -- own writes.
 function M.guardPreviewComposite(bg, windowHex, hooks)
     hooks = hooks or {}
+    -- windowHex may be a function so a later palette switch is followed.
+    local function ground()
+        if type(windowHex) == "function" then return windowHex() end
+        return windowHex
+    end
     if type(bg) ~= "table" or guardedBackgrounds[bg] then return end
     guardedBackgrounds[bg] = true
     local function after(name, fn)
@@ -152,13 +231,13 @@ function M.guardPreviewComposite(bg, windowHex, hooks)
         if type(hooks.rememberColor) == "function" then hooks.rememberColor(r, g, b, a) end
         local slider
         if type(hooks.currentAlpha) == "function" then slider = hooks.currentAlpha() end
-        M.paintPreviewBackground(bg, windowHex, slider)
+        M.paintPreviewBackground(bg, ground(), slider)
     end)
     after("SetAlpha", function(_, a)
         if previewBgApplying then return end
         if type(hooks.isPreview) == "function" and not hooks.isPreview() then return end
         if type(hooks.rememberAlpha) == "function" then hooks.rememberAlpha(a) end
-        M.paintPreviewBackground(bg, windowHex, a)
+        M.paintPreviewBackground(bg, ground(), a)
     end)
 end
 
@@ -246,6 +325,11 @@ function M.geometryMatches(snapshot, frames)
         end
     end
     return true
+end
+
+-- First Init callback: saved variables exist now, nothing has painted yet.
+if type(BG.Init) == "function" then
+    BG.Init(function() M.applySavedPalette() end)
 end
 
 BG.BGNext.UITheme = M

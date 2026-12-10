@@ -1,3 +1,4 @@
+local ADDON_NAME = ... or "BGNext"
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
@@ -11,43 +12,50 @@ local repaintSegment
 local releaseFlatClose
 local captureButtonClassic
 
--- Preview button palettes follow the UITheme surface ladder; gold is the only
--- accent (selected border), cyan is retired.
-local palettes = {
-    normal = {
-        id = "normal", fill = "1C2B47", border = "2E4366", text = "F5B230", alphaLift = 0.14, borderAlpha = 0.95,
-    },
-    hover = {
-        id = "hover", fill = "22345A", border = "3C5580", text = "F2F6FB", alphaLift = 0.32, borderAlpha = 0.95,
-    },
-    selected = {
-        id = "selected", fill = "22345A", border = "F5B230", text = "F2F6FB", alphaLift = 0.30, borderAlpha = 0.95,
-    },
-    disabled = {
-        -- Dimmed below textMuted on purpose: unavailable reads as unavailable.
-        id = "disabled", fill = "15223A", border = "2E4366", text = "7D8AA3", alphaLift = -0.24, borderAlpha = 0.5,
-    },
-    danger = {
-        id = "danger", fill = "2A1018", border = "8F3347", text = "FF8098", alphaLift = 0.20, borderAlpha = 0.88,
-    },
-    listNormal = {
-        id = "listNormal", fill = "15223A", border = "2E4366", text = "BAC6D8", alphaLift = -0.08, borderAlpha = 0.28,
-    },
-    listSelected = {
-        id = "listSelected", fill = "22345A", border = "F5B230", text = "F2F6FB", alphaLift = 0.18, borderAlpha = 0.92,
-    },
-}
+-- Preview button palettes follow the UITheme surface ladder of the ACTIVE palette;
+-- the accent is the only highlight (selected border). They are derived from the
+-- tokens and rebuilt whenever the palette changes, so a live switch repaints.
+local paletteStore, paletteFor = {}, nil
+local textStore, textFor = {}, nil
 
-local textColors = {
-    brand = "F5B230",
-    primary = "F2F6FB",
-    secondary = "BAC6D8",
-    muted = "9AA7BD",
-    onAccent = "0A0D14",
-    success = "38C878",
-    warning = "FF9F5A",
-    danger = "FF8098",
-}
+local function tokens()
+    local preview = UITheme.tokens.preview
+    return preview.colors, preview.extra or {}
+end
+
+local function buildPalettes()
+    local c, x = tokens()
+    return {
+        normal = { id = "normal", fill = c.control, border = c.border, text = c.accent, alphaLift = 0.14, borderAlpha = 0.95 },
+        hover = { id = "hover", fill = c.sky, border = x.hoverBorder or c.border, text = c.text, alphaLift = 0.32, borderAlpha = 0.95 },
+        selected = { id = "selected", fill = c.sky, border = c.accent, text = c.text, alphaLift = 0.30, borderAlpha = 0.95 },
+        -- Dimmed below textMuted on purpose: unavailable reads as unavailable.
+        disabled = { id = "disabled", fill = c.panel, border = c.border, text = x.disabledText or c.textMuted, alphaLift = -0.24, borderAlpha = 0.5 },
+        danger = { id = "danger", fill = "2A1018", border = "8F3347", text = c.danger, alphaLift = 0.20, borderAlpha = 0.88 },
+        listNormal = { id = "listNormal", fill = c.panel, border = c.border, text = c.textDim, alphaLift = -0.08, borderAlpha = 0.28 },
+        listSelected = { id = "listSelected", fill = c.sky, border = c.accent, text = c.text, alphaLift = 0.18, borderAlpha = 0.92 },
+    }
+end
+
+local function buildTextColors()
+    local c = tokens()
+    return {
+        brand = c.accent, primary = c.text, secondary = c.textDim, muted = c.textMuted,
+        onAccent = c.onAccent, success = c.success, warning = c.warning, danger = c.danger,
+    }
+end
+
+-- Proxies so existing `palettes.x` / `textColors.x` reads always see the active palette.
+local palettes = setmetatable({}, { __index = function(_, key)
+    local id = UITheme.getPalette and UITheme.getPalette()
+    if paletteFor ~= id or not next(paletteStore) then paletteStore, paletteFor = buildPalettes(), id end
+    return paletteStore[key]
+end })
+local textColors = setmetatable({}, { __index = function(_, key)
+    local id = UITheme.getPalette and UITheme.getPalette()
+    if textFor ~= id or not next(textStore) then textStore, textFor = buildTextColors(), id end
+    return textStore[key]
+end })
 
 -- Hex strings are parsed once; hover and refresh paths reuse the numbers.
 local rgbCache = {}
@@ -415,7 +423,7 @@ end
 -- BGNext shared appliers ------------------------------------------------------
 -- Preview-aware, reversible skins for BGNext-owned frames. Rules:
 --   * solid colours only (SetColorTexture on WHITE textures), square corners,
---     1px hairlines; no gradients, masks, texture files or timers;
+--     1px hairlines; no gradients, masks or timers (only the toggle's own textures);
 --   * nothing is created while classic is active; preview textures are created
 --     once per frame on first use and reused on every later switch;
 --   * entering preview captures exactly what will be changed; switching back to
@@ -969,9 +977,47 @@ local function capsule(frame, width, height, layer, inset)
     return strips
 end
 
-local function paintCapsule(strips, key, alpha, shown)
+-- Round pill/knob: our own anti-aliased white TGAs (generated by
+-- tools/gen-toggle-textures.py), tinted with vertex colours. Each piece is a single
+-- texture, so it is a one-element strip that placeCapsule/hideCapsule handle as usual.
+local TEXTURE_DIR = "Interface/AddOns/" .. ADDON_NAME .. "/Media/textures/"
+local PILL_FILE = TEXTURE_DIR .. "toggle-pill.tga"
+local KNOB_FILE = TEXTURE_DIR .. "toggle-knob.tga"
+
+-- Quality settings are optional client features: each call is guarded.
+local function setSmoothTexture(tex, file)
+    if not pcall(tex.SetTexture, tex, file, nil, nil, "TRILINEAR") then tex:SetTexture(file) end
+    if type(tex.SetSnapToPixelGrid) == "function" then pcall(tex.SetSnapToPixelGrid, tex, false) end
+    if type(tex.SetTexelSnappingBias) == "function" then pcall(tex.SetTexelSnappingBias, tex, 0) end
+end
+
+local function texturedPiece(frame, file, layer, width, height, inset, created)
+    local tex = newTexture(frame, layer, 1)
+    created[#created + 1] = tex
+    setSmoothTexture(tex, file)
+    local strips = { { tex = tex, x = 0, y = 0, w = width, h = height, textured = true } }
+    placeCapsule(frame, strips, inset, inset)
+    return strips
+end
+
+-- fade (0..1) blends the colour toward the window ground at full opacity: overlapping
+-- round pieces must never be dimmed through alpha, or the overlap would show.
+local function paintCapsule(strips, key, alpha, shown, fade)
     for _, strip in ipairs(strips) do
-        paint(strip.tex, key, alpha)
+        if strip.textured then
+            local r, g, b, a = M.rgba(key, alpha)
+            if fade then
+                local wr, wg, wb = M.rgba("window")
+                r, g, b, a = r + (wr - r) * fade, g + (wg - g) * fade, b + (wb - b) * fade, 1
+            end
+            strip.tex:SetVertexColor(r, g, b, a)
+        elseif fade then
+            local r, g, b = M.rgba(key)
+            local wr, wg, wb = M.rgba("window")
+            strip.tex:SetColorTexture(r + (wr - r) * fade, g + (wg - g) * fade, b + (wb - b) * fade, 1)
+        else
+            paint(strip.tex, key, alpha)
+        end
         strip.tex:SetShown(shown ~= false)
     end
 end
@@ -980,13 +1026,37 @@ local function hideCapsule(strips)
     for _, strip in ipairs(strips) do strip.tex:Hide() end
 end
 
+local TOGGLE_PARTS = { "edge", "track", "knob" }
+local LABEL_GAP = 8
+
+-- The toggle's own text (CheckButton .Text / .text), only if it can be re-anchored.
+local function toggleLabel(frame)
+    local label = frame.Text or frame.text
+    if type(label) == "table" and type(label.SetPoint) == "function"
+        and type(label.ClearAllPoints) == "function" and type(label.GetNumPoints) == "function" then
+        return label
+    end
+end
+
 kinds.optionsToggle = {
     build = function(frame)
+        local created = {}
+        local ok, parts = pcall(function()
+            return { round = true,
+                edge = texturedPiece(frame, PILL_FILE, "BACKGROUND", 36, 18, 0, created),
+                track = texturedPiece(frame, PILL_FILE, "BORDER", 34, 16, 1, created),
+                knob = texturedPiece(frame, KNOB_FILE, "OVERLAY", 14, 14, 2, created) }
+        end)
+        if ok then return parts end
+        -- No half-built pill: hide what was created and draw the stepped capsule.
+        for _, tex in ipairs(created) do tex:Hide() end
         return { edge = capsule(frame, 36, 18, "BACKGROUND"),
             track = capsule(frame, 34, 16, "BORDER", 1), knob = capsule(frame, 14, 14, "OVERLAY", 2) }
     end,
     capture = function(frame)
-        return {width = call(frame, "GetWidth"), height = call(frame, "GetHeight"), points = pointsOf(frame),
+        local label = toggleLabel(frame)
+        return {width = call(frame, "GetWidth"), height = call(frame, "GetHeight"),
+            points = pointsOf(frame), label = label, labelPoints = label and pointsOf(label) or nil,
             hit = {call(frame, "GetHitRectInsets")}, alpha = call(frame, "GetAlpha"),
             art = captureAlphas(buttonArt(frame)), checked = call(call(frame, "GetCheckedTexture"), "GetAlpha")}
     end,
@@ -1009,21 +1079,35 @@ kinds.optionsToggle = {
             if anchor:find("LEFT") then right = right + grow
             elseif anchor:find("RIGHT") then left = left + grow
             else left, right = left + grow / 2, right + grow / 2 end
+            -- The label moves right by LABEL_GAP, so the clickable area grows with it.
+            if saved.label then right = right - LABEL_GAP end
             call(frame, "SetHitRectInsets", left, right, saved.hit[3] - delta, saved.hit[4] - delta)
         end
+        -- Label: left edge 8px right of the pill, centred on its height (pill = frame).
+        if saved.label then
+            pcall(function()
+                saved.label:ClearAllPoints()
+                saved.label:SetPoint("LEFT", frame, "RIGHT", LABEL_GAP, 0)
+            end)
+        end
         setAlphas(buttonArt(frame), 0); call(call(frame, "GetCheckedTexture"), "SetAlpha", 0)
-        call(frame, "SetAlpha", (saved.alpha or 1) * (call(frame, "IsEnabled") == false and 0.45 or 1))
+        local disabled = call(frame, "IsEnabled") == false
+        local parts = entry.parts
+        -- Round pieces overlap, so the textured toggle fades by colour; stepped strips by alpha.
+        local fade = parts.round and disabled and 0.55 or nil
+        call(frame, "SetAlpha", (saved.alpha or 1) * ((disabled and not parts.round) and 0.45 or 1))
         -- Off keeps a 3:1 outline; hover brightens it (not while disabled).
-        local lit = entry.hovered and call(frame, "IsEnabled") ~= false
-        paintCapsule(entry.parts.edge, lit and "text" or (on and "accent" or "controlEdge"), 1)
-        paintCapsule(entry.parts.track, on and "accent" or "control", 1)
-        placeCapsule(frame, entry.parts.knob, on and 20 or 2, 2)
-        paintCapsule(entry.parts.knob, on and "onAccent" or "textDim", 1)
+        local lit = entry.hovered and not disabled
+        paintCapsule(parts.edge, lit and "text" or (on and "accent" or "controlEdge"), 1, true, fade)
+        paintCapsule(parts.track, on and "accent" or "control", 1, true, fade)
+        placeCapsule(frame, parts.knob, on and 20 or 2, 2)
+        paintCapsule(parts.knob, on and "text" or "textDim", 1, true, fade)
     end,
     restore = function(frame, entry, saved)
-        for _, strips in pairs(entry.parts) do hideCapsule(strips) end
+        for _, name in ipairs(TOGGLE_PARTS) do hideCapsule(entry.parts[name]) end
         restorePoints(frame, saved.points); call(frame, "SetSize", saved.width, saved.height)
         if #saved.hit == 4 then call(frame, "SetHitRectInsets", unpack(saved.hit)) end
+        if saved.label and saved.labelPoints then pcall(restorePoints, saved.label, saved.labelPoints) end
         call(frame, "SetAlpha", saved.alpha)
         restoreAlphas(buttonArt(frame), saved.art)
         call(call(frame, "GetCheckedTexture"), "SetAlpha", saved.checked)

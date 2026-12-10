@@ -269,7 +269,8 @@ local function applyPreview(registry, alpha)
     local main = registry.main
     if snapshot and snapshot.main and snapshot.main.border
         and type(main) == "table" and type(main.SetBackdropBorderColor) == "function" then
-        main:SetBackdropBorderColor(0.141, 0.267, 0.369, 1)
+        local mb = tokens.extra and tokens.extra.mainBorder or { 0.141, 0.267, 0.369 }
+        main:SetBackdropBorderColor(mb[1], mb[2], mb[3], 1)
     end
 
     local bg = registry.background
@@ -280,7 +281,7 @@ local function applyPreview(registry, alpha)
             end
         end
         if theme() and theme().guardPreviewComposite then
-            theme().guardPreviewComposite(bg, colors.window, {
+            theme().guardPreviewComposite(bg, function() return colors.window end, {
                 isPreview = function() return runtimeTheme == "preview" end,
                 rememberColor = function(r, g, b, a)
                     if snapshot and snapshot.background then
@@ -547,6 +548,10 @@ function M.applySavedPreference()
         if type(BiaoGe.options) == "table" then
             legacyAlpha = BiaoGe.options.alpha
         end
+    end
+    -- The saved palette first, so nothing paints in the default colours before it.
+    if type(theme().applySavedPalette) == "function" then
+        theme().applySavedPalette(type(BiaoGe) == "table" and BiaoGe.BGNext or nil)
     end
     local registry, err = M.buildRuntimeRegistry()
     if not registry then

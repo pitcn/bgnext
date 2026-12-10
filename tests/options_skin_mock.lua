@@ -1,4 +1,6 @@
-return function()
+-- mockOpts.masks: true adds CreateMaskTexture/AddMaskTexture; "error" makes CreateMaskTexture raise.
+return function(mockOpts)
+    mockOpts = mockOpts or {}
     local created = 0
 
     local function region(kind)
@@ -29,12 +31,32 @@ return function()
         local t = region("texture")
         t.layer, t.sub = layer, sub
         function t:SetColorTexture(r, g, b, a) self.color = { r, g, b, a }; self.file = nil end
-        function t:SetTexture(file) self.file = file; self.color = nil end
+        function t:SetTexture(file, h, v, filter)
+            if mockOpts.badFile and file and file:find(mockOpts.badFile, 1, true) then
+                -- dropFailed: forget the half-built texture so legacy index-based suites see only the fallback.
+                if mockOpts.dropFailed and self.owner then
+                    for i, other in ipairs(self.owner.textures) do
+                        if other == self then table.remove(self.owner.textures, i) break end
+                    end
+                end
+                error("bad texture file")
+            end
+            if filter and mockOpts.noFilter then error("filter unsupported") end
+            self.file, self.hwrap, self.vwrap, self.filter, self.color = file, h, v, filter, nil
+            self.setTextureCalls = (self.setTextureCalls or 0) + 1
+        end
+        if mockOpts.snap then
+            function t:SetSnapToPixelGrid(v) self.snapGrid = v end
+            function t:SetTexelSnappingBias(v) self.snapBias = v end
+        end
         function t:GetTexture() return self.file end
         function t:SetTexCoord(...) self.coords = { ... } end
         function t:GetTexCoord() return unpack(self.coords or { 0, 0, 0, 1, 1, 0, 1, 1 }) end
         function t:SetVertexColor(...) self.vertex = { ... } end
         function t:GetVertexColor() return unpack(self.vertex or { 1, 1, 1, 1 }) end
+        if mockOpts.masks then
+            function t:AddMaskTexture(mask) self.masks = self.masks or {}; self.masks[#self.masks + 1] = mask end
+        end
         function t:SetDrawLayer(l, s) self.layer, self.sub = l, s end
         function t:GetDrawLayer() return self.layer, self.sub end
         return t
@@ -63,9 +85,19 @@ return function()
         opts = opts or {}
         local f = region("frame")
         f.width, f.height = opts.width or 200, opts.height or 100
-        f.textures, f.fonts = {}, {}
+        f.textures, f.fonts, f.maskTextures = {}, {}, {}
+        if mockOpts.masks then
+            function f:CreateMaskTexture()
+                if mockOpts.masks == "error" then error("no mask support") end
+                local m = region("mask")
+                function m:SetTexture(file, h, v) self.file, self.hwrap, self.vwrap = file, h, v end
+                self.maskTextures[#self.maskTextures + 1] = m
+                return m
+            end
+        end
         function f:CreateTexture(_, layer, _, sub)
             local t = texture(layer, sub)
+            t.owner = self
             self.textures[#self.textures + 1] = t
             return t
         end

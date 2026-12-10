@@ -165,7 +165,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.31", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.32", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -176,7 +176,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["新外观：界面整体换成深蓝底、金色点缀、直角细线的新样式，没选过外观的玩家更新后默认使用。账单表格、对账页、拍卖记录侧栏、弹窗（含「清空表格」）、勾选框、鼠标提示、小地图右键菜单、设置页、拍卖价格、结算、心愿单和队长工具都统一了样式；账单和对账页的金额改为靠右对齐。"],
+        test.eq(releaseInfo.changelog[1], localized.L["修复：在「功能管理」里关掉「外观增强」的玩家，没存过外观时仍会默认用新外观，但「外观预览」页被隐藏，没法切回经典外观。现在这一页始终可见，随时可以切换。"],
             "in-game release notes use the selected locale")
         -- Rule from 12/05: the in-game update notes list only the current release.
         test.eq(#localized.updateText_now, #releaseInfo.changelog + 1,

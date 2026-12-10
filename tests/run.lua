@@ -17,12 +17,17 @@ local suites = {
     "tests/test_forever_client_compat.lua",
     "tests/test_client_compat_bag_scan.lua",
     "tests/test_forever_raids.lua",
+    "tests/test_forever_p1_loot.lua",
     "tests/test_auction_log_filter.lua",
     "tests/test_titan_weeklies.lua",
     "tests/test_wishlist_browse.lua",
     "tests/test_wishlist_browse_ui.lua",
     "tests/test_raid_welcome.lua",
     "tests/test_raid_welcome_events.lua",
+    "tests/test_raid_welcome_panel.lua",
+    "tests/test_ui_palette.lua",
+    "tests/test_ui_toggle.lua",
+    "tests/test_toggle_textures.lua",
     "tests/test_init.lua",
     "tests/test_ui_theme.lua",
     "tests/test_ui_style.lua",
@@ -115,6 +120,7 @@ local suites = {
     "tests/test_titan_overview_legendary_p6p7.lua",
     "tests/test_ulduar_footer_layout.lua",
     "tests/test_loot_item_cache.lua",
+    "tests/test_ubrs_forever_item_boss.lua",
     "tests/test_auto_master_loot.lua",
     "tests/test_own_character_collector.lua",
     "tests/test_own_character_readers.lua",
@@ -124,6 +130,8 @@ local suites = {
     "tests/test_own_character_secondary_skills.lua",
     "tests/test_own_character_ui.lua",
     "tests/test_own_character_legendary_display.lua",
+    "tests/test_own_character_name_column.lua",
+    "tests/test_own_character_item_level_overlay.lua",
     "tests/test_role_overview_entry.lua",
     "tests/test_role_overview_scale.lua",
     "tests/test_entry_interactions.lua",
@@ -204,9 +212,13 @@ if theme == "preview" then
     prefix = "[preview] "
 end
 
+local pin = dofile("tests/palette_pin.lua")
 for _, path in ipairs(suites) do
     if theme ~= "preview" or not shim.isExcluded(path) then
-        T.run(prefix .. path, dofile(path))
+        local suite = dofile(path)
+        local name = path:gsub("\\", "/"):match("([^/]+)%.lua$")
+        if pin.bluePinned[name] then suite = pin.wrap("blue", suite) end
+        T.run(prefix .. path, suite)
     end
 end
 

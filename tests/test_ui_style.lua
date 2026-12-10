@@ -140,10 +140,15 @@ return function(test)
     for _, token in ipairs({
         "SetParent", "SetScript", "OnUpdate", "C_Timer",
         "SendAddonMessage", "SendChatMessage", "BiaoGe.BGNext.settings =",
-        "SetMask", "AddMaskTexture", ".tga", ".blp", "SetRotation",
+        "SetMask", ".blp", "SetRotation", "CreateMaskTexture", "AddMaskTexture",
     }) do
         test.eq(source:find(token, 1, true), nil, "style source forbids " .. token)
     end
+    -- The only texture files allowed are the toggle's own anti-aliased pill and knob.
+    local files = {}
+    for file in source:gmatch("[%w%-_/]+%.tga") do files[#files + 1] = file end
+    test.eq(table.concat(files, ","), "toggle-pill.tga,toggle-knob.tga",
+        "only the two toggle textures are referenced")
     local applierPart = source:sub(marker or #source)
     local _, gradientCalls = applierPart:gsub('M%.setGradient%(opts%.titleBg', "")
     test.eq(gradientCalls, 1, "only classic title restoration uses a gradient")

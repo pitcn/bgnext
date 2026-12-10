@@ -18,6 +18,8 @@ BGNext 是基于 BGLite 纯净版开展的独立、非官方社区共创维护�
 
 时光服 P6 奥杜尔的物品 ID、Boss 归属及兑换关系参考 AtlasLootMY 2.6.0 / 团本模块 3.0.0 的获准数据范围整理。其来源与使用范围见 ADR-0006；不包含该插件的程序代码或素材，也不代表双方存在官方合作或背书。
 
+外观预览开关使用的 `Media/textures/toggle-pill.tga` 与 `toggle-knob.tga` 由 `tools/gen-toggle-textures.py` 生成，为 BGNext 原创，不含任何第三方素材。
+
 贡献者只能提交以下内容：
 
 - 本人原创且有权提交的内容；

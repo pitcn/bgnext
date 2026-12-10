@@ -11,9 +11,16 @@ return function(test)
         function value:Show() self.shown = true end
         function value:IsShown() return self.shown end
         function value:GetFrameLevel() return 1 end
-        function value:CreateFontString() return widget("text") end
+        function value:CreateFontString()
+            local fs = widget("text")
+            fs.owner = self
+            return fs
+        end
         function value:CreateTexture() return widget("texture") end
-        setmetatable(value, { __index = function() return function() end end })
+        setmetatable(value, { __index = function(_, key)
+                if type(key) == "string" and key:sub(1, 2) == "__" then return nil end
+                return function() end
+            end })
         objects[#objects + 1] = value
         return value
     end
@@ -49,7 +56,8 @@ return function(test)
     local function overlays()
         local result = {}
         for _, object in ipairs(objects) do
-            if object.kind == "text" and object.shown and object.fontSize == 10 then
+            if object.kind == "text" and object.shown and object.fontSize == 11
+                and object.owner and object.owner.kind == "button" and object.text ~= nil and object.text ~= "" then
                 result[#result + 1] = object
             end
         end

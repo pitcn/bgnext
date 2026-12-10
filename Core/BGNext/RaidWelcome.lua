@@ -105,8 +105,7 @@ function M.buildPanel(parent, y)
     check:SetPoint('TOPLEFT', parent, 20, y + offset)
     check.Text:SetFont(BIAOGE_TEXT_FONT, 14, 'OUTLINE')
     check.Text:SetText(L['启用入团欢迎语'])
-    if Style then Style.applyToggle(check, {keepCenter = true}) end
-    local edit = CreateFrame('EditBox', nil, parent, 'InputBoxTemplate')
+    local edit =CreateFrame('EditBox', nil, parent, 'InputBoxTemplate')
     edit:SetPoint('TOPLEFT', parent, 25, y + offset - 40)
     edit:SetSize(550, 28); edit:SetAutoFocus(false); edit:SetMaxBytes(240)
     if Style then Style.applySquareControl(edit, {cover = {edit.Left, edit.Middle, edit.Right}}) end
@@ -128,6 +127,10 @@ function M.buildPanel(parent, y)
     parent:HookScript('OnShow', refresh)
     parent:HookScript('OnHide', function() edit:ClearFocus(); refresh() end)
     refresh()
+    -- Style the toggle only after its OnClick is set and its state is loaded: SetScript
+    -- drops the repaint hooks that applyToggle installs, so the capsule would never
+    -- show the new state, and it must be painted from the saved state.
+    if Style then Style.applyToggle(check, {keepCenter = true}) end
     local bottom = y + offset - 120 - status:GetStringHeight()
     parent:SetSize(math.max(600, parent:GetWidth()), math.max(parent:GetHeight(), -bottom + 20))
     if Style then
