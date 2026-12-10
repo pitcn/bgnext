@@ -111,9 +111,14 @@ return function(test)
     local prices = Price.build({ raidId = "UBRSforever", difficulties = { "N" },
         bosses = bosses, loot = BG.Loot.UBRSforever })
     test.eq(prices.byItem[12930] ~= nil, true, "Briarwood Reed reaches existing auction presets")
+    -- P1 drops are covered by test_forever_p1_loot.lua; bosses without reliable data stay empty.
+    local P1 = dofile("tests/forever_p1_expected.lua")
     for i = 2, 4 do
+        local filled = P1.included[raids[i].id]
         for b = 1, #raids[i].bosses do
-            test.eq(#BG.Loot[raids[i].id].N["boss" .. b], 0, "P1 has no invented drops")
+            if not (filled and filled[b]) then
+                test.eq(#BG.Loot[raids[i].id].N["boss" .. b], 0, "P1 has no invented drops")
+            end
         end
     end
     BG = { IsVanilla_60 = true }

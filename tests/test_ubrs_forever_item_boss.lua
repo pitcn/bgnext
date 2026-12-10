@@ -25,7 +25,7 @@ return function(test)
     test.eq(type(map), "table", "Forever UBRS item-to-boss table survives DB load order")
 
     -- Real CHAT_MSG_LOOT handler with fixture client APIs.
-    local function fixture(raidId, itemToBoss)
+    local function fixture(raidId, itemToBoss, full, maxb)
         local e = setmetatable({}, { __index = _G })
         e._G = e
         local f = { events = {}, loads = {}, timers = {}, now = 100 }
@@ -66,7 +66,7 @@ return function(test)
             end,
             IsSecret = function() return false end, FB1 = raidId, FB2 = raidId,
             Loot = { blacklist = {}, whitelist = {}, stackItems = {}, noStackItems = {},
-                itemToBoss = { UBRSforever = itemToBoss }, zaXiangItems = {} },
+                itemToBoss = full or { UBRSforever = itemToBoss }, zaXiangItems = {} },
             lootQuality = { [raidId] = 4 }, Frame = { [raidId] = {} }, DuiZhangFrame = { [raidId] = {} },
             GetMaxi = function() return 2 end, GetItemCount = function() return 0 end,
             LootFilterClassItem = function() return "" end, Tooltip_SetItemByID = noop,
@@ -77,7 +77,7 @@ return function(test)
             OnItemLoad = function() return { ContinueOnItemLoad = function(_, fn) table.insert(f.loads, fn) end } end,
         }
         e.BG = bg
-        for b = 1, 10 do
+        for b = 1, maxb or 10 do
             e.BiaoGe[raidId]["boss" .. b] = {}
             bg.Frame[raidId]["boss" .. b] = {}
             bg.DuiZhangFrame[raidId]["boss" .. b] = {}
@@ -93,7 +93,7 @@ return function(test)
         end
         local ns = { L = setmetatable({}, { __index = function(_, k) return k end }), RR = "",
             GetClassRGB = function() return 1, 1, 1 end, GetItemID = itemID,
-            AddTexture = function() return "" end, Maxb = { [raidId] = 10 } }
+            AddTexture = function() return "" end, Maxb = { [raidId] = maxb or 10 } }
         setfenv(assert(loadfile("Core/Module/Loot.lua")), e)("BGNext", ns)
         init[1]()
         function f.drop(id)
@@ -110,12 +110,12 @@ return function(test)
         return f
     end
 
-    local function dropInto(raidId, itemToBoss, id, typeID)
-        local f = fixture(raidId, itemToBoss)
+    local function dropInto(raidId, itemToBoss, id, typeID, full, maxb)
+        local f = fixture(raidId, itemToBoss, full, maxb)
         f.typeID = typeID
         -- No encounter event: exactly the Forever situation for these four bosses.
         f.drop(id)
-        for b = 1, 10 do
+        for b = 1, maxb or 10 do
             if f.at(b) then return b end
         end
     end
@@ -132,6 +132,24 @@ return function(test)
     test.eq(dropInto("UBRSforever", map, 99999, 9), 9, "unknown recipe stays in misc")
     -- (4) other instances are unaffected
     test.eq(dropInto("BDforever", map, 12834, 9), 9, "other raid recipe stays in misc")
+
+    -- (6) P1 raids have no encounter rows either: every included item must reach its own
+    -- boss through the real Loot.lua handler, and unmapped gear still goes to misc.
+    do
+        local X = dofile("tests/forever_p1_expected.lua")
+        local full = loadDB(true).Loot.itemToBoss
+        for _, raid in ipairs({ { "BDforever", 10 }, { "HSforever", 15 } }) do
+            local raidId, maxb = raid[1], raid[2]
+            for index, ids in pairs(X.included[raidId]) do
+                for _, id in ipairs(ids) do
+                    test.eq(dropInto(raidId, nil, id, 4, full, maxb), index,
+                        raidId .. " item " .. id .. " goes to boss " .. index)
+                end
+            end
+            test.eq(dropInto(raidId, nil, 99999, 4, full, maxb), maxb - 1,
+                raidId .. " unmapped gear stays in misc")
+        end
+    end
 
     -- (5) data sanity from the file text
     local text = read("Core/DB/DB_Loot_Forever.lua")
