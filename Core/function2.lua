@@ -665,8 +665,35 @@ do
         local name, link, quality, level, _, _, _, _, _, Texture, _, typeID, _, bindType = GetItemInfo(self.itemID)
         self.link = link
 
-        if not BG.AddHText(BG.FB1, link, itemID, self) then
-            self:SetText(link)
+        -- ContinueOnItemLoad can fire before GetItemInfo has a link (e.g. Forever
+        -- items the client has not cached yet). EditBox:SetText(nil) errors, so show
+        -- the item id for now and swap in the link when the item info arrives.
+        local display = link
+        if type(display) ~= "string" or display == "" then
+            display = itemID ~= nil and tostring(itemID) or ""
+        end
+        if not BG.AddHText(BG.FB1, display, itemID, self) then
+            self:SetText(display)
+        end
+        if link then
+            if self.waitingForItemInfo then
+                self.waitingForItemInfo = nil
+                self:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+            end
+        elseif itemID ~= nil and not self.waitingForItemInfo then
+            self.waitingForItemInfo = true
+            self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+            self:SetScript("OnEvent", function(btn, event, receivedID, success)
+                if event ~= "GET_ITEM_INFO_RECEIVED" or not btn.waitingForItemInfo then return end
+                if success == false then return end
+                local want = btn.itemID
+                if type(want) == "string" then want = GetItemID(want) end
+                if receivedID ~= want then return end
+                local _, loadedLink = GetItemInfo(btn.itemID)
+                if loadedLink then
+                    SetButtonText(btn)
+                end
+            end)
         end
         self:SetCursorPosition(0)
         self:SetTextInsets(14, 0, 0, 0)

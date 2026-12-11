@@ -165,7 +165,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.32", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.33", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -176,7 +176,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["修复：在「功能管理」里关掉「外观增强」的玩家，没存过外观时仍会默认用新外观，但「外观预览」页被隐藏，没法切回经典外观。现在这一页始终可见，随时可以切换。"],
+        test.eq(releaseInfo.changelog[1], localized.L["修复：心愿单或表格的装备下拉列表里，如果某件装备的资料还没加载出来，会报错「bad argument #1 to 'SetText'」。现在先显示物品 ID，资料加载后自动换成装备链接。"],
             "in-game release notes use the selected locale")
         -- Rule from 12/05: the in-game update notes list only the current release.
         test.eq(#localized.updateText_now, #releaseInfo.changelog + 1,
