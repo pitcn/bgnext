@@ -63,14 +63,16 @@ BG.Loot.itemToBoss.UBRSforever = {
     [13522] = 5, -- 配方：多重抗性合剂（图纸，经典服来源）
 }
 
--- P1 首领掉落（深穴 5 个、海加尔峰 10 个、奥妮克希亚 1 个首领）。
+-- P1 首领掉落（深穴 5 个、海加尔峰 13 个、奥妮克希亚 1 个首领）。
 -- 来源与日期：2026-12-10 首版按 DungeonsForever 2.2.47 与公开玩家实掉记录（wowtbc.gg、LootGuard、
--- Wowhead Forever 指南）交叉后收录；同日 13:42 CT Pit 确认「可以相信喵影」，之后以喵影
--- （DungeonsForever 2.2.48 + MYLoots_DungeonLoot 的 Raid.lua）的首领归属为准，不再要求公开来源交叉，
--- 与公开站冲突时按喵影（例如 Legplates of Mourning 记到卡斯里斯）。只有物品 ID 事实，没有复制任何第三方插件代码。
--- 只收装备：碎片、职业套装代币、坐骑、任务物品不收；喵影标为「小怪掉落」的装备也不挂首领
--- （278218、278255、278257、278263、278540、278663、278929、278930、278992、279489）。
--- 德利纳尔·歌木、拉弗斯与达莉莎、索尼娅·暗影之谷、荆棘议会、缚梦者尼苏斯、荒野之王喵影也没有数据，保持为空；
+-- Wowhead Forever 指南）交叉后收录；同日 13:42 CT Pit 确认「可以相信喵影」，之后以喵影的首领归属为准，
+-- 不再要求公开来源交叉。2026-12-11 按喵影 DungeonsForever 2.2.50 同步：它列出的首领装备全部收录
+-- （含荆棘议会、缚梦者尼苏斯、荒野之王），2.2.50 从小怪改回首领的 7 件按喵影放首领。
+-- 喵影把 278259、278269 同时列在迷时军团和荆棘议会，把 278474 同时列在卡斯里斯和尼苏斯；
+-- Wowhead 实测掉落记录在迷时军团和卡斯里斯，所以只放这两处。只有物品 ID 事实，没有复制任何第三方插件代码。
+-- 只收装备：碎片、职业套装代币、坐骑、任务物品、配方不收；喵影仍标为「小怪掉落」或「未明确归属」的装备不挂首领
+-- （278540、278663、278992、279511、279512、279516）；只有公开来源、喵影没有的装备（含首领未知的 278502、278488）不收。
+-- 德利纳尔·歌木、拉弗斯与达莉莎、索尼娅·暗影之谷喵影也没有数据，保持为空；
 -- 喵影多出的第 9 个深穴首领「翁布里诺斯」是空表，BGNext 不加。
 -- 尚待游戏内验收；团本刚开放，掉落可能还会补充。
 -- 深穴和海加尔峰没有首领战事件，所以和黑石塔上层一样用 itemToBoss 固定记到对应首领；
@@ -82,6 +84,7 @@ BG.Loot.itemToBoss.BDforever = {
     [278555] = 1, -- Deepscar Knucklebreaker
     [278607] = 1, -- Auroral Epaulets
     [278611] = 1, -- Legguards of Bitter Cold
+    [278615] = 1, -- Crown of the Hollow Queen
     [278616] = 1, -- Winterhide Cinch
     [278656] = 1, -- Snowrunners
     [278657] = 1, -- Deepwell Armguards
@@ -92,14 +95,18 @@ BG.Loot.itemToBoss.BDforever = {
     [278669] = 2, -- Blackmaw Chopper
     [278947] = 2, -- Hands of the Ancestors
     [278958] = 2, -- Greatbear Legguards
+    [278959] = 2, -- Skyhowl Spaulder
     [278960] = 2, -- Crown of the Blackmaw
     [278961] = 2, -- Earthshaker Sabatons
     [278962] = 2, -- Omenfur Pelt
     [278963] = 2, -- Totem of Elders
+    [279497] = 2, -- Warbelt of the Wildlord
     -- 3 恐网者卡利斯
     [278659] = 3, -- Webwoven Sash
+    [278660] = 3, -- Twin Fang Mantle
     [278664] = 3, -- Gallowsbough
     [278934] = 3, -- Dreadspun Legwraps
+    [278935] = 3, -- Scarletfang Vest
     [278936] = 3, -- Mask of the Dreadmother
     [278938] = 3, -- Venomclasp Gauntlets
     [278939] = 3, -- The Hanging Thread
@@ -107,10 +114,15 @@ BG.Loot.itemToBoss.BDforever = {
     [279496] = 3, -- Broodweaver's Sabatons
     -- 4 悲伤之井
     [278661] = 4, -- Hexcalibur
+    [278928] = 4, -- Manaflow Bracers
+    [278929] = 4, -- Moonmist Mask
+    [278930] = 4, -- Stillwater Striders
     [278931] = 4, -- Breastplate of the Drowned Moon
     [278932] = 4, -- Undertow Legplates
     [278933] = 4, -- Riptide Pendant
     -- 5 阿梅斯拉克斯
+    [278614] = 5, -- Strataspike
+    [278658] = 5, -- Crystalline Rampart
     [278662] = 5, -- Garb of Endless Gleam
     [278914] = 5, -- Crystalheart Skullcap
     [278918] = 5, -- Gemcutter's Grips
@@ -121,6 +133,7 @@ BG.Loot.itemToBoss.BDforever = {
 
 BG.Loot.itemToBoss.HSforever = {
     -- 1 班达拉尔
+    [18202] = 1, -- Eskhandar's Left Claw
     [278202] = 1, -- Dreampiercer
     [278203] = 1, -- Moonwoven Leggings
     [278204] = 1, -- Wildkeeper's Cord
@@ -133,35 +146,67 @@ BG.Loot.itemToBoss.HSforever = {
     [278211] = 1, -- Grovewalker Treads
     [278212] = 1, -- Mantle of the Greatstag
     [278213] = 1, -- Stormroot Bindings
+    [278214] = 1, -- Rootbreaker Boots
     [278215] = 1, -- Drape of the Black Thorn
     [278496] = 1, -- Starbreaker Gauntlets
     [278509] = 1, -- Vest of the Lightless Sky
     [278513] = 1, -- Belt of Fallen Kingdoms
     [278519] = 1, -- Votive Ring
     -- 2 腐朽古树
+    [272403] = 2, -- Valiant's Waistguard
     [278216] = 2, -- Bulwark of Lost Seasons
+    [278217] = 2, -- Wyr'raendor, the Rotcleaver
+    [278236] = 2, -- Robe of Withered Boughs
+    [278237] = 2, -- Mask of Festering Madness
     [278238] = 2, -- Thornrot Treads
+    [278239] = 2, -- Grips of Fading Life
     [278240] = 2, -- Rootbound Girdle
+    [278247] = 2, -- Hood of Twisted Renewal
+    [278248] = 2, -- Leggings of Forgotten Duty
+    [278250] = 2, -- Sporebloom Bracers
     [278251] = 2, -- Blightbark Hauberk
     [278253] = 2, -- Fallen Grove Sabatons
     [278270] = 2, -- Decayer's Drape
     [278271] = 2, -- Seed of Unreason
     [278511] = 2, -- Kaldorei Resistance Leggings
+    [279484] = 2, -- Shawl of the Seventh Vision
     [279485] = 2, -- Gloves of Unbound Thought
     [279486] = 2, -- Dynastic Breastplate
     -- 3 迷时军团
+    [278218] = 3, -- Rumination
+    [278254] = 3, -- Footwraps of the Fallen Watch
+    [278255] = 3, -- Echoesworn Brigandine
+    [278256] = 3, -- Belt of Endless Marches
+    [278257] = 3, -- Spiritbound Wristguards
+    [278258] = 3, -- Greathelm of the Colossus
     [278259] = 3, -- Phantom Commander Cloak
     [278260] = 3, -- Wraithfang Knives
+    [278263] = 3, -- Spritewing Mantle
     [278264] = 3, -- Vaelorian's Clutches
     [278266] = 3, -- Legionstriders
     [278267] = 3, -- Legguards of the Last Stand
+    [278268] = 3, -- Girdle of Living Granite
     [278269] = 3, -- Basaltus' Seal
+    [278520] = 3, -- Moonscribe Trousers
     [278526] = 3, -- Pauldrons of Zin-Azshari
     [278539] = 3, -- Astral Veil
+    [279489] = 3, -- Starcaller Cord
     -- 4 希尔维斯翠丝·暮歌
+    [18203] = 4, -- Eskhandar's Right Claw
     [278219] = 4, -- Featherstorm Longbow
+    [278220] = 4, -- Stormwraith's Talon
+    [278272] = 4, -- Belt of Restorative Gales
+    [278273] = 4, -- Roostkeeper's Visage
+    [278274] = 4, -- Summitrider Footpads
+    [278275] = 4, -- Cuirass of the Broken Oath
+    [278277] = 4, -- Huntmaster's Gauntlets
     [278278] = 4, -- Libram of the Wild Sky
     [278280] = 4, -- Tempestwing Circlet
+    [278294] = 4, -- Dusksong Dungarees
+    [278295] = 4, -- Girdle of Soothing Winds
+    [278296] = 4, -- Aerieguard Breastplate
+    [278297] = 4, -- Thundercrest Pauldrons
+    [278546] = 4, -- Shockseed Amulet
     -- 5 老暮暗潜伏者
     [278226] = 5, -- Wand of Forgotten Wails
     [278227] = 5, -- Dreadmire Hatchet
@@ -177,7 +222,9 @@ BG.Loot.itemToBoss.HSforever = {
     [278424] = 5, -- Girdle of the Drowned
     [278425] = 5, -- Patient Terror Pauldrons
     [278426] = 5, -- Gloomrunner's Ring
+    [278503] = 5, -- Boots of Hidden Tracks
     [278508] = 5, -- Last Seer's Handwraps
+    [278510] = 5, -- Thunderwake Handguards
     [278514] = 5, -- Shroud of Bygone Thrones
     -- 6 深渊者加拉里斯
     [278228] = 6, -- Halberd of Regret
@@ -192,15 +239,19 @@ BG.Loot.itemToBoss.HSforever = {
     [278438] = 6, -- Soulwake Gauntlets
     [278439] = 6, -- Monolith Sabatons
     [278440] = 6, -- Totem of the Undergrove
+    [278441] = 6, -- Dreamless Sky Epaulets
     [278442] = 6, -- Sunken Spaulders
     [278504] = 6, -- Gharalis' Nightmare
     [278545] = 6, -- Dawnbloom Bracers
     [279491] = 6, -- Stagspeaker Sash
+    [279492] = 6, -- Boots of Gentle Rain
     [280206] = 6, -- Abysswalker Greathammer
     -- 7 鬼影缠身的卡斯里斯
+    [278229] = 7, -- Soulrip Staff
     [278445] = 7, -- Vambraces of Bound Spirit
     [278449] = 7, -- Tunic of the Restless
     [278450] = 7, -- Phantomspeaker Mask
+    [278453] = 7, -- Whisperchain Amulet
     [278463] = 7, -- Shriekstep Slippers
     [278474] = 7, -- Legplates of Mourning
     -- 8 阿娜拉·寒风
@@ -213,39 +264,73 @@ BG.Loot.itemToBoss.HSforever = {
     [278304] = 8, -- Prism of Duality
     [278305] = 8, -- Wand of Pale Light
     [278306] = 8, -- Moonstep Slippers
+    [278307] = 8, -- Starshaper Vestments
+    [278308] = 8, -- Moonsplitter Cord
     [278309] = 8, -- Starfall Leggings
+    [278310] = 8, -- Gauntlets of Lunar Resolve
     [278311] = 8, -- Ring of Last Light
     [278500] = 8, -- Convergence Plate
+    [278524] = 8, -- Moon Guard Warhelm
     [278538] = 8, -- Oath of Elune
     -- 9 长者敏德雷尔
     [278312] = 9, -- Frozen Shoulderpads
     [278313] = 9, -- Cowl of Winter's Grace
+    [278314] = 9, -- Chain of the Dark Elder
+    [278315] = 9, -- Helm of the Unbreakable
+    [278316] = 9, -- Froststride Sabatons
+    [278317] = 9, -- Shroud of Vitality
+    [278318] = 9, -- Headdress of Enduring Faith
+    [278319] = 9, -- Leggings of the White Summit
+    [278320] = 9, -- Waistband of Ala'ro
     [278480] = 9, -- Foreststalker Treads
+    [278541] = 9, -- Vest of Unshackled Beasts
+    [278542] = 9, -- Dreamsap Wristguards
     -- 10 追踪者静风
     [278224] = 10, -- Yjn'raathma, Sword of the Still Wind
     [278389] = 10, -- Wildweave Pants
+    [278390] = 10, -- Godhunter Grips
     [278410] = 10, -- Spaulders of the King's Hunt
+    [278412] = 10, -- Cloak of the Unerring
     [278451] = 10, -- Crown of Vigilance
+    -- 11 荆棘议会
+    [278443] = 11, -- Leggings of Ancient Council
+    [278455] = 11, -- Footwraps of Serenity
+    [278456] = 11, -- Rootbinder's Boots
+    -- 12 缚梦者尼苏斯
+    [278394] = 12, -- Drake Root Pauldrons
+    [278395] = 12, -- Band of the Bound Wyrm
+    [278405] = 12, -- Despair's End
+    [278429] = 12, -- Dreambound Husk
+    [278461] = 12, -- Secare'alas, Edge of Shattering Skies
+    [278464] = 12, -- Gloves of Bitter Service
+    [278473] = 12, -- Sky-Shorn Bracers
+    [278475] = 12, -- Gorget of Remorse
+    -- 13 荒野之王
+    [278477] = 13, -- Sorlandris, Branch of a Thousand Shapes
+    [280213] = 13, -- Darkened Apotheosis Signet
 }
 
 local bd = BG.Loot.BDforever.N
-bd.boss1 = { 18204, 278555, 278607, 278611, 278616, 278656, 278657, 278666, 279493 } -- 寒嚎
-bd.boss2 = { 278668, 278669, 278947, 278958, 278960, 278961, 278962, 278963 } -- 长者纠爪
-bd.boss3 = { 278659, 278664, 278934, 278936, 278938, 278939, 278942, 279496 } -- 恐网者卡利斯
-bd.boss4 = { 278661, 278931, 278932, 278933 } -- 悲伤之井
-bd.boss5 = { 278662, 278914, 278918, 278919, 278920, 278921 } -- 阿梅斯拉克斯
+bd.boss1 = { 18204, 278555, 278607, 278611, 278615, 278616, 278656, 278657, 278666, 279493 } -- 寒嚎
+bd.boss2 = { 278668, 278669, 278947, 278958, 278959, 278960, 278961, 278962, 278963, 279497 } -- 长者纠爪
+bd.boss3 = { 278659, 278660, 278664, 278934, 278935, 278936, 278938, 278939, 278942, 279496 } -- 恐网者卡利斯
+bd.boss4 = { 278661, 278928, 278929, 278930, 278931, 278932, 278933 } -- 悲伤之井
+bd.boss5 = { 278614, 278658, 278662, 278914, 278918, 278919, 278920, 278921 } -- 阿梅斯拉克斯
 
 local hs = BG.Loot.HSforever.N
-hs.boss1 = { 278202, 278203, 278204, 278205, 278206, 278207, 278208, 278209, 278210, 278211, 278212, 278213, 278215, 278496, 278509, 278513, 278519 } -- 班达拉尔
-hs.boss2 = { 278216, 278238, 278240, 278251, 278253, 278270, 278271, 278511, 279485, 279486 } -- 腐朽古树
-hs.boss3 = { 278259, 278260, 278264, 278266, 278267, 278269, 278526, 278539 } -- 迷时军团
-hs.boss4 = { 278219, 278278, 278280 } -- 希尔维斯翠丝·暮歌
-hs.boss5 = { 278226, 278227, 278413, 278414, 278416, 278417, 278418, 278419, 278420, 278421, 278422, 278424, 278425, 278426, 278508, 278514 } -- 老暮暗潜伏者
-hs.boss6 = { 278228, 278428, 278430, 278431, 278432, 278433, 278434, 278435, 278436, 278438, 278439, 278440, 278442, 278504, 278545, 279491, 280206 } -- 深渊者加拉里斯
-hs.boss7 = { 278445, 278449, 278450, 278463, 278474 } -- 鬼影缠身的卡斯里斯
-hs.boss8 = { 278221, 278299, 278300, 278301, 278302, 278303, 278304, 278305, 278306, 278309, 278311, 278500, 278538 } -- 阿娜拉·寒风
-hs.boss9 = { 278312, 278313, 278480 } -- 长者敏德雷尔
-hs.boss10 = { 278224, 278389, 278410, 278451 } -- 追踪者静风
+hs.boss1 = { 18202, 278202, 278203, 278204, 278205, 278206, 278207, 278208, 278209, 278210, 278211, 278212, 278213, 278214, 278215, 278496, 278509, 278513, 278519 } -- 班达拉尔
+hs.boss2 = { 272403, 278216, 278217, 278236, 278237, 278238, 278239, 278240, 278247, 278248, 278250, 278251, 278253, 278270, 278271, 278511, 279484, 279485, 279486 } -- 腐朽古树
+hs.boss3 = { 278218, 278254, 278255, 278256, 278257, 278258, 278259, 278260, 278263, 278264, 278266, 278267, 278268, 278269, 278520, 278526, 278539, 279489 } -- 迷时军团
+hs.boss4 = { 18203, 278219, 278220, 278272, 278273, 278274, 278275, 278277, 278278, 278280, 278294, 278295, 278296, 278297, 278546 } -- 希尔维斯翠丝·暮歌
+hs.boss5 = { 278226, 278227, 278413, 278414, 278416, 278417, 278418, 278419, 278420, 278421, 278422, 278424, 278425, 278426, 278503, 278508, 278510, 278514 } -- 老暮暗潜伏者
+hs.boss6 = { 278228, 278428, 278430, 278431, 278432, 278433, 278434, 278435, 278436, 278438, 278439, 278440, 278441, 278442, 278504, 278545, 279491, 279492, 280206 } -- 深渊者加拉里斯
+hs.boss7 = { 278229, 278445, 278449, 278450, 278453, 278463, 278474 } -- 鬼影缠身的卡斯里斯
+hs.boss8 = { 278221, 278299, 278300, 278301, 278302, 278303, 278304, 278305, 278306, 278307, 278308, 278309, 278310, 278311, 278500, 278524, 278538 } -- 阿娜拉·寒风
+hs.boss9 = { 278312, 278313, 278314, 278315, 278316, 278317, 278318, 278319, 278320, 278480, 278541, 278542 } -- 长者敏德雷尔
+hs.boss10 = { 278224, 278389, 278390, 278410, 278412, 278451 } -- 追踪者静风
+hs.boss11 = { 278443, 278455, 278456 } -- 荆棘议会
+hs.boss12 = { 278394, 278395, 278405, 278429, 278461, 278464, 278473, 278475 } -- 缚梦者尼苏斯
+hs.boss13 = { 278477, 280213 } -- 荒野之王
 
 local ony = BG.Loot.ONYforever.N
 ony.boss1 = { 17064, 17067, 17068, 17075, 17078, 18205, 18813, 228162, 228165, 228166, 278548, 278549, 278550, 278551, 278552, 278553, 279047 } -- 奥妮克希亚
