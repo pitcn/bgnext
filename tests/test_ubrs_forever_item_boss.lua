@@ -44,7 +44,7 @@ return function(test)
         e.SetLootMethod, e.GetLootMethod = noop, noop
         e.IsInRaid = function() return true end
         e.IsInGroup = e.IsInRaid
-        e.GetInstanceInfo = function() return "x", "raid", 1, nil, nil, nil, nil, 229 end
+        e.GetInstanceInfo = function() return "x", "raid", 1, nil, nil, nil, nil, raidId == "ONYforever" and 249 or 229 end
         e.GetRaidDifficultyID = function() return 1 end
         e.GetItemInfo = function(link)
             if type(link) == "number" then link = "item:" .. link end
@@ -156,10 +156,24 @@ return function(test)
         end
     end
 
-    -- Diagnostic simulation only: no change to live capacities or loot filtering.
+    -- Real Forever layout capacity feeds the real loot handler. Client item
+    -- metadata stays simulated; the existing filtering rules are unchanged.
     do
+        local callbacks = {}
+        local layoutBG = { IsForever = true, Init = function(fn) callbacks[#callbacks + 1] = fn end,
+            difficultyTable = {}, diffIDTbl = {}, zaxiang = {}, fakuanIsFirst = {} }
+        local ns = { L = setmetatable({}, { __index = function(_, k) return k end }) }
+        local env = setmetatable({ BG = layoutBG, ns = ns, tinsert = table.insert, BiaoGe = {} }, { __index = _G })
+        setfenv(assert(loadfile("Core/BGNext/ForeverRaids.lua")), env)("BGNext", ns)
+        local db = read("Core/DB/DB.lua")
+        local layout = assert(db:match("(BG%.Maxi%s*= 40.-)    %-%- 表格基础信息"))
+        local accessor = assert(db:match("(local HopeMaxi%s+if BG%.IsWLK_80.-)    local function UnitRealm"))
+        setfenv(assert(loadstring(layout .. accessor)), env)()
+        for _, callback in ipairs(callbacks) do callback() end
         local function onyxia()
-            local f = fixture("ONYforever", nil, loadDB(true).Loot.itemToBoss, 3, 8)
+            local f = fixture("ONYforever", nil, loadDB(true).Loot.itemToBoss,
+                layoutBG.Maxb.ONYforever, layoutBG.GetMaxi("ONYforever", 1))
+            f.bg.GetMaxi = layoutBG.GetMaxi
             f.events.ENCOUNTER_START[1](nil, "ENCOUNTER_START", 1084)
             return f
         end
@@ -167,7 +181,18 @@ return function(test)
         for id = 90001, 90008 do f.drop(id) end
         test.eq(f.saved.boss1.zhuangbei8, "item:90008", "Onyxia accepts eight distinct nonstacking drops")
         f.drop(18423)
-        test.eq(f.saved.boss1.zhuangbei9, nil, "ninth eligible drop is not recorded")
+        test.eq(f.saved.boss1.zhuangbei9, "item:18423", "ninth eligible drop records in boss row nine")
+        f.drop(90010)
+        test.eq(f.saved.boss1.zhuangbei10, "item:90010", "tenth eligible drop records in boss row ten")
+        test.eq(#f.messages, 0, "no full warning through the tenth drop")
+        test.eq(#f.sounds, 0, "no full sound through the tenth drop")
+        f.drop(90011)
+        test.eq(f.saved.boss1.zhuangbei11, nil, "only the eleventh eligible drop exceeds capacity")
+        for i = 1, 8 do
+            test.eq(f.saved.boss1["zhuangbei" .. i], "item:" .. (90000 + i), "existing drop stays in row " .. i)
+        end
+        test.eq(f.saved.boss1.zhuangbei9, "item:18423", "overflow preserves row nine")
+        test.eq(f.saved.boss1.zhuangbei10, "item:90010", "overflow preserves row ten")
         test.eq(#f.messages, 1, "full boss emits one local warning")
         test.eq(f.messages[1]:find("点击记入杂项", 1, true) ~= nil, true, "misc recovery needs a manual click")
         test.eq(f.saved.boss2.zhuangbei1, nil, "no automatic overflow into misc")

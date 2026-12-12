@@ -42,13 +42,14 @@ return function(test)
     end
 
     local bg = loadLayout({ IsForever = true })
+    test.eq(bg.FBHeight.ONYforever, 960, "Onyxia keeps its existing window height")
     local firstRows = {}
     for _, raid in ipairs(bg.ForeverRaids) do
         firstRows[#firstRows + 1] = raid.id .. "=" .. bg.GetMaxi(raid.id, 1)
     end
-    test.eq(table.concat(firstRows, ", "), "UBRSforever=2, BDforever=2, HSforever=4, ONYforever=8",
+    test.eq(table.concat(firstRows, ", "), "UBRSforever=2, BDforever=2, HSforever=4, ONYforever=10",
         "fresh Forever ledger")
-    local sizes = { UBRSforever = 2, BDforever = 2, HSforever = 4, ONYforever = 8 }
+    local sizes = { UBRSforever = 2, BDforever = 2, HSforever = 4, ONYforever = 10 }
     for _, raid in ipairs(bg.ForeverRaids) do
         local n = #raid.bosses
         for boss = 1, n do
@@ -65,8 +66,37 @@ return function(test)
             boss2 = { jine7 = "", guanzhu8 = false }, boss8 = { qiankuan5 = 0 } },
         HSforever = { boss1 = { zhuangbei8 = "old" }, boss13 = { loot6 = { {} } },
             tradeTbl = { { { FB = "HSforever", b = 2, i = 7, itemID = 123 } } } },
+        ONYforever = { boss1 = {}, boss2 = { zhuangbei1 = "misc" },
+            boss3 = { zhuangbei1 = "fine" }, boss4 = { zhuangbei1 = "expense" },
+            boss5 = { jine4 = "summary" },
+            tradeTbl = { { { FB = "ONYforever", b = 1, i = 8, itemID = 90008 } } } },
     }
+    -- Simulate a previously saved eight-row bill entirely in memory. Retain
+    -- every field and nested identity as well as misc/fine/expense coordinates.
+    local oldRows = {}
+    for i = 1, 8 do
+        for field in pairs({ zhuangbei = true, maijia = true, jine = true, qiankuan = true,
+            loot = true, itemLevel = true, bindOnEquip = true, guanzhu = true }) do
+            local value = field == "loot" and { { fixture = i } } or field .. "-" .. i
+            saved.ONYforever.boss1[field .. i] = value
+            oldRows[field .. i] = value
+        end
+    end
+    local oldLedger, oldBoss = saved.ONYforever, saved.ONYforever.boss1
     bg = loadLayout({ IsForever = true }, saved)
+    test.eq(bg.GetMaxi("ONYforever", 1), 10, "old eight-row Onyxia bill gains two rows")
+    test.eq(saved.ONYforever, oldLedger, "upgrade retains the ledger identity")
+    test.eq(saved.ONYforever.boss1, oldBoss, "upgrade retains the boss identity")
+    local count = 0
+    for key, value in pairs(oldBoss) do
+        count = count + 1
+        test.eq(value, oldRows[key], "old Onyxia field stays at " .. key)
+    end
+    test.eq(count, 64, "upgrade neither drops nor adds stored boss fields")
+    test.eq(oldBoss.zhuangbei9, nil, "new ninth slot starts empty")
+    test.eq(oldBoss.zhuangbei10, nil, "new tenth slot starts empty")
+    test.eq(oldLedger.tradeTbl[1][1].b, 1, "bundled boss coordinate stays put")
+    test.eq(oldLedger.tradeTbl[1][1].i, 8, "bundled slot coordinate stays put")
     test.eq(bg.GetMaxi("UBRSforever", 1), 4, "keep original capacity when row three is occupied")
     test.eq(bg.GetMaxi("UBRSforever", 2), 7, "even older seventh UBRS row is accessible")
     test.eq(bg.FBHeight.UBRSforever, 960, "retain the tall window for expanded UBRS")
@@ -97,4 +127,22 @@ return function(test)
     test.eq(bill.rows[6].amount, "35", "sale amount survives")
     test.eq(runtime.captureHistory(context), 1, "manual summary includes that sale exactly once")
     test.eq(saved.BDforever.boss1.maijia6, "Fixture", "original buyer remains in place")
+
+    bill = runtime.collectBill({ fb = "ONYforever", bosses = bg.Maxb.ONYforever,
+        table = oldLedger, slotsOf = bg.GetMaxi })
+    for i = 1, 8 do
+        test.eq(bill.rows[i].item, oldRows["zhuangbei" .. i], "loaded Onyxia item at row " .. i)
+        test.eq(bill.rows[i].buyer, oldRows["maijia" .. i], "loaded Onyxia buyer at row " .. i)
+        test.eq(bill.rows[i].amount, oldRows["jine" .. i], "loaded Onyxia amount at row " .. i)
+        test.eq(bill.rows[i].debt, oldRows["qiankuan" .. i], "loaded Onyxia debt at row " .. i)
+    end
+    test.eq(bill.rows[9].item, "", "loaded ninth slot is available")
+    test.eq(bill.rows[10].item, "", "loaded tenth slot is available")
+    test.eq(bill.rows[11].item, "misc", "misc remains boss two after expansion")
+    test.eq(bill.rows[21].item, "fine", "fine remains boss three after expansion")
+    test.eq(bill.expenses[1].name, "expense", "expense remains boss four")
+    test.eq(bill.splitCount, "summary", "summary remains boss five")
+    bg = loadLayout({ IsForever = true }, saved)
+    test.eq(bg.GetMaxi("ONYforever", 1), 10, "reloading the same bill retains ten rows")
+    for key, value in pairs(oldRows) do test.eq(oldBoss[key], value, "reload preserves " .. key) end
 end

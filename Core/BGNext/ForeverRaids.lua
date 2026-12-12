@@ -99,7 +99,7 @@ end
 
 BG.Init(function()
     for _, raid in ipairs(raids) do
-        local limit = compactRows[raid.players]
+        local limit = raid.id == "ONYforever" and 10 or compactRows[raid.players]
         local slots = ns.Maxi and ns.Maxi[raid.id]
         if limit and slots then
             local saved = type(BiaoGe) == "table" and BiaoGe[raid.id]
