@@ -25,10 +25,10 @@ return function(test)
     test.eq(type(map), "table", "Forever UBRS item-to-boss table survives DB load order")
 
     -- Real CHAT_MSG_LOOT handler with fixture client APIs.
-    local function fixture(raidId, itemToBoss, full, maxb)
+    local function fixture(raidId, itemToBoss, full, maxb, slots)
         local e = setmetatable({}, { __index = _G })
         e._G = e
-        local f = { events = {}, loads = {}, timers = {}, now = 100 }
+        local f = { events = {}, loads = {}, timers = {}, now = 100, messages = {}, sounds = {} }
         local function noop() end
         local function widget()
             return setmetatable({ text = "", SetText = function(s, t) s.text = t end,
@@ -48,7 +48,7 @@ return function(test)
         e.GetRaidDifficultyID = function() return 1 end
         e.GetItemInfo = function(link)
             if type(link) == "number" then link = "item:" .. link end
-            return "item", link, 4, 60, nil, nil, nil, 1, nil, 123, nil, f.typeID or 4, f.subclassID or 1, 1
+            return "item", link, f.quality or 4, 60, nil, nil, nil, f.stackCount or 1, nil, 123, nil, f.typeID or 4, f.subclassID or 1, f.bindType or 1
         end
         local function itemID(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) end
         e.GetItemInfoInstant = itemID
@@ -68,20 +68,23 @@ return function(test)
             Loot = { blacklist = {}, whitelist = {}, stackItems = {}, noStackItems = {},
                 itemToBoss = full or { UBRSforever = itemToBoss }, zaXiangItems = {} },
             lootQuality = { [raidId] = 4 }, Frame = { [raidId] = {} }, DuiZhangFrame = { [raidId] = {} },
-            GetMaxi = function() return 2 end, GetItemCount = function() return 0 end,
+            GetMaxi = function() return slots or 2 end, GetItemCount = function() return 0 end,
             LootFilterClassItem = function() return "" end, Tooltip_SetItemByID = noop,
             ItemLibMainFrame = widget(), IsHope = function() return false end,
             GetLeiTingItem = function(id) return id end,
-            GetBossIndexByBossID = function(id) return id end,
+            GetBossIndexByBossID = function(id) return raidId == "ONYforever" and id == 1084 and 1 or id end,
             After = function(delay, fn) table.insert(f.timers, { at = f.now + delay, run = fn }) end,
             OnItemLoad = function() return { ContinueOnItemLoad = function(_, fn) table.insert(f.loads, fn) end } end,
         }
+        bg.PlaySound = function(sound) table.insert(f.sounds, sound) end
+        bg.Boss = { [raidId] = {} }
+        for b = 1, maxb or 10 do bg.Boss[raidId]["boss" .. b] = { color = "FFFFFF", name2 = "boss" .. b } end
         e.BG = bg
         for b = 1, maxb or 10 do
             e.BiaoGe[raidId]["boss" .. b] = {}
             bg.Frame[raidId]["boss" .. b] = {}
             bg.DuiZhangFrame[raidId]["boss" .. b] = {}
-            for i = 1, 2 do
+            for i = 1, slots or 2 do
                 bg.Frame[raidId]["boss" .. b]["zhuangbei" .. i] = widget()
                 bg.DuiZhangFrame[raidId]["boss" .. b]["zhuangbei" .. i] = widget()
             end
@@ -96,6 +99,7 @@ return function(test)
             AddTexture = function() return "" end, Maxb = { [raidId] = maxb or 10 } }
         setfenv(assert(loadfile("Core/Module/Loot.lua")), e)("BGNext", ns)
         init[1]()
+        bg.FrameLootMsg.AddMessage = function(_, msg) table.insert(f.messages, msg) end
         function f.drop(id)
             f.events.CHAT_MSG_LOOT[1](nil, "CHAT_MSG_LOOT", "LOOT_ITEM_SELF:item:" .. id)
             f.now = f.now + 1
@@ -107,6 +111,7 @@ return function(test)
             local row = e.BiaoGe[raidId]["boss" .. b]
             return row.zhuangbei1 or row.zhuangbei2
         end
+        f.bg, f.saved = bg, e.BiaoGe[raidId]
         return f
     end
 
@@ -142,7 +147,7 @@ return function(test)
             local raidId, maxb = raid[1], raid[2]
             for index, ids in pairs(X.included[raidId]) do
                 for _, id in ipairs(ids) do
-                    test.eq(dropInto(raidId, nil, id, 4, full, maxb), index,
+                    test.eq(dropInto(raidId, nil, id, 4, full, maxb), (X.shared[raidId] and X.shared[raidId][id]) or index,
                         raidId .. " item " .. id .. " goes to boss " .. index)
                 end
             end
@@ -151,6 +156,41 @@ return function(test)
         end
     end
 
+    -- Diagnostic simulation only: no change to live capacities or loot filtering.
+    do
+        local function onyxia()
+            local f = fixture("ONYforever", nil, loadDB(true).Loot.itemToBoss, 3, 8)
+            f.events.ENCOUNTER_START[1](nil, "ENCOUNTER_START", 1084)
+            return f
+        end
+        local f = onyxia()
+        for id = 90001, 90008 do f.drop(id) end
+        test.eq(f.saved.boss1.zhuangbei8, "item:90008", "Onyxia accepts eight distinct nonstacking drops")
+        f.drop(18423)
+        test.eq(f.saved.boss1.zhuangbei9, nil, "ninth eligible drop is not recorded")
+        test.eq(#f.messages, 1, "full boss emits one local warning")
+        test.eq(f.messages[1]:find("点击记入杂项", 1, true) ~= nil, true, "misc recovery needs a manual click")
+        test.eq(f.saved.boss2.zhuangbei1, nil, "no automatic overflow into misc")
+        test.eq(f.sounds[1], "biaogefull", "capacity warning sound")
+
+        f = onyxia()
+        f.drop(18423)
+        test.eq(f.saved.boss1.zhuangbei1, "item:18423", "eligible head records if space remains")
+        f = onyxia()
+        f.bindType = 4
+        f.drop(18423)
+        test.eq(f.at(1), nil, "quest-bound head is rejected before capacity check")
+        test.eq(#f.messages, 0, "quest filter emits no full warning")
+        f = onyxia()
+        f.quality = 3
+        f.drop(18423)
+        test.eq(f.at(1), nil, "head below configured quality is filtered")
+        test.eq(loadDB(true).Loot.whitelist[18423], nil, "head has no whitelist override")
+        f = onyxia()
+        f.stackCount = 20
+        f.drop(18423)
+        test.eq(f.saved.boss2.zhuangbei1, "item:18423", "stackable head follows existing misc path")
+    end
     -- (5) data sanity from the file text
     local text = read("Core/DB/DB_Loot_Forever.lua")
     local block = assert(text:match("itemToBoss%.UBRSforever%s*=%s*(%b{})"), "table literal present")

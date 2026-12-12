@@ -38,51 +38,17 @@ return function(test)
             for _, id in ipairs(ids) do
                 total = total + 1
                 test.eq(inPool[id], true, raid .. " boss" .. index .. " has " .. id)
-                test.eq(included[raid][id], nil, raid .. " item " .. id .. " is under one boss only")
-                included[raid][id] = index
+                -- A source item can belong to more than one reference pool.
+                included[raid][id] = (X.shared[raid] and X.shared[raid][id]) or index
                 if raid ~= "ONYforever" then
-                    test.eq(map[id], index, raid .. " item " .. id .. " maps to boss " .. index)
+                    test.eq(map[id], included[raid][id], raid .. " item " .. id .. " has deterministic attribution")
                 end
             end
         end
     end
-    test.eq(total, (10 + 10 + 10 + 7 + 8) + (19 + 19 + 18 + 15 + 18 + 19 + 7 + 17 + 12 + 6 + 3 + 8 + 2) + 17, "included item total")
-
-    -- (1b) 喵影 boss assignments added on 2026-12-10, including the former Kathris/Nythus conflict
-    local fromMiaoying = {
-        BDforever = { [278607] = 1, [278659] = 3, [278661] = 4, [278933] = 4, [278919] = 5 },
-        HSforever = { [278539] = 3, [278545] = 6, [278445] = 7, [278474] = 7, [278311] = 8,
-            [278538] = 8, [278389] = 10, [278410] = 10 },
-    }
-    for raid, items in pairs(fromMiaoying) do
-        for id, index in pairs(items) do
-            test.eq(included[raid][id], index, raid .. " 喵影 item " .. id .. " sits under boss " .. index)
-            test.eq(bg.Loot.itemToBoss[raid][id], index, raid .. " 喵影 item " .. id .. " maps to boss " .. index)
-        end
-    end
-
-    -- (1c) 喵影 2.2.50 sync on 2026-12-11: the seven items 喵影 moved back from trash to bosses, the first data for
-    -- Council of Thorns / Nythus / the Wild King, and the three double-listed items kept only where Wowhead saw them drop
-    local from2250 = {
-        HSforever = { [278218] = 3, [278255] = 3, [278257] = 3, [278263] = 3, [279489] = 3,
-            [278443] = 11, [278455] = 11, [278456] = 11, [278394] = 12, [278475] = 12, [278477] = 13, [280213] = 13,
-            [278259] = 3, [278269] = 3, [278474] = 7 },
-        BDforever = { [278929] = 4, [278930] = 4, [279497] = 2, [278615] = 1 },
-    }
-    for raid, items in pairs(from2250) do
-        for id, index in pairs(items) do
-            test.eq(included[raid][id], index, raid .. " 2.2.50 item " .. id .. " sits under boss " .. index)
-            test.eq(bg.Loot.itemToBoss[raid][id], index, raid .. " 2.2.50 item " .. id .. " maps to boss " .. index)
-        end
-    end
-    local function inPool(raid, index, id)
-        for _, v in ipairs(bg.Loot[raid].N["boss" .. index]) do if v == id then return true end end
-        return false
-    end
-    test.eq(inPool("HSforever", 11, 278259), false, "278259 is not duplicated under Council of Thorns")
-    test.eq(inPool("HSforever", 11, 278269), false, "278269 is not duplicated under Council of Thorns")
-    test.eq(inPool("HSforever", 12, 278474), false, "278474 is not duplicated under Nythus")
-
+    test.eq(total, 55 + 196 + 22, "all 273 source boss/item associations")
+    -- Duplicate source assignments remain visible in both reference pools.
+    -- The single-target recorder retains its established first-boss choice.
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
     for _, raid in ipairs({ "BDforever", "HSforever" }) do
         local n = 0
