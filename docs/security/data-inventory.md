@@ -1,5 +1,13 @@
 # BGNext data inventory
 
+## Local bid increment preference (2026-12-12)
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `BiaoGe.BGNext.settings.bidIncrement` | Owner's explicit positive whole-number input, default 100; invalid or non-finite input resolves to 100 | Local +/- step and minimum raise for the existing 100–1999 gold auction tier only | One local numeric preference, until edited or BGNext data is cleared; no history or migration; reading an absent preference does not write it | None; preference is never sent or exported | Settings → Auto Auction → Bid increment; Enter saves, Esc or closing discards draft; save 100 to restore default | Low; very large values can make a raise impractical; values beyond exact Lua integer precision are invalid |
+
+Only the existing in-memory auction tier's step/minimum cells change. No auction is armed, no cap or live auction state is persisted, and no send trigger, protocol, recipient, player data, or automation is added. Other tiers and both protected auction/core files remain unchanged. New module/UI/localization text is independently authored against the verified repository baseline; no historical BiaoGe material is used. Mixed-group acceptance remains unverified in game: another client's local minimum may reject a smaller bid.
+
 ## Optional secondary-skill columns: cooking, fishing, first aid (2026-11-28)
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
