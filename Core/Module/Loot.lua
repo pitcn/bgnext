@@ -339,6 +339,21 @@ BG.Init(function()
     local lasttime = 0
     local _time
     local start
+    -- BGNext: the boss position belongs to one raid table. A different table
+    -- (e.g. leaving mid-pull) starts from misc instead of a stale boss row.
+    local numbFB
+    local function SyncBossScope(FB)
+        if numbFB ~= FB then
+            numb, start, numbFB = nil, nil, FB
+        end
+    end
+    local function CurrentLootBoss(FB)
+        local misc = Maxb[FB] - 1
+        if numbFB ~= FB or type(numb) ~= "number" or numb < 1 or numb > misc then
+            return misc
+        end
+        return numb
+    end
     local function IsBWLsod_boss5orboss6(bossID)
         if BG.IsVanilla_Sod and (bossID == 614 or bossID == 615) then
             return 5
@@ -349,6 +364,7 @@ BG.Init(function()
         local bossID = ...
         local FB = BG.FB2
         if not FB then return end
+        SyncBossScope(FB)
         start = true
         if IsBWLsod_boss5orboss6(bossID) then
             numb = IsBWLsod_boss5orboss6(bossID)
@@ -358,6 +374,8 @@ BG.Init(function()
             if _numb then
                 numb = _numb
                 lasttime = GetTime()
+            else
+                numb = Maxb[FB] - 1 -- BGNext: unknown encounter records to misc
             end
         end
     end)
@@ -365,6 +383,7 @@ BG.Init(function()
         local bossID, _, _, _, success = ...
         local FB = BG.FB2
         if not FB then return end
+        SyncBossScope(FB)
         if success == 1 then
             if IsBWLsod_boss5orboss6(bossID) then
                 numb = IsBWLsod_boss5orboss6(bossID)
@@ -380,6 +399,9 @@ BG.Init(function()
                         tinsert(BiaoGe[FB].raidRoster.roster, v.name)
                     end
                     NotLootRemind()
+                else
+                    numb = Maxb[FB] - 1 -- BGNext: unknown encounter records to misc
+                    start = nil
                 end
             end
             BG.ShowNotLootTips(bossID)
@@ -392,6 +414,7 @@ BG.Init(function()
     BG.RegisterEvent("PLAYER_REGEN_DISABLED", function(self, event)
         local FB = BG.FB2
         if not FB then return end
+        SyncBossScope(FB)
         if start then return end
         _time = GetTime()
         if numb ~= Maxb[FB] - 1 then
@@ -698,7 +721,7 @@ BG.Init(function()
         if not GetItemID(link) then return end
 
         -- Keep attribution from the loot event, not from metadata completion.
-        local lootBoss = numb or (Maxb[FB] - 1)
+        local lootBoss = CurrentLootBoss(FB)
         local lootDifficulty = FB == "TOC" and GetRaidDifficultyID() or nil
         local reminderKey = event .. ":" .. link .. ":" .. lootplayer .. ":" .. count
         local WriteLootItem = AddLootItem

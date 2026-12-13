@@ -133,6 +133,7 @@ local suites = {
     "tests/test_ulduar_footer_layout.lua",
     "tests/test_loot_item_cache.lua",
     "tests/test_ubrs_forever_item_boss.lua",
+    "tests/test_loot_boss_attribution.lua",
     "tests/test_auto_master_loot.lua",
     "tests/test_own_character_collector.lua",
     "tests/test_own_character_readers.lua",
