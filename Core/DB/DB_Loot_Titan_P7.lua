@@ -55,6 +55,22 @@ do
         tinsert(BG.Loot[FB][hard].boss12, itemID)
     end
 
+    -- Servants' Quarters rare bosses (one spawns per lockout) have no
+    -- DungeonEncounter row and no ledger row of their own, so their drops are
+    -- fixed to 杂项 instead of following the previous boss. IDs: Titan client
+    -- item table (3.80.2.71312: epic, item level 251) and the boss association
+    -- cross-checked against the local AtlasLootMY Titan data (data only).
+    local servantsQuartersRares = {
+        30675, 30676, 30677, 30678, -- Hyakiss the Lurker
+        30680, 30681, 30682, 30683, -- Shadikith the Glider
+        30684, 30685, 30686, 30687, -- Rokad the Ravager
+    }
+    BG.Loot.itemToBoss[FB] = BG.Loot.itemToBoss[FB] or {}
+    for _, itemID in ipairs(servantsQuartersRares) do
+        tinsert(BG.Loot[FB][hard].boss12, itemID)
+        BG.Loot.itemToBoss[FB][itemID] = 12 -- 杂项 row: 11 bosses + 1
+    end
+
     BG.Loot[FB].ExchangeItems = {
     }
 

@@ -8,6 +8,9 @@ return function(test)
         GLtitan = { [649] = 1, [650] = 2, [651] = 3 },
     }
 
+    -- Karazhan misc uses its real 20-row capacity; other rows use six.
+    local function rowsOf(FB, b) return (FB == "KZtitan" and b == 12) and 20 or 6 end
+
     local function fixture(itemToBoss)
         local e = setmetatable({}, { __index = _G })
         e._G = e
@@ -61,7 +64,7 @@ return function(test)
         }
         -- Same shape as BG.GetMaxi: bosses outside the table have no rows.
         bg.GetMaxi = function(FB, b)
-            if b and b >= 1 and b < MAXB[FB] then return 6 end
+            if b and b >= 1 and b < MAXB[FB] then return rowsOf(FB, b) end
             return 0
         end
         bg.GetBossIndexByBossID = function(id) return ENCOUNTERS[bg.FB2][id] end
@@ -74,7 +77,7 @@ return function(test)
                 bg.Boss[raidId]["boss" .. b] = { color = "FFFFFF", name2 = "boss" .. b }
                 e.BiaoGe[raidId]["boss" .. b] = {}
                 bg.Frame[raidId]["boss" .. b], bg.DuiZhangFrame[raidId]["boss" .. b] = {}, {}
-                for i = 1, 6 do
+                for i = 1, rowsOf(raidId, b) do
                     bg.Frame[raidId]["boss" .. b]["zhuangbei" .. i] = widget()
                     bg.DuiZhangFrame[raidId]["boss" .. b]["zhuangbei" .. i] = widget()
                 end
@@ -109,7 +112,7 @@ return function(test)
             for _, t in ipairs(timers) do if t.at <= f.now then t.run() else table.insert(f.timers, t) end end
             local raidId = bg.FB2
             for b = 1, MAXB[raidId] do
-                for i = 1, 6 do
+                for i = 1, rowsOf(raidId, b) do
                     if e.BiaoGe[raidId]["boss" .. b]["zhuangbei" .. i] == "item:" .. id then return b end
                 end
             end
@@ -174,4 +177,24 @@ return function(test)
     test.eq(f.drop(90040), 3, "itemToBoss keeps its fixed row")
     f.start(9999); f.finish(9999, 1)
     test.eq(f.drop(90040), 3, "itemToBoss wins after an unknown encounter")
+
+    -- Titan Karazhan Servants' Quarters rares: the real P7 data fixes their
+    -- drops to misc even right after a boss kill, and misc holds 13+ items.
+    local p7 = { IsTitan = true, Loot = { zaXiangItems = {}, itemToBoss = {},
+        KZtitan = { N = {} }, GLtitan = { N = {} } }, InsertSetLoot = function() end,
+        InsertExLoot = function() end }
+    setfenv(assert(loadfile("Core/DB/DB_Loot_Titan_P7.lua")),
+        setmetatable({ BG = p7, tinsert = table.insert }, { __index = _G }))("BGNext", {})
+    f = fixture(p7.Loot.itemToBoss)
+    f.kill(653)
+    test.eq(f.drop(30684), 12, "Rokad drop right after Moroes goes to misc, not Moroes")
+    f.wait(60); f.combat()
+    test.eq(f.drop(30675), 12, "Hyakiss drop goes to misc")
+    f.kill(652)
+    test.eq(f.drop(30680), 12, "Shadikith drop right after Attumen goes to misc")
+    test.eq(f.drop(28477), 1, "Attumen's own drop still records on Attumen")
+    f.wait(60); f.combat()
+    for id = 90101, 90110 do f.drop(id) end -- ten trash items: 13 in misc
+    test.eq(f.drop(30685), 12, "fourteenth misc item still fits")
+    test.eq(#f.messages, 0, "no full-table warning with 14 misc items")
 end

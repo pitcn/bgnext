@@ -284,8 +284,10 @@ do
             AddDB("ULDtitan", mainFrameWidth2, 920, 4, 16, { 0, 7, 13, 15 }, nil, nil,
                 { 5, 4, 5, 5, 6, 4, 5, 5, 6, 5, 6, 6, 6, 6, 56, 4, }, 35, 5)
             -- P7: same table shapes as the anniversary TBC Karazhan / Gruul tables.
-            AddDB("KZtitan", mainFrameWidth, 830, 3, 13, { 0, 6, 12 }, nil, nil,
-                { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 12, 10, }, 6)
+            -- BGNext: Karazhan misc holds 20 (Servants' Quarters rare drops); 980 keeps
+            -- the folded misc, fines, expenses and summary inside the window.
+            AddDB("KZtitan", mainFrameWidth, 980, 3, 13, { 0, 6, 12 }, nil, nil,
+                { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 20, 10, }, 6)
             AddDB("GLtitan", mainFrameWidth, 830, 2, 5, { 0, 4, }, nil, nil,
                 { 8, 8, 8, 7, 18 })
         end

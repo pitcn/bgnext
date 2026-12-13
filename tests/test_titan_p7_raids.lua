@@ -96,10 +96,14 @@ return function(test)
     test.eq(env.Maxb.KZtitan, 13, "eleven bosses plus misc and fines")
     test.eq(env.Maxb.GLtitan, 5, "three bosses plus misc and fines")
     test.eq(bg.FBWidth.KZtitan, 1275, "Karazhan width")
-    test.eq(bg.FBHeight.KZtitan, 830, "Karazhan height")
+    -- 20 misc rows fold 15 rows above fines/expenses/summary in column 3; 980
+    -- (the shipped ToC height) keeps that column above the bottom controls.
+    test.eq(bg.FBHeight.KZtitan, 980, "Karazhan height fits the larger misc")
+    test.eq(bg.FBHeight.GLtitan, 830, "Gruul height unchanged")
+    test.eq(bg.FBHeight.TOCtitan, 980, "ToC height is the existing reference")
     test.eq(env.Maxt.KZtitan, 3, "Karazhan has three columns")
     test.eq(env.Maxt.GLtitan, 2, "Gruul table has two columns")
-    test.eq(env.Maxi.KZtitan[12], 12, "Karazhan misc capacity")
+    test.eq(env.Maxi.KZtitan[12], 20, "Karazhan misc grows for the Servants' Quarters rares")
     test.eq(env.Maxi.KZtitan[13], 10, "Karazhan fines capacity")
     test.eq(env.Maxi.GLtitan[4], 7, "Gruul misc capacity")
     test.eq(env.Maxi.GLtitan[5], 18, "Gruul fines capacity")
@@ -216,7 +220,7 @@ return function(test)
     -- Loot: Titan basic drops follow TBC assignment; TBC file never loads
     ----------------------------------------------------------------------
     local function freshLoot(fbs)
-        local loot = { zaXiangItems = {} }
+        local loot = { zaXiangItems = {}, itemToBoss = { TOCtitan = { [19961] = 5 } } }
         for _, fb in ipairs(fbs) do loot[fb] = { N = { Quest = {} }, ExchangeItems = {} } end
         return loot
     end
@@ -300,7 +304,10 @@ return function(test)
         test.eq(sameBasic(p7.KZtitan.N["boss" .. b], tbcLoot.KZ.N["boss" .. b]), true,
             "Karazhan boss " .. b .. " matches anniversary assignment")
     end
-    test.eq(sameBasic(p7.KZtitan.N.boss12, tbcLoot.KZ.N.boss12, skipLeg), true,
+    local skipMisc = { 30675, 30676, 30677, 30678, 30680, 30681, 30682, 30683, 30684, 30685, 30686, 30687 }
+    for _, id in ipairs(skipMisc) do skipMisc[id] = true end
+    for id in pairs(skipLeg) do skipMisc[id] = true end
+    test.eq(sameBasic(p7.KZtitan.N.boss12, tbcLoot.KZ.N.boss12, skipMisc), true,
         "Karazhan misc keeps anniversary items")
     for b = 1, 3 do
         test.eq(sameBasic(p7.GLtitan.N["boss" .. b], tbcLoot.GL.N["boss" .. b]), true,
@@ -325,6 +332,22 @@ return function(test)
             test.eq(has(p7.GLtitan.N["boss" .. b], id), false, "upgrade " .. id .. " is not on Gruul-table boss " .. b)
         end
     end
+    -- Servants' Quarters rares (Hyakiss / Shadikith / Rokad) have no encounter
+    -- event; their drops are fixed to the Karazhan misc row (boss 12).
+    local rares = { 30675, 30676, 30677, 30678, 30680, 30681, 30682, 30683, 30684, 30685, 30686, 30687 }
+    local mapped = 0
+    for _ in pairs(p7.itemToBoss.KZtitan) do mapped = mapped + 1 end
+    test.eq(mapped, #rares, "only the twelve rare drops are fixed on Karazhan")
+    for _, id in ipairs(rares) do
+        test.eq(p7.itemToBoss.KZtitan[id], 12, "rare drop " .. id .. " is fixed to Karazhan misc")
+        test.eq(has(p7.KZtitan.N.boss12, id), true, "rare drop " .. id .. " is listed on Karazhan misc")
+        for b = 1, 11 do
+            test.eq(has(p7.KZtitan.N["boss" .. b], id), false, "rare drop " .. id .. " is not on boss " .. b)
+        end
+        test.eq(p7.zaXiangItems[id], nil, "rare drop " .. id .. " does not touch other raids")
+    end
+    test.eq(p7.itemToBoss.GLtitan, nil, "Gruul table has no fixed item rows")
+    test.eq(p7.itemToBoss.TOCtitan[19961], 5, "existing Titan fixed rows are kept")
     test.eq(has(p7.GLtitan.ExchangeItems[32385] or {}, 28792), true, "Magtheridon token still exchanges")
     test.eq(has(p7.KZtitan.N.boss5other, 29065), true, "Curator set pieces land in other")
     test.eq(has(p7.GLtitan.N.boss1other, 29037), true, "Maulgar set pieces land in other")
