@@ -107,4 +107,90 @@ return function(T)
     T.eq(popupEnv.StaticPopupDialogs.QIEHUANFUBEN, dialog, 'repeated popup use keeps one definition')
     dialog.OnAccept()
     T.eq(changed, 4, 'reused confirmation has the current selection')
+
+    -- Esc registration in combat is deferred until PLAYER_REGEN_ENABLED.
+    do
+        local combat, handlers, regs = false, {}, {}
+        local savedCombat, savedCreate = InCombatLockdown, CreateFrame
+        BG = { BGNext = {}, Init3 = function(fn) login = fn end }
+        UISpecialFrames = { 'Other' }
+        IsLoggedIn = function() return true end
+        InCombatLockdown = function() return combat end
+        CreateFrame = function()
+            local f = {}
+            function f:RegisterEvent(e) regs[e] = true end
+            function f:UnregisterEvent(e) regs[e] = nil end
+            function f:SetScript(_, fn) self.handler = fn end
+            handlers[#handlers + 1] = f; return f
+        end
+        local c = dofile('Core/BGNext/ClientCompat.lua')
+        combat = true
+        c.registerEscClose('CombatWindow'); c.registerEscClose('CombatWindow')
+        T.eq(#UISpecialFrames, 1, 'no shared ESC write while in combat lockdown')
+        T.eq(regs.PLAYER_REGEN_ENABLED, true, 'waits for PLAYER_REGEN_ENABLED')
+        handlers[1].handler(handlers[1], 'PLAYER_REGEN_ENABLED')
+        T.eq(#UISpecialFrames, 1, 'still nothing written if combat persists')
+        combat = false
+        handlers[1].handler(handlers[1], 'PLAYER_REGEN_ENABLED')
+        T.eq(#UISpecialFrames, 2, 'queued window written once after combat')
+        T.eq(UISpecialFrames[2], 'CombatWindow', 'queued name written')
+        T.eq(regs.PLAYER_REGEN_ENABLED, nil, 'event unregistered after flush')
+        InCombatLockdown, CreateFrame = savedCombat, savedCreate
+        UISpecialFrames, IsLoggedIn = savedFrames, savedLogin
+    end
+
+    -- Trade copy-money option uses an addon-owned frame, never a Blizzard popup child.
+    do
+        local source = read('Core/Module/Trade.lua')
+        local block = assert(source:match('(local wh = "BiaoGe_Copy_Money".-)\n    end\n\n    %-%- 交易状态变化时'))
+        local allowed = { name = true, parent = true, shown = true, points = true, w = true }
+        local function frame()
+            local f = { shown = false, hooks = {}, scripts = {}, writes = {} }
+            function f:SetSize() end
+            function f:SetWidth(w) self.w = w end
+            function f:GetWidth() return 300 end
+            function f:SetHitRectInsets() end
+            function f:ClearAllPoints() self.points = {} end
+            function f:SetPoint(...) self.points = self.points or {}; self.points[#self.points + 1] = { ... } end
+            function f:SetParent(p) self.parent = p end
+            function f:GetParent() return self.parent end
+            function f:SetFrameStrata() end
+            function f:SetFrameLevel() end
+            function f:GetFrameStrata() return 'DIALOG' end
+            function f:GetFrameLevel() return 5 end
+            function f:Show() self.shown = true end
+            function f:Hide() self.shown = false end
+            function f:SetChecked() end
+            function f:GetChecked() return true end
+            function f:SetScript(n, fn) self.scripts[n] = fn end
+            function f:HookScript(n, fn) self.hooks[n] = fn end
+            f.Text = { SetFont = function() end, SetText = function() end, SetWidth = function() end }
+            return setmetatable(f, { __newindex = function(t, k, v)
+                if not allowed[k] then rawget(t, 'writes')[k] = v end
+                rawset(t, k, v)
+            end })
+        end
+        local created = {}
+        local dialog = frame()
+        local env = setmetatable({
+            BG = { PlaySound = function() end }, BiaoGe = { options = { autoShowTradeCopyMoney = 1 } },
+            L = setmetatable({}, { __index = function(_, k) return k end }),
+            BIAOGE_TEXT_FONT = 'x', UIParent = frame(),
+            CreateFrame = function() local f = frame(); created[#created + 1] = f; return f end,
+            StaticPopup_Visible = function() return 'StaticPopup1', dialog end,
+            StaticPopup_Hide = function() end,
+            StaticPopup1 = dialog,
+        }, { __index = _G })
+        local chunk = assert(loadstring(block)); setfenv(chunk, env); chunk()
+        env.BG.ShowAutoShowTradeCopyMoneyButton()
+        local check
+        for _, f in ipairs(created) do if f.name == 'autoShowTradeCopyMoney' then check = f end end
+        T.eq(check ~= nil, true, 'option check exists')
+        T.eq(check.parent ~= dialog, true, 'option is not parented to the Blizzard popup')
+        T.eq(next(dialog.writes), nil, 'no fields are written on the Blizzard popup')
+        T.eq(check.shown, true, 'option shows with the popup')
+        T.eq(type(dialog.hooks.OnHide), 'function', 'popup hide is followed with HookScript')
+        dialog.hooks.OnHide(dialog)
+        T.eq(check.shown, false, 'option hides with the popup')
+    end
 end

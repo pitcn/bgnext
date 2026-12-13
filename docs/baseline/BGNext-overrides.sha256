@@ -38,7 +38,8 @@ dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/It
 # 2026-12-12: defer remaining startup popups until first use
 00c9f20c4534366e5d4730f0849b60404342e50d40f528275ed047eade1b9133  Core/Module/SendMail.lua
 # 2026-12-12: defer remaining startup popups until first use
-67db43f3ca6ab93175ae236f9216a8e83326d3b5b803fb6db419581fea0b4817  Core/Module/Trade.lua
+# 2026-12-12: addon-owned copy-money option; no popup parenting or field writes
+d58ec3b26c4332218f77e9c3170d5d5d8079ff6d9f6dd42940168609643f0313  Core/Module/Trade.lua
 5925158910c68aef5a637b0e920deee56676a158a448af9fce74fe3c4aa7b8a8  Core/Module/TradeHistory.lua
 6758eb94f75b82b772cbf0e877c411424d982abaaf0493d64cb43985eefae55e  Core/Options.lua
 c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/LiuPai.lua

@@ -2910,18 +2910,24 @@ BG.Init(function()
             BG.PlaySound(1)
         end)
 
+        -- 自有框架锚到暴雪弹窗旁；不改弹窗的父级、不往弹窗写字段，只用 HookScript 跟随隐藏
+        local hookedDialogs = setmetatable({}, { __mode = "k" })
+        local shownFor
         function BG.ShowAutoShowTradeCopyMoneyButton()
             local _, dialog = StaticPopup_Visible(wh)
             if dialog then
                 bt:ClearAllPoints()
                 bt:SetPoint("TOPLEFT", dialog, "BOTTOMLEFT", 0, 0)
-                bt:SetParent(dialog)
-                bt.Text:SetWidth(StaticPopup1:GetWidth() - 50)
+                bt:SetFrameStrata(dialog:GetFrameStrata())
+                bt:SetFrameLevel(dialog:GetFrameLevel() + 5)
+                bt.Text:SetWidth(dialog:GetWidth() - 50)
+                shownFor = dialog
                 bt:Show()
-                if not dialog.BiaoGe_Copy_Money_HookHide then
-                    dialog.BiaoGe_Copy_Money_HookHide = true
+                if not hookedDialogs[dialog] then
+                    hookedDialogs[dialog] = true
                     dialog:HookScript("OnHide", function()
-                        if bt:GetParent() == dialog then
+                        if shownFor == dialog then
+                            shownFor = nil
                             bt:Hide()
                         end
                     end)

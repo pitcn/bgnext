@@ -115,3 +115,14 @@ AuctionWAEvent.lua (independent receive guard), QuickAccounting.lua and
 minimap.lua (ESC registration timing), and the quarantined Receive.lua (ESC
 timing and chat guard, still excluded from the package). Each hash is updated individually;
 the immutable upstream inventory and verification algorithm are unchanged.
+
+## Combat ESC and popup option follow-up
+
+After login, ESC registration during combat queues each name once and flushes
+on PLAYER_REGEN_ENABLED only after lockdown ends. Existing names remain untouched.
+The copy-money checkbox remains an addon-owned UIParent child, anchored beside
+the current popup with matching strata/level. An external weak-key table tracks
+OnHide hooks; no Blizzard popup field or parent is changed. Text, default and
+click behavior are unchanged. This adds no stored/message field or sender.
+Focused tests observe RED against the prior runtime for both behaviors and GREEN
+with the follow-up. Real-client taint and focus behavior remain unverified.

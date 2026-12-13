@@ -6,6 +6,17 @@ local M = {}
 -- register immediately; scan the shared list so other addons' entries survive.
 local pendingEsc, queuedEsc = {}, {}
 local loggedIn = type(IsLoggedIn) == "function" and IsLoggedIn() or false
+local combatQueue, combatQueued, combatFrame = {}, {}, nil
+local function inCombat()
+    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
+end
+local function flushCombatQueue()
+    if inCombat() then return end
+    if combatFrame then combatFrame:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+    local names = combatQueue
+    combatQueue, combatQueued = {}, {}
+    for _, name in ipairs(names) do M.registerEscClose(name) end
+end
 function M.registerEscClose(name)
     if type(UISpecialFrames) ~= "table" then return false end
     if not loggedIn then
@@ -17,6 +28,19 @@ function M.registerEscClose(name)
     end
     for _, existing in ipairs(UISpecialFrames) do
         if existing == name then return true end
+    end
+    if inCombat() then
+        -- Do not touch Blizzard's shared list during combat lockdown; write after it ends.
+        if not combatQueued[name] and type(CreateFrame) == "function" then
+            combatQueued[name] = true
+            combatQueue[#combatQueue + 1] = name
+            if not combatFrame then
+                combatFrame = CreateFrame("Frame")
+                combatFrame:SetScript("OnEvent", flushCombatQueue)
+            end
+            combatFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        end
+        return true
     end
     table.insert(UISpecialFrames, name)
     return true
