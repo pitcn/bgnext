@@ -15,14 +15,17 @@ cc84f533e8be00dfb298a79c0101dd64aecc0efd34b7f5877a0fa98aa79fbf85  Core/DB/Init2.
 665cbec9c68551d1f57d443e1c86290a61ebfcf4c54dd63c30dcac1db10f28da  Core/FBUI/FBUIfunction.lua
 2bdc43f1cde2969e429fd1ed48273548ddee836951a9870da1b077633e1617e2  Core/function1.lua
 9313c5904478a031f3e9fbe68ddb5165927ed8048ba8636b6cb3b0810088f617  Core/function2.lua
-4009856998dacea741974b23923ae0e8ab9f447fd779dff451552792866d1ed4  Core/Module/Auction.lua
+# 2026-12-12: defer remaining startup popups until first use
+7aa189c4bdabca7457926e8341fd0a10cdba1f89be1cf420ac815fdcd7bc713e  Core/Module/Auction.lua
 # 2026-12-12: skip secret chat before string parsing
-cd7fdf02310ae62d66c788ffcbde4e9470cd0d29768997267b8d677c788cb710  Core/Module/AuctionLog.lua
+# 2026-12-12: defer remaining startup popups until first use
+5bb25b3848633aec168bbd429443578dbb5ca176507d2d087911d7d85be54371  Core/Module/AuctionLog.lua
 3a61682287aa44b218a1c826fc8dd384a08c54382905c3e0335bad337f2044db  Core/Module/AuctionMSG.lua
 43f3f9a9ce17c5f1398a266a83129216c3fa38b9264c3595fb2595ef061cd5dc  Core/Module/AuctionWA.lua
 # 2026-12-12: skip secret arguments in independent auction receiver
 73bb257460985c6c363a319f57954a5028c61c33c23c1700ccba8709dfff85c1  Core/Module/AuctionWAEvent.lua
-def76bb630e16f542be6d9f30c20c2c2546041dd154a18017d6d2e395422c1c0  Core/Module/ClearBiaoGe.lua
+# 2026-12-12: defer remaining startup popups until first use
+34583b6825c040c79d0b9a3b66c6a1d24dca1067ffbe9f6eab77e1fa192be6b3  Core/Module/ClearBiaoGe.lua
 2eeeb28ac6b5ccedf3bb6c6a6892ef659dc4250d071591f9c22a5f0bdff5adbf  Core/Module/DuiZhang.lua
 a4b8b39c96aa70f46c785aa67ffc3d822e4c535c7304d0e3498ad8b6de2a3b9a  Core/Module/hooks.lua
 dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/ItemLib.lua
@@ -32,8 +35,10 @@ dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/It
 5cb3fa72fae577d45097cef811ec4f9093550755bd8d47f96bc23956159dc555  Core/Module/minimap.lua
 # 2026-12-12: defer and deduplicate ESC registration
 6a1ca2bf5141e0e2446bb2d1a17a5ab73076dcf9a0df0e0b3ed6008587c74495  Core/Module/QuickAccounting.lua
-0b6121f7ac9b0f26220d47719cece32b6408ded039eaaa3a99acfc72539058c2  Core/Module/SendMail.lua
-9ffd51fab3cf1548df6c631883b082580bdabc0f35af4d42927f711fe8b304d2  Core/Module/Trade.lua
+# 2026-12-12: defer remaining startup popups until first use
+00c9f20c4534366e5d4730f0849b60404342e50d40f528275ed047eade1b9133  Core/Module/SendMail.lua
+# 2026-12-12: defer remaining startup popups until first use
+67db43f3ca6ab93175ae236f9216a8e83326d3b5b803fb6db419581fea0b4817  Core/Module/Trade.lua
 5925158910c68aef5a637b0e920deee56676a158a448af9fce74fe3c4aa7b8a8  Core/Module/TradeHistory.lua
 6758eb94f75b82b772cbf0e877c411424d982abaaf0493d64cb43985eefae55e  Core/Options.lua
 c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/LiuPai.lua

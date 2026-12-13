@@ -13,7 +13,7 @@ local function fakeWidget()
     function w:GetText() return self.text or "" end
     function w:SetFormattedText() return self end
     function w:RegisterForClicks() return self end
-    function w:SetScript() return self end
+    function w:SetScript(event, fn) self[event] = fn; return self end
     function w:GetWidth() return 100 end
     function w:GetStringWidth() return 80 end
     function w:SetWidth() return self end
@@ -167,6 +167,13 @@ return function(test)
     chunk("BGLite", ns)
 
     BG.ClearBiaoGeUI()
+    test.eq(StaticPopupDialogs.QINGKONGBIAOGE, nil, "manual popup absent after UI startup")
+    test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, nil, "auto popup absent after UI startup")
+    BG.ButtonQingKong:OnClick("LeftButton")
+    local manual = StaticPopupDialogs.QINGKONGBIAOGE
+    test.eq(type(manual.OnAccept), "function", "manual click registers the real confirmation")
+    BG.ButtonQingKong:OnClick("LeftButton")
+    test.eq(StaticPopupDialogs.QINGKONGBIAOGE, manual, "manual confirmation is reused")
 
     -- Spy on the actual clear path so the popup wiring can be asserted without
     -- mutating any real table or settlement.

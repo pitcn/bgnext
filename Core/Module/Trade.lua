@@ -42,6 +42,63 @@ BG.TradeMyMoneyChange = {}
 local T = {}
 
 BG.Init(function()
+    local function EnsureClearAllQianKuan()
+        if StaticPopupDialogs["BiaoGeClearAllQianKuan"] then return end
+        StaticPopupDialogs["BiaoGeClearAllQianKuan"] = {
+            text = L["确认清除%s的全部欠款吗？\n欠款合计：|cffFF0000%s|r"],
+            button1 = L["是"],
+            button2 = L["否"],
+            OnAccept = function(...)
+                local unit = "NPC"
+                local target = BG.GN(unit)
+                if not target then return end
+                local class = select(2, UnitClass(unit))
+                local color = select(4, GetClassColor(class))
+                local FB = BG.FB1
+                for b = 1, Maxb[FB] do
+                    for i = 1, BG.GetMaxi(FB, b) do
+                        local maijia = BG.Frame[FB]["boss" .. b]["maijia" .. i]
+                        if maijia then
+                            local storedBuyer = BiaoGe[FB]["boss" .. b]["maijia" .. i] or maijia:GetText()
+                            local sameBuyer = storedBuyer == target
+                            if BG.BGNext and BG.BGNext.PlayerIdentity then
+                                sameBuyer = BG.BGNext.PlayerIdentity.same(storedBuyer, target, BG.realmName)
+                            end
+                            if sameBuyer and BiaoGe[FB]["boss" .. b]["qiankuan" .. i] then
+                                BiaoGe[FB]["boss" .. b]["qiankuan" .. i] = nil
+                                BG.Frame[FB]["boss" .. b]["qiankuan" .. i]:Hide()
+                            end
+                        end
+                    end
+                end
+                BG.SendSystemMessage(format(L["已清除%s的全部欠款|cffFF0000%s|r。"],
+                    "|c" .. color .. target .. RR,
+                    BG.tradeQianKuanListFrame.Text2.text:GetText()))
+                BG.tradeQianKuanListFrame:Update()
+            end,
+            OnCancel = function()
+            end,
+            timeout = 0,
+            whileDead = true,
+            hideOnEscape = true,
+            showAlert = true,
+        }
+    end
+
+    local function EnsureTradeOverpayWarning()
+        if StaticPopupDialogs["BiaoGeTradeOverpayWarning"] then return end
+        StaticPopupDialogs["BiaoGeTradeOverpayWarning"] = {
+            text = L["|cffff0000警告：疑似你正在把欠款和装备同时交易，这会导致账单错误！|r\n\n本次交易你应让对方仅结清欠款|cffffff00%s金|r（不要摆放装备），完成后再发起新的交易给对方装备！"],
+            button1 = L["知道了"],
+            OnAccept = function()
+            end,
+            timeout = 0,
+            whileDead = true,
+            hideOnEscape = true,
+            showAlert = true,
+        }
+    end
+
     -- 交易自动记录买家和金额
     do
         function BG.ResetTradeInfo()
@@ -890,6 +947,7 @@ BG.Init(function()
                 local target = BG.GN(unit)
                 local class = select(2, UnitClass(unit))
                 local color = select(4, GetClassColor(class))
+                EnsureClearAllQianKuan()
                 StaticPopup_Show("BiaoGeClearAllQianKuan", "|c" .. color .. target .. RR, BG.tradeQianKuanListFrame.Text2.text:GetText())
             end)
             bt:SetScript("OnEnter", function(self)
@@ -1157,56 +1215,7 @@ BG.Init(function()
             self.hasItem = nil
         end
 
-        StaticPopupDialogs["BiaoGeClearAllQianKuan"] = {
-            text = L["确认清除%s的全部欠款吗？\n欠款合计：|cffFF0000%s|r"],
-            button1 = L["是"],
-            button2 = L["否"],
-            OnAccept = function(...)
-                local unit = "NPC"
-                local target = BG.GN(unit)
-                if not target then return end
-                local class = select(2, UnitClass(unit))
-                local color = select(4, GetClassColor(class))
-                local FB = BG.FB1
-                for b = 1, Maxb[FB] do
-                    for i = 1, BG.GetMaxi(FB, b) do
-                        local maijia = BG.Frame[FB]["boss" .. b]["maijia" .. i]
-                        if maijia then
-                            local storedBuyer = BiaoGe[FB]["boss" .. b]["maijia" .. i] or maijia:GetText()
-                            local sameBuyer = storedBuyer == target
-                            if BG.BGNext and BG.BGNext.PlayerIdentity then
-                                sameBuyer = BG.BGNext.PlayerIdentity.same(storedBuyer, target, BG.realmName)
-                            end
-                            if sameBuyer and BiaoGe[FB]["boss" .. b]["qiankuan" .. i] then
-                                BiaoGe[FB]["boss" .. b]["qiankuan" .. i] = nil
-                                BG.Frame[FB]["boss" .. b]["qiankuan" .. i]:Hide()
-                            end
-                        end
-                    end
-                end
-                BG.SendSystemMessage(format(L["已清除%s的全部欠款|cffFF0000%s|r。"],
-                    "|c" .. color .. target .. RR,
-                    BG.tradeQianKuanListFrame.Text2.text:GetText()))
-                BG.tradeQianKuanListFrame:Update()
-            end,
-            OnCancel = function()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            showAlert = true,
-        }
 
-        StaticPopupDialogs["BiaoGeTradeOverpayWarning"] = {
-            text = L["|cffff0000警告：疑似你正在把欠款和装备同时交易，这会导致账单错误！|r\n\n本次交易你应让对方仅结清欠款|cffffff00%s金|r（不要摆放装备），完成后再发起新的交易给对方装备！"],
-            button1 = L["知道了"],
-            OnAccept = function()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            showAlert = true,
-        }
     end
 
     -- 记账效果预览
@@ -2050,6 +2059,7 @@ BG.Init(function()
                                     }
                                 end
                                 StaticPopupDialogs["BIAOGE_FASTTRADE_QIANKUAN"].OnButton1 = function()
+                                    EnsureClearAllQianKuan()
                                     StaticPopupDialogs["BiaoGeClearAllQianKuan"].OnAccept()
                                     BG.TradeCopyMoney(money - qiankuan, name, isExpenses, isMan)
                                 end
@@ -2577,6 +2587,7 @@ BG.Init(function()
                         end
                         if hasItem and BG.tradeQianKuanListFrame.frame:IsVisible() and not BG.trade.showedOverpayWarning then
                             BG.trade.showedOverpayWarning = true
+                            EnsureTradeOverpayWarning()
                             StaticPopup_Show("BiaoGeTradeOverpayWarning", BG.tradeQianKuanListFrame.Text2.text:GetText())
                         end
                     end

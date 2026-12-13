@@ -57,11 +57,43 @@ The study does not establish that gamepad ESC exclusion is widespread. The
 approved task explicitly defers that change. No material from historical
 BiaoGe, Polestar, EllesmereUI or RurutiaSuite enters the implementation.
 
-Unchanged upstream popup definitions in Trade.lua, AuctionLog.lua and
-ClearBiaoGe.lua remain startup writes. This patch does not claim to remove all
-Blizzard-table writes: the popup work targets independently authored BGNext
-modules plus the explicitly requested main-window and repeat-bid confirmations.
-These upstream definitions remain a possible taint source for game validation.
+The initial patch left upstream popup definitions in Trade.lua, AuctionLog.lua
+and ClearBiaoGe.lua as startup writes. The follow-up below covers those remaining
+definitions and the other eager definitions found in the runtime graph.
+
+## Remaining popup follow-up
+
+Twelve dialog keys now register only when first required: clear-all debt and
+trade overpayment warning; re-auction, auction reminder and refund requests;
+manual and automatic table clear; batch-mail confirmation; and four concurrent
+raid-leader purchase accounting confirmations. Each local Ensure function keeps
+an existing definition. Registration precedes dynamic callback/button updates
+and the original display call. The fast-trade direct debt-clear callback also
+ensures its dependency before invoking it. Auction accounting registers only
+the selected free dialog slot.
+
+Dialog bodies, text, buttons, display arguments and callbacks are preserved.
+The auto-clear guard, captured pending data, content/instance rechecks, refusal
+and whole-table alternative remain unchanged. No sending behavior, protocol,
+recipient, persistent field, data lifetime, permission or bid stop condition is
+changed. The five existing upstream overrides are individually reviewed and
+updated; baseline source, inventory, hashes and verification rules stay pinned.
+
+The runtime graph has no other unconditional eager popup registration. Existing
+DB.lua hardcore/conflict warnings register only inside the branch that actually
+needs to display the warning; interactive BGNext definitions remain inside their
+existing request paths. No additional direct ESC writes were found outside the
+existing ClientCompat boundary. Quarantined history/Receive files stay excluded.
+
+Focused Lua cases cover all twelve keys (no startup declaration write, first
+display registration, idempotence, pre-existing entry preservation and unchanged
+display arguments). The real clear UI/event fixtures cover startup absence,
+manual click/reuse, non-Forever first use and Forever avoiding the legacy popup.
+An independent normalized-body comparison against the preceding commit checks
+that all popup definition bodies in the five files are unchanged. A final-package
+Forever full-game simulation reuses the prior 43 checks and isolated snapshot;
+Titan is intentionally not rerun for this follow-up. Real-client taint propagation
+and mixed-group behavior remain unverified until game acceptance.
 
 ## Verification boundaries
 

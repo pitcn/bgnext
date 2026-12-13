@@ -122,7 +122,8 @@ return function(test)
         HopeMaxn = {}, HopeMaxi = {}, canShowTBC = true })
     BG.ClearBiaoGeUI()
 
-    -- Any new Blizzard dialog registration from now on is a failure.
+    -- Forever must not register a Blizzard dialog, including during startup.
+    test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, nil, "no startup legacy auto-clear registration")
     setmetatable(StaticPopupDialogs, { __newindex = function(_, k) error("StaticPopupDialogs write: " .. tostring(k)) end })
 
     local realClear = BG.ClearBiaoGe
@@ -385,12 +386,23 @@ return function(test)
     closeAndForget()
 
     -- Other clients keep the original path and see no new prompt.
+    test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, nil, "Forever never registered the legacy popup")
     BG.IsForever = false
+    local legacyRegistrations = 0
+    setmetatable(StaticPopupDialogs, { __newindex = function(t, k, v)
+        test.eq(k, "AUTO_QINGKONG_CONFIRM", "only the requested legacy dialog is registered")
+        legacyRegistrations = legacyRegistrations + 1
+        rawset(t, k, v)
+    end })
     BiaoGe.options.autoQingKong = 1
     fireCycle()
     test.eq(#env.popups, 1, "non-Forever still uses the original StaticPopup")
     test.eq(env.popups[1], "AUTO_QINGKONG_CONFIRM", "original dialog key")
     test.eq(frame().shown, false, "non-Forever never shows the new frame")
+    local legacyDialog = StaticPopupDialogs.AUTO_QINGKONG_CONFIRM
+    fireCycle()
+    test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, legacyDialog, "legacy dialog is reused")
+    test.eq(legacyRegistrations, 1, "legacy registration happens once at first use")
     BiaoGe.options.autoQingKong = 0
     env.popups = {}
     fireCycle()

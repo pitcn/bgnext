@@ -1319,7 +1319,8 @@ BG.Init(function()
         end
 
         local frameName = 'BiaoGe_SaveRaidLeaderBuyItem'
-        for i = 1, 4 do
+        local function EnsureSaveRLAuction(i)
+            if StaticPopupDialogs[frameName .. i] then return end
             StaticPopupDialogs[frameName .. i] = {
                 text = L["你以|cffffff00%s金|r成功竞拍%s，需要记账进表格吗？"],
                 button1 = YES,
@@ -1340,6 +1341,7 @@ BG.Init(function()
                 for i = 1, 4 do
                     local _, dialog = StaticPopup_Visible(frameName .. i)
                     if not dialog then
+                        EnsureSaveRLAuction(i)
                         StaticPopupDialogs[frameName .. i].OnButton1 = function()
                             OnClick(zhuangbei, maijia, jine, nil, FB)
                         end

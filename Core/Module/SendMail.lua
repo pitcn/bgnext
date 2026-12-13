@@ -1366,6 +1366,109 @@ local function RoadSendMail()
             local sendIndex = 1
             local sendCount = 0
 
+            local function EnsureSendMail()
+                if StaticPopupDialogs["BiaoGe_SendMail"] then return end
+                StaticPopupDialogs["BiaoGe_SendMail"] = {
+                    text = L["确定开始批量邮寄？"],
+                    button1 = L["是"],
+                    button2 = L["否"],
+                    OnAccept = function()
+                        LibBG.CloseDropDownMenus()
+                        if mainFrame.lastFocus then
+                            mainFrame.lastFocus:ClearFocus()
+                        end
+                        if mainFrame.importFrame then
+                            mainFrame.importFrame:Hide()
+                        end
+                        local money = (tonumber(mainFrame.moneyEdit:GetText()) or 0) * 10000
+                        wipe(SendTbl)
+                        for _, v in pairs(choose) do
+                            tinsert(SendTbl, {
+                                fullName = v.name,
+                                name = v.name,
+                                colorName = v.colorName,
+                                guid = v.guid,
+                                num = v.num,
+                            })
+                        end
+                        sort(SendTbl, function(a, b)
+                            return a.num < b.num
+                        end)
+                        sendCount = #SendTbl
+                        mainFrame.topText.count = sendCount
+                        local topText = mainFrame.topText
+                        topText.send = 0
+                        wipe(addFriend)
+                        wipe(lastSend)
+                        success = 0
+                        mainFrame.isSending = true
+                        mainFrame.disFrame:Show()
+                        mainFrame.startButton:SetText(mainFrame.startButton.text0)
+                        for i, bt in ipairs(BG.SendMailMemberFrame.buttons) do
+                            bt.tex:SetTexture(nil)
+                        end
+
+                        sendIndex = 1
+                        updateFrame.elapsed = sendStartTime
+                        updateFrame.awaitingElapsed = nil
+                        updateFrame:SetScript("OnUpdate", function(_, elapsed)
+                            if not mainFrame:IsVisible() then
+                                mainFrame.EndSend()
+                                return
+                            end
+                            if mailAttempt:isPending() then
+                                updateFrame.awaitingElapsed = (updateFrame.awaitingElapsed or 0) + elapsed
+                                if updateFrame.awaitingElapsed >= mailResultTimeOutCD then
+                                    mainFrame.EndSend()
+                                end
+                                return
+                            end
+                            local nowMoney = GetMoney()
+                            if sendIndex <= sendCount then
+                                if money + 30 > nowMoney then -- 钱不够了
+                                    mainFrame.EndSend("noMoney")
+                                    return
+                                end
+                                updateFrame.elapsed = updateFrame.elapsed + elapsed
+                                if updateFrame.elapsed >= sendCD then -- 每x秒邮寄一次
+                                    local fullName = SendTbl[sendIndex].fullName
+                                    local name = SendTbl[sendIndex].name
+                                    local colorName = SendTbl[sendIndex].colorName
+                                    local isFriend = C_FriendList.GetFriendInfo(name)
+                                    if isFriend then -- 如果是好友，直接邮寄
+                                        if not mainFrame.Send(fullName, name, colorName, money) then
+                                            mainFrame.EndSend()
+                                            return
+                                        end
+                                        topText.send = topText.send + 1
+                                        topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
+                                    elseif not addFriend[fullName] then -- 不是朋友，先加好友
+                                        addFriend[fullName] = true
+                                        C_FriendList.AddFriend(fullName)
+                                        After(0, function()
+                                            C_FriendList.ShowFriends()
+                                        end)
+                                    elseif updateFrame.elapsed >= sendTimeOutCD then -- 如果超过x秒还没添加为好友，则邮寄下一个玩家
+                                        updateFrame.elapsed = sendStartTime
+                                        topText.send = topText.send + 1
+                                        topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
+                                        sendIndex = sendIndex + 1
+                                    end
+                                end
+                            else
+                                mainFrame.EndSend("success")
+                                return
+                            end
+                        end)
+                    end,
+                    OnCancel = function()
+                    end,
+                    timeout = 0,
+                    whileDead = true,
+                    hideOnEscape = true,
+                }
+            end
+
             local bt = BG.CreateButton(mainFrame)
             bt:SetSize(150, 25)
             bt:SetPoint("BOTTOM", mainFrame, "BOTTOMLEFT", 265 / 2, 24)
@@ -1379,6 +1482,7 @@ local function RoadSendMail()
                     if mainFrame.lastFocus then
                         mainFrame.lastFocus:ClearFocus()
                     end
+                    EnsureSendMail()
                     StaticPopup_Show("BiaoGe_SendMail")
                 else
                     mainFrame.EndSend()
@@ -1489,106 +1593,6 @@ local function RoadSendMail()
                 updateFrame.awaitingElapsed = 0
                 return true
             end
-
-            StaticPopupDialogs["BiaoGe_SendMail"] = {
-                text = L["确定开始批量邮寄？"],
-                button1 = L["是"],
-                button2 = L["否"],
-                OnAccept = function()
-                    LibBG.CloseDropDownMenus()
-                    if mainFrame.lastFocus then
-                        mainFrame.lastFocus:ClearFocus()
-                    end
-                    if mainFrame.importFrame then
-                        mainFrame.importFrame:Hide()
-                    end
-                    local money = (tonumber(mainFrame.moneyEdit:GetText()) or 0) * 10000
-                    wipe(SendTbl)
-                    for _, v in pairs(choose) do
-                        tinsert(SendTbl, {
-                            fullName = v.name,
-                            name = v.name,
-                            colorName = v.colorName,
-                            guid = v.guid,
-                            num = v.num,
-                        })
-                    end
-                    sort(SendTbl, function(a, b)
-                        return a.num < b.num
-                    end)
-                    sendCount = #SendTbl
-                    mainFrame.topText.count = sendCount
-                    local topText = mainFrame.topText
-                    topText.send = 0
-                    wipe(addFriend)
-                    wipe(lastSend)
-                    success = 0
-                    mainFrame.isSending = true
-                    mainFrame.disFrame:Show()
-                    mainFrame.startButton:SetText(mainFrame.startButton.text0)
-                    for i, bt in ipairs(BG.SendMailMemberFrame.buttons) do
-                        bt.tex:SetTexture(nil)
-                    end
-
-                    sendIndex = 1
-                    updateFrame.elapsed = sendStartTime
-                    updateFrame.awaitingElapsed = nil
-                    updateFrame:SetScript("OnUpdate", function(_, elapsed)
-                        if not mainFrame:IsVisible() then
-                            mainFrame.EndSend()
-                            return
-                        end
-                        if mailAttempt:isPending() then
-                            updateFrame.awaitingElapsed = (updateFrame.awaitingElapsed or 0) + elapsed
-                            if updateFrame.awaitingElapsed >= mailResultTimeOutCD then
-                                mainFrame.EndSend()
-                            end
-                            return
-                        end
-                        local nowMoney = GetMoney()
-                        if sendIndex <= sendCount then
-                            if money + 30 > nowMoney then -- 钱不够了
-                                mainFrame.EndSend("noMoney")
-                                return
-                            end
-                            updateFrame.elapsed = updateFrame.elapsed + elapsed
-                            if updateFrame.elapsed >= sendCD then -- 每x秒邮寄一次
-                                local fullName = SendTbl[sendIndex].fullName
-                                local name = SendTbl[sendIndex].name
-                                local colorName = SendTbl[sendIndex].colorName
-                                local isFriend = C_FriendList.GetFriendInfo(name)
-                                if isFriend then -- 如果是好友，直接邮寄
-                                    if not mainFrame.Send(fullName, name, colorName, money) then
-                                        mainFrame.EndSend()
-                                        return
-                                    end
-                                    topText.send = topText.send + 1
-                                    topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
-                                elseif not addFriend[fullName] then -- 不是朋友，先加好友
-                                    addFriend[fullName] = true
-                                    C_FriendList.AddFriend(fullName)
-                                    After(0, function()
-                                        C_FriendList.ShowFriends()
-                                    end)
-                                elseif updateFrame.elapsed >= sendTimeOutCD then -- 如果超过x秒还没添加为好友，则邮寄下一个玩家
-                                    updateFrame.elapsed = sendStartTime
-                                    topText.send = topText.send + 1
-                                    topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
-                                    sendIndex = sendIndex + 1
-                                end
-                            end
-                        else
-                            mainFrame.EndSend("success")
-                            return
-                        end
-                    end)
-                end,
-                OnCancel = function()
-                end,
-                timeout = 0,
-                whileDead = true,
-                hideOnEscape = true,
-            }
 
             -- 邮寄成功/失败事件
             local f = CreateFrame("Frame")
