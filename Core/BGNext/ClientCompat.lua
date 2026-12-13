@@ -2,6 +2,33 @@
 BG.BGNext = BG.BGNext or {}
 local M = {}
 
+-- Keep Blizzard's shared ESC list untouched until login. Late-created windows
+-- register immediately; scan the shared list so other addons' entries survive.
+local pendingEsc, queuedEsc = {}, {}
+local loggedIn = type(IsLoggedIn) == "function" and IsLoggedIn() or false
+function M.registerEscClose(name)
+    if type(UISpecialFrames) ~= "table" then return false end
+    if not loggedIn then
+        if not queuedEsc[name] then
+            queuedEsc[name] = true
+            pendingEsc[#pendingEsc + 1] = name
+        end
+        return true
+    end
+    for _, existing in ipairs(UISpecialFrames) do
+        if existing == name then return true end
+    end
+    table.insert(UISpecialFrames, name)
+    return true
+end
+if type(BG.Init3) == "function" then
+    BG.Init3(function()
+        loggedIn = true
+        for _, name in ipairs(pendingEsc) do M.registerEscClose(name) end
+        pendingEsc, queuedEsc = {}, {}
+    end)
+end
+
 function M.hookTooltip(kind, callback, api)
     api = api or _G
     local processor = api.TooltipDataProcessor

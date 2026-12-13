@@ -309,7 +309,7 @@ BG.Init(function()
         end
         BiaoGe.options.lastVer = BG.ver
     end
-    tinsert(UISpecialFrames, "BG.MainFrame")
+    BG.BGNext.ClientCompat.registerEscClose("BG.MainFrame")
 
     ----------二级Frame----------
     do
@@ -704,6 +704,19 @@ BG.Init(function()
             [15] = { ID = 15, name = L["|cffFF0000英雄|r"], sound = 12873 },
             [16] = { ID = 16, name = L["|cffa335ee史诗|r"], sound = 12877 },
         }
+        local function EnsureDifficultyPopup()
+            if StaticPopupDialogs["QIEHUANFUBEN"] then return end
+            StaticPopupDialogs["QIEHUANFUBEN"] = {
+                text = L["确认切换难度为< %s >？"],
+                button1 = L["是"],
+                button2 = L["否"],
+                OnCancel = function()
+                end,
+                timeout = 0,
+                whileDead = true,
+                hideOnEscape = true,
+            }
+        end
         local function AddButton(diffID)
             local text = tbl[diffID].name
             local soundID = tbl[diffID].sound
@@ -715,6 +728,7 @@ BG.Init(function()
                     SetRaidDifficultyID(diffID)
                     PlaySound(soundID)
                 else
+                    EnsureDifficultyPopup()
                     StaticPopupDialogs["QIEHUANFUBEN"].OnAccept = function()
                         SetRaidDifficultyID(diffID)
                         PlaySound(soundID)
@@ -728,17 +742,6 @@ BG.Init(function()
             end
             LibBG:UIDropDownMenu_AddButton(info)
         end
-        StaticPopupDialogs["QIEHUANFUBEN"] = {
-            text = L["确认切换难度为< %s >？"],
-            button1 = L["是"],
-            button2 = L["否"],
-            OnCancel = function()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-        }
-
         BG.NanDuDropDown = {}
         local dropDown = LibBG:Create_UIDropDownMenu("BG.NanDuDropDown.dropDown", BG.MainFrame)
         dropDown:SetPoint("BOTTOMLEFT", BG.MainFrame, "BOTTOMLEFT", 250, 30)
@@ -1264,6 +1267,7 @@ BG.Init(function()
             end
         end
         local function MsgClassColor(self, event, msg, player, l, cs, t, flag, channelId, ...)
+            if type(issecretvalue) == "function" and issecretvalue(msg) then return end
             if BiaoGe.options.ERR_CHAT_THROTTLED == 1 and msg == ERR_CHAT_THROTTLED then return true end
             if BiaoGe.options["joinorleavePlayercolor"] ~= 1 then return end
             if msg:match("%s$") then return end

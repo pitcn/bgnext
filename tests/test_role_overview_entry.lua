@@ -1,5 +1,6 @@
 return function(test)
     BG = { BGNext = {} }
+    test.loadClientCompat()
     local Model = dofile("Core/BGNext/OwnCharacters.lua")
     dofile("Core/BGNext/OwnCharactersAdapters.lua")
     local Entry = dofile("Core/BGNext/RoleOverviewEntry.lua")
@@ -271,7 +272,7 @@ return function(test)
         "transient previews verify that the entry is still hovered")
     test.eq(string.find(source, 'BGNextRoleOverviewFrame', 1, true) ~= nil, true,
         "the role overview has a stable global frame name for UISpecialFrames")
-    test.eq(string.find(source, 'UISpecialFrames', 1, true) ~= nil, true,
+    test.eq(string.find(source, 'ClientCompat.registerEscClose', 1, true) ~= nil, true,
         "the fixed role overview participates in Blizzard escape handling")
     test.eq(string.find(source, 'button:SetSize(16, 16)', 1, true) ~= nil, true,
         "all role overview controls share a compact size")

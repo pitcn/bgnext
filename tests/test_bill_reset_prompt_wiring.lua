@@ -55,6 +55,7 @@ return function(test)
 
     local oldBG = BG
     BG = { BGNext = {} }
+    test.loadClientCompat()
     local L = setmetatable({}, { __index = function(_, k) return k end })
 
     dofile("Core/BGNext/AutoClearGuard.lua")

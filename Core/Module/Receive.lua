@@ -58,7 +58,7 @@ function BG.ReceiveUI()
                 BG.ReceiveAuctionLogFrame:SetHeight(BG.ReceiveMainFrame:GetHeight())
                 BG.ReceiveAuctionLogFrame.notText:SetShown(not next(BG.ReceiveAuctionLogFrame.buttons))
             end)
-            tinsert(UISpecialFrames, "BG.ReceiveFrame")
+            BG.BGNext.ClientCompat.registerEscClose("BG.ReceiveFrame")
 
             BG.CreateCloseButton(BG.ReceiveMainFrame)
             BG.ReceiveMainFrame.CloseButton:SetSize(40, 40)
@@ -327,6 +327,7 @@ function BG.ReceiveUI()
     -- 把分享表格文字转换为链接
     do
         local function ChangSendLink(self, event, msg, ...)
+            if type(issecretvalue) == "function" and issecretvalue(msg) then return end
             local ver
             if strfind(msg, "^%[BiaoGe:.*%]$") then
                 ver = 1

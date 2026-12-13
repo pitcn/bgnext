@@ -93,7 +93,7 @@ function M.installRuntime(selfAddonName, runtime)
         return false
     end
 
-    runtime.defineDialog(function(conflicts)
+    local function acceptConflicts(conflicts)
         if type(runtime.disableAddon) ~= "function" or type(runtime.reloadUI) ~= "function" then
             if runtime.notify then
                 runtime.notify("无法自动禁用冲突插件，请手动禁用：" .. M.conflictNames(conflicts))
@@ -105,7 +105,7 @@ function M.installRuntime(selfAddonName, runtime)
             runtime.notify("无法自动禁用冲突插件，请手动禁用：" .. M.conflictNames(conflicts))
         end
         return ok
-    end)
+    end
 
     local prompted = false
     runtime.onLogin(function()
@@ -114,6 +114,7 @@ function M.installRuntime(selfAddonName, runtime)
         local conflicts = M.findConflicts(selfAddonName, inventory)
         if #conflicts == 0 then return end
         prompted = true
+        runtime.defineDialog(acceptConflicts)
         runtime.showPopup(M.conflictNames(conflicts), conflicts)
     end)
     return true

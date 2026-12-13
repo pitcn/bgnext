@@ -302,7 +302,7 @@ BG.Init(function()
         end)
         BG.ChatAccountingFrame = f
     end
-    tinsert(UISpecialFrames, "BG.ChatAccountingFrame")
+    BG.BGNext.ClientCompat.registerEscClose("BG.ChatAccountingFrame")
 
     -- 顶部标题
     do

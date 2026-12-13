@@ -154,6 +154,7 @@ return function(test)
     local function setup(themeId)
         named, created, log, inStyle, nextId, Style = {}, {}, {}, 0, 1, nil
         BG = { BGNext = {} }
+        test.loadClientCompat()
         BIAOGE_TEXT_FONT = "Fonts\\BGN.TTF"
         STANDARD_TEXT_FONT = "Fonts\\STD.TTF"
         UIParent = newObject("Frame")

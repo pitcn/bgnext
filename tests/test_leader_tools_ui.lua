@@ -1,5 +1,6 @@
 return function(test)
     BG = { BGNext = {} }
+    test.loadClientCompat()
     BG.BGNext.LeaderToolsStore = dofile("Core/BGNext/LeaderToolsStore.lua")
     BG.BGNext.LeaderToolsRuntime = {
         currentSettlementSummary = function() return {} end,

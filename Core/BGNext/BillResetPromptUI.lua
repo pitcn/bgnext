@@ -71,9 +71,7 @@ local function ensureFrame()
     end
 
     frame:SetScript("OnHide", function() decide("keep") end)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, "BGNextBillResetPromptFrame")
-    end
+    BG.BGNext.ClientCompat.registerEscClose("BGNextBillResetPromptFrame")
     frame:Hide()
     return frame
 end

@@ -354,9 +354,7 @@ local function ensureWindow()
     if window then return window end
     window = CreateFrame("Frame", "BGNextRoleOverviewFrame", UIParent, "BackdropTemplate")
     M.prepareNewWindow(window)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, "BGNextRoleOverviewFrame")
-    end
+    BG.BGNext.ClientCompat.registerEscClose("BGNextRoleOverviewFrame")
     window:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\ChatFrame\\ChatFrameBackground",

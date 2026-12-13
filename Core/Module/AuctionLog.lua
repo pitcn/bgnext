@@ -2250,6 +2250,7 @@ BG.Init(function()
     -- 拍卖成功的聊天信息后面附上出价记录
     do
         ChatFrame_AddMessageEventFilter("CHAT_MSG_RAID_LEADER", function(self, event, msg, ...)
+            if type(issecretvalue) == "function" and issecretvalue(msg) then return end
             if BiaoGe.options.autoAuctionLogLink ~= 1 then return end
             if not (msg:match("{rt6}拍卖成功{rt6}") or msg:match("{rt6}拍賣成功{rt6}") or msg:match("{rt6}Auction Successful{rt6}")) then return end
             local itemID = GetItemID(msg)

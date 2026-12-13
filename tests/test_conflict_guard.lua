@@ -66,9 +66,10 @@ return function(test)
     local loginHandler
     local promptCount = 0
     local promptedNames
+    local definitions = 0
     local installed = guard.installRuntime("BGLite", {
         inventory = runtimeInventory,
-        defineDialog = function() end,
+        defineDialog = function() definitions = definitions + 1 end,
         onLogin = function(callback) loginHandler = callback end,
         showPopup = function(namesArg)
             promptCount = promptCount + 1
@@ -76,8 +77,16 @@ return function(test)
         end,
     })
     test.eq(installed, true, "runtime guard installed")
+    test.eq(definitions, 0, "no shared popup registration during addon load")
     loginHandler()
     loginHandler()
+    test.eq(definitions, 1, "conflict popup registers only when it must be shown")
     test.eq(promptCount, 1, "conflict prompt appears once per session")
     test.eq(promptedNames, "BiaoGe", "runtime prompt lists exact conflict")
+    guard.installRuntime("BGNext", {
+        inventory = {},
+        defineDialog = function() error("no conflict must not define a dialog") end,
+        onLogin = function(callback) callback() end,
+        showPopup = function() error("no conflict must not show a dialog") end,
+    })
 end
