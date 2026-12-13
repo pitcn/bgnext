@@ -37,9 +37,9 @@ BG.Init(function()
     -- 默认起拍价
     if BG.verLess2 then
         if BG.IsForever then
-            -- 无限服：没有有效起拍价时默认 10G，已保存的起拍价不变
+            -- 无限服：没有有效起拍价时默认 100G，已保存的起拍价不变
             if not tonumber(BiaoGe.Auction.money) then
-                BiaoGe.Auction.money = 10
+                BiaoGe.Auction.money = 100
             end
         else
             BiaoGe.Auction.money = BiaoGe.Auction.money or 100

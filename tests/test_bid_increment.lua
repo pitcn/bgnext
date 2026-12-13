@@ -25,6 +25,22 @@ return function(test)
     end
     M.apply(root); compare(100)
     test.eq(root.settings.bidIncrement, nil, 'reading defaults does not create a saved preference')
+    BG.IsForever = true
+    test.eq(M.read(root), 10, 'Forever unset increment defaults to 10')
+    M.apply(root); compare(10)
+    test.eq(root.settings.bidIncrement, nil, 'Forever default remains unsaved')
+    root.settings.bidIncrement = 100
+    M.apply(root); compare(100)
+    test.eq(root.settings.bidIncrement, 100, 'saved former default is preserved on Forever')
+    root.settings.bidIncrement = nil
+    M.apply(root); compare(10)
+    local defaultWA = BGA.aura_env
+    local defaultFunctions = assert(source:match('(  function wa%.JiaJian.-)  function wa%.TooSmall%(self%)'))
+    assert(loadstring('local wa = ...\n' .. defaultFunctions))(defaultWA)
+    test.eq(defaultWA.Addmoney(100, '+'), 110, 'Forever default plus uses 10')
+    test.eq(defaultWA.TooSmallMoney(110, 100), false, 'Forever default accepts +10')
+    test.eq(defaultWA.TooSmallMoney(109, 100), 10, 'Forever default rejects +9')
+    BG.IsForever = false
     M.save(root, '10'); compare(10)
     local wa = BGA.aura_env
     local functions = assert(source:match('(  function wa%.JiaJian.-)  function wa%.TooSmall%(self%)'))
@@ -91,5 +107,27 @@ return function(test)
     edit:SetText('invalid'); edit.scripts.OnEnterPressed()
     test.eq(edit:GetText(), '100', 'invalid UI input visibly resets to 100'); compare(100)
     test.eq(parent:GetHeight() >= 1176, true, 'scroll child includes wrapped labels')
+    BG.IsForever = true
+    root.settings.bidIncrement = nil
+    edit = M.buildPanel(parent, -1000)
+    test.eq(edit:GetText(), '10', 'Forever settings show default')
+    edit:SetText('100'); edit.scripts.OnEnterPressed()
+    test.eq(M.read(root), 100, 'Forever can explicitly keep previous default'); compare(100)
+    BGA.aura_env.MiniMoneyTbl = prices()
+    callbacks[#callbacks]()
+    compare(100)
+    test.eq(root.settings.bidIncrement, 100, 'Forever saved preference survives Init')
+    edit:SetText('25'); edit.scripts.OnEnterPressed(); compare(25)
+    edit:SetText('50'); edit.scripts.OnEscapePressed()
+    test.eq(edit:GetText(), '25', 'Forever Escape preserves saved preference')
+    edit:SetText('50'); parent.scripts.OnHide()
+    test.eq(edit:GetText(), '25', 'Forever closing preserves saved preference')
+    for _, value in ipairs({'', 'abc', '0', '-1', '1.5', math.huge, 0/0}) do
+        root.settings.bidIncrement = value
+        test.eq(M.read(root), 10, 'Forever corrupt stored value falls back')
+    end
+    edit:SetText('invalid'); edit.scripts.OnEnterPressed()
+    test.eq(edit:GetText(), '10', 'Forever invalid UI input visibly resets to default'); compare(10)
+    BG.IsForever = false
     CreateFrame = oldCreateFrame
 end

@@ -7,7 +7,7 @@ ns.enUS = true
 
 local L = ns.L
 L["每次加价幅度"] = "Bid increment"
-L["默认100金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复100，Esc取消。"] = "Default: 100 gold. Changes the +/- step and minimum raise only in the 100–1999 gold tier; other tiers stay unchanged. Enter a positive whole number and press Enter to save. Invalid input resets to 100; Esc cancels."
+L["默认%d金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复%d，Esc取消。"] = "Default: %d gold. Changes the +/- step and minimum raise only in the 100–1999 gold tier; other tiers stay unchanged. Enter a positive whole number and press Enter to save. Invalid input resets to %d; Esc cancels."
 L["无限服专精默认方案待验证，沿用当前方案"] = "Forever specialization defaults are unverified; keeping the current profile"
 L["约"] = "~"
 L["角色自动排序"] = "Automatic character sorting"

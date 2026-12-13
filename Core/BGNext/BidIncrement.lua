@@ -5,13 +5,17 @@ BG.BGNext = BG.BGNext or {}
 local M = {}
 BG.BGNext.BidIncrement = M
 
+local function defaultIncrement()
+    return BG.IsForever and 10 or 100
+end
+
 local function normalize(value)
     if type(value) == 'string' then
-        if not value:match('^%d+$') then return 100 end
+        if not value:match('^%d+$') then return defaultIncrement() end
         value = tonumber(value)
     end
     if type(value) ~= 'number' or value ~= value or value < 1
-        or value > 9007199254740991 or value % 1 ~= 0 then return 100 end
+        or value > 9007199254740991 or value % 1 ~= 0 then return defaultIncrement() end
     return value
 end
 
@@ -53,7 +57,7 @@ function M.buildPanel(parent, y)
     note:SetFont(BIAOGE_TEXT_FONT, 13, 'OUTLINE')
     note:SetPoint('TOPLEFT', edit, 'BOTTOMLEFT', -5, -10)
     note:SetWidth(560); note:SetJustifyH('LEFT')
-    note:SetText(L['默认100金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复100，Esc取消。'])
+    note:SetText(string.format(L['默认%d金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复%d，Esc取消。'], defaultIncrement(), defaultIncrement()))
     local function refresh() edit:SetText(tostring(M.read(BG.BGNext.DB))) end
     edit:SetScript('OnEnterPressed', function()
         M.save(BG.BGNext.DB, edit:GetText())
