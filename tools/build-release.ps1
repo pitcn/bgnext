@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$OutputPath,
     [switch]$Force
@@ -78,7 +78,8 @@ while ($xmlQueue.Count -gt 0) {
 
 foreach ($document in @(
     "README.md", "CHANGELOG.md", "COPYRIGHT.md", "SECURITY.md",
-    "docs/policies/PRIVACY.md", "docs/community/CONTRIBUTORS.md"
+    "docs/policies/PRIVACY.md", "docs/community/CONTRIBUTORS.md",
+    "docs/拍卖使用说明.md"
 )) {
     Add-RuntimeFile $document
 }

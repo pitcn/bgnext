@@ -22,3 +22,25 @@ An explicitly chosen numeric 10 is indistinguishable from the old automatically 
 Use synthetic in-memory SavedVariables only. Cover old defaults, custom values, one-time behavior, persisted marker with fresh module state, non-Forever isolation, per-item/increment preservation and malformed neighboring records. Run both-theme Lua tests, baseline verification, diff checks and the high-risk agent gate. Inspect the diff for data, protocol, provenance and compatibility effects; record actual game and mixed-group behavior as unverified.
 
 The implementation is original BGNext code based on this repository's verified BGLite 2.4.2 baseline and its own Git history. No installed addon source is imported. No new player data, messages, recipients, sending, automatic bidding, external transmission, assets or compatibility claim is added. `Core/Module/AuctionWA.lua` and `Core/BiaoGe.lua` remain unchanged. Package through the existing runtime-only builder; back up the installed addon before replacing it, then compare every installed file hash. Never access real SavedVariables for this task.
+
+## 0.8.34 audit correction: actual preset namespace
+
+The original Store-only evidence used `forever`, but the actual AuctionPriceUI
+client-family resolver uses `vanilla` for Forever, and its globalMoney helper
+still returned the former base. The earlier pass therefore missed real bases.
+The release audit classifies this as a deterministic medium-severity omission.
+
+Use the actual UI local context/leaderRaid calls with the real Store to reproduce
+new schemes using the old base, then change only the Forever base constant to
+100. A separate `forever_presets_v1` marker repairs numeric old defaults under
+exactly four Forever raid keys in `leaderAuctionPricePresets.vanilla`, including
+roots that already consumed the prior global marker. It does not move namespaces,
+repeat the global pass, create schemes, or change ordinary Vanilla/Titan raids,
+per-item prices, expectations or bid steps. Explicit old-default bases share the
+already disclosed indistinguishability limit and change once; later edits survive.
+
+Observed RED/GREEN for both the real UI-created base and the live namespace.
+Tests include prior test-build marker, non-Forever isolation, all four raids,
+unknown keys, custom/string/malformed neighbors, item prices and fresh-module
+reload. Data inventory records the new boolean and exact scope. No real
+SavedVariables are accessed. Real-client and mixed-group validation remain open.

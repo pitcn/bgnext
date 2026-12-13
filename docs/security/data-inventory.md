@@ -20,6 +20,26 @@ Forever starting-price default (2026-12-12): the existing `BiaoGe.Auction.money`
 
 `DataLifecycle.ensureRoot` records the marker even if no price matches. It never creates a scheme or rewrites a per-item price, personal expectation, other client-family scheme, or `settings.bidIncrement`. Non-Forever loads do not run or consume this migration. The historical increment read/apply paths did not persist their fallback; a saved increment cannot be proven to be an untouched default and is therefore retained. No player data, communication, external transmission, automation, schema-version bump or third-party source is introduced. See `docs/design/2026-12-12-forever-defaults-migration.md`; persistence/reload behavior is simulated in memory, with real-client acceptance outstanding.
 
+## Forever price-namespace repair (0.8.34)
+
+The live price UI, prefill and queue use the existing `vanilla` family for
+Forever. The earlier migration above only visited the synthetic/legacy `forever`
+family, so it missed real scheme bases. No family keys or user records move.
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `settings.forever_presets_v1` | Plugin-generated boolean on Forever only | Run the narrow live-namespace base correction once, independently of `forever_defaults_v1` consumed by prior test builds | Local `BiaoGe.BGNext.settings`, until settings/data cleared; no timestamp/history | None | Later base edits preserved; clearing marker permits another pass | An explicit old-default base is indistinguishable and changes once |
+| `leaderAuctionPricePresets.vanilla[raidId].presets[presetId].basePrice` (existing) | Existing local schemes for exactly UBRSforever, BDforever, HSforever, ONYforever | Change exact numeric old default 10 to 100 on the first repair pass; never touch other raids/families or infer by suffix | Existing local preference until edited/deleted/cleared; no copy or history | None | Scheme editor; later setting 10 again survives reload | Explicit/copied/imported old-default values also change once |
+
+The original global migration and its marker are left intact; consuming the new
+marker never re-runs the old global correction. Per-item prices, personal
+expectations and bid increments remain untouched. No scheme is created during
+repair, malformed adjacent values are skipped, non-Forever loads consume no new
+marker, and fresh Forever roots consume it even without schemes. New schemes
+created by the actual UI now start at 100. Migration tests use synthetic memory
+only; real SavedVariables and mixed-client acceptance are unverified. No player
+data, message, send path, external service or third-party material is added.
+
 ## Optional secondary-skill columns: cooking, fishing, first aid (2026-11-28)
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
