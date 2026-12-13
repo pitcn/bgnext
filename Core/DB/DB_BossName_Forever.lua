@@ -15,7 +15,9 @@ for _, raid in ipairs(BG.ForeverRaids) do
         if (raid.players == 10 or raid.players == 20) and b <= #raid.bosses and not ns.enUS then
             local characters, lines = {}, {}
             for character in name:gmatch(".[\128-\191]*") do characters[#characters + 1] = character end
-            local width = raid.players == 10 and 3 or 2
+            -- Two-row 10-player bosses need three characters per line; UBRS
+            -- keeps its declared 3-4 rows and the two-character labels.
+            local width = (raid.players == 10 and not raid.rows) and 3 or 2
             for i = 1, #characters, width do
                 lines[#lines + 1] = table.concat(characters, "", i, math.min(i + width - 1, #characters))
             end

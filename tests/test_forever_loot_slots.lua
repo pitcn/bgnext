@@ -47,13 +47,18 @@ return function(test)
     for _, raid in ipairs(bg.ForeverRaids) do
         firstRows[#firstRows + 1] = raid.id .. "=" .. bg.GetMaxi(raid.id, 1)
     end
-    test.eq(table.concat(firstRows, ", "), "UBRSforever=2, BDforever=2, HSforever=4, ONYforever=10",
+    test.eq(table.concat(firstRows, ", "), "UBRSforever=4, BDforever=2, HSforever=4, ONYforever=10",
         "fresh Forever ledger")
-    local sizes = { UBRSforever = 2, BDforever = 2, HSforever = 4, ONYforever = 10 }
+    -- UBRS keeps the per-boss rows shipped in 0.8.17-0.8.33 inside the 810-high
+    -- window; other 10-player raids such as Barrow Deeps stay compact.
+    local ubrsRows = { 4, 3, 3, 3, 3, 4, 3, 4, 3 }
+    local sizes = { BDforever = 2, HSforever = 4, ONYforever = 10 }
+    test.eq(bg.FBHeight.UBRSforever, 810, "fresh UBRS keeps the shipped 810-high window")
     for _, raid in ipairs(bg.ForeverRaids) do
         local n = #raid.bosses
         for boss = 1, n do
-            test.eq(bg.GetMaxi(raid.id, boss), sizes[raid.id], raid.id .. " boss" .. boss)
+            local expected = raid.id == "UBRSforever" and ubrsRows[boss] or sizes[raid.id]
+            test.eq(bg.GetMaxi(raid.id, boss), expected, raid.id .. " boss" .. boss)
         end
         for index, expected in ipairs({ 10, 8, 8, 5 }) do
             test.eq(bg.GetMaxi(raid.id, n + index, true), expected, raid.id .. " footer " .. index)
@@ -100,6 +105,18 @@ return function(test)
     test.eq(bg.GetMaxi("UBRSforever", 1), 4, "keep original capacity when row three is occupied")
     test.eq(bg.GetMaxi("UBRSforever", 2), 7, "even older seventh UBRS row is accessible")
     test.eq(bg.FBHeight.UBRSforever, 960, "retain the tall window for expanded UBRS")
+    test.eq(bg.GetMaxi("UBRSforever", 7), 3, "untouched UBRS boss keeps its declared rows")
+    -- A 0.8.33 ledger (three rows on The Beast) or a 0.8.34 ledger (two rows)
+    -- fits the declared capacity without enlarging the window.
+    local declared = loadLayout({ IsForever = true }, { UBRSforever = {
+        boss7 = { zhuangbei1 = "a", zhuangbei2 = "b", zhuangbei3 = "c", maijia3 = "Fixture" },
+        boss6 = { zhuangbei1 = "a", zhuangbei2 = "b" },
+        tradeTbl = { { { FB = "UBRSforever", b = 8, i = 4, itemID = 123 } } } } })
+    test.eq(declared.GetMaxi("UBRSforever", 7), 3, "three Beast drops fit without overflow")
+    test.eq(declared.GetMaxi("UBRSforever", 6), 4, "a two-row ledger regains the declared four rows")
+    test.eq(declared.GetMaxi("UBRSforever", 8), 4, "bundled fourth Drakkisath row stays reachable")
+    test.eq(declared.FBHeight.UBRSforever, 810, "declared-capacity ledgers keep the 810 window")
+    test.eq(declared.GetMaxi("BDforever", 1), 2, "Barrow Deeps stays compact beside UBRS")
     test.eq(bg.GetMaxi("BDforever", 1), 8, "previous eight-slot ledger still fits")
     test.eq(bg.GetMaxi("BDforever", 2), 2, "empty placeholders do not reserve rows")
     test.eq(bg.GetMaxi("BDforever", 8), 8, "zero is a recorded amount")

@@ -99,6 +99,7 @@ end
 
 BG.Init(function()
     for _, raid in ipairs(raids) do
+        -- Raids with declared per-boss rows (UBRS) keep them; others compact.
         local limit = raid.id == "ONYforever" and 10 or compactRows[raid.players]
         local slots = ns.Maxi and ns.Maxi[raid.id]
         if limit and slots then
@@ -108,8 +109,9 @@ BG.Init(function()
             for b = 1, #raid.bosses do
                 local last = math.max(lastOccupiedRow(saved["boss" .. b]), bundled[b] or 0)
                 local original = slots[b] -- capacity supplied by AddDB, before compaction
+                local rows = raid.rows and raid.rows[b] or limit
                 if last > original then BG.FBHeight[raid.id] = 960 end
-                slots[b] = last > limit and math.max(original, last) or limit
+                slots[b] = last > rows and math.max(original, last) or rows
             end
         end
     end

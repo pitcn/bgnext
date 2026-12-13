@@ -49,12 +49,36 @@ local function RoadSendMail()
     local mailResultTimeOutCD = 10
 
     -- TAB按钮
-    do
+    -- Built on the first mailbox open, never during login: zhCN/zhTW mail
+    -- localization walks MailFrame tabs in VARIABLES_LOADED, which a fresh
+    -- login fires after PLAYER_ENTERING_WORLD; an addon tab there taints the
+    -- gamepad interact setup that runs later in the same handler.
+    local CreateSendMailTab
+    MailFrame:HookScript("OnShow", function()
+        if CreateSendMailTab then
+            local create = CreateSendMailTab
+            CreateSendMailTab = nil
+            create()
+        end
+    end)
+    function CreateSendMailTab()
         local num = MailFrame.numTabs + 1
         local bt = CreateFrame("Button", "MailFrameTab" .. num, MailFrame, "FriendsFrameTabTemplate")
         bt:SetID(num)
         bt:SetPoint("LEFT", _G["MailFrameTab" .. (num - 1)], "RIGHT", -8, 0)
         bt:SetText(L["批量"])
+        -- Keep the label aligned with the native tabs that localization already adjusted.
+        local locale = GetLocale()
+        local refText = _G.MailFrameTab1 and _G.MailFrameTab1.Text
+        if (locale == "zhCN" or locale == "zhTW") and type(bt.Text) == "table"
+            and type(refText) == "table" and type(refText.GetPoint) == "function" then
+            local point, _, relativePoint, x, y = refText:GetPoint(1)
+            if point then
+                bt.Text:ClearAllPoints()
+                bt.Text:SetPoint(point, bt, relativePoint, x, y)
+            end
+        end
+        bt.frame = mainFrame
         BG.SendMailButton = bt
         PanelTemplates_SetNumTabs(MailFrame, num)
         bt:SetScript("OnClick", nil)
@@ -167,7 +191,6 @@ local function RoadSendMail()
         mainFrame:SetPoint("BOTTOMRIGHT", 0, 0)
         mainFrame:Hide()
         BG.SendMailMainFrame = mainFrame
-        BG.SendMailButton.frame = mainFrame
         mainFrame:SetScript("OnShow", function(self)
             MailFrame:SetSize(width, h)
             if type(MailFrame.SetTitle) == "function" then
