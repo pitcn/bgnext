@@ -17,7 +17,7 @@ M.MAX_NAME_CHARS = 24
 -- BiaoGe.Auction.money is missing or invalid; an existing user value is never
 -- overwritten.
 local DEFAULTS = {
-    vanilla = 100, tbc = 100, wrath = 1000, titan = 100,
+    forever = 100, vanilla = 100, tbc = 100, wrath = 1000, titan = 100,
     cata = 100000, mop = 10000, retail = 100000,
 }
 

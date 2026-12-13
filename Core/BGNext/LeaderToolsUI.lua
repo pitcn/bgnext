@@ -465,12 +465,7 @@ end
 -- Esc closes the window, like the bill, overview and reset-prompt windows.
 -- A plain hide: OnHide already releases any focused edit box.
 function M.registerEscClose(name)
-    if type(UISpecialFrames) ~= "table" then return false end
-    for _, existing in ipairs(UISpecialFrames) do
-        if existing == name then return true end
-    end
-    table.insert(UISpecialFrames, name)
-    return true
+    return BG.BGNext.ClientCompat.registerEscClose(name)
 end
 
 function M.buildWindow()

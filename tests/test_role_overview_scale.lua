@@ -3,6 +3,8 @@ return function(test)
     local function load(path)
         local chunk = assert(loadfile(path)); setfenv(chunk, env); return chunk()
     end
+    env.IsLoggedIn = function() return true end
+    load("Core/BGNext/ClientCompat.lua")
     local settings = load("Core/BGNext/RoleOverviewSettings.lua")
     local root = { settings = { roleOverviewEnabled = false }, ownCharacters = { marker = true } }
     test.eq(settings.scale(root), 1, "existing installs default to 100 percent")

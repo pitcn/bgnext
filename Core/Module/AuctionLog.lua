@@ -2250,6 +2250,7 @@ BG.Init(function()
     -- 拍卖成功的聊天信息后面附上出价记录
     do
         ChatFrame_AddMessageEventFilter("CHAT_MSG_RAID_LEADER", function(self, event, msg, ...)
+            if type(issecretvalue) == "function" and issecretvalue(msg) then return end
             if BiaoGe.options.autoAuctionLogLink ~= 1 then return end
             if not (msg:match("{rt6}拍卖成功{rt6}") or msg:match("{rt6}拍賣成功{rt6}") or msg:match("{rt6}Auction Successful{rt6}")) then return end
             local itemID = GetItemID(msg)
@@ -2331,52 +2332,55 @@ BG.Init(function()
     do
         local reAuctionCD = {}
         local name = "BiaoGe_ReAuctionRequest"
-        StaticPopupDialogs[name] = {
-            text = " ",
-            button1 = L["重拍"],
-            button2 = CANCEL,
-            OnShow = function(self)
-                local info = BG.pendingReAuction
-                local text = self.Text or self.text
-                local icon = select(5, GetItemInfoInstant(info.itemID))
-                text:SetText(L['%s 向你申请重拍流拍装备：\n\n%s%s（流拍价：%s）\n\n是否重拍该装备？']:format(
-                    SetClassCFF(info.sender), AddTexture(icon), info.link, info.money
-                ))
-                self:SetHyperlinksEnabled(true)
-                self:SetScript("OnHyperlinkEnter", function(self, link, text, button)
-                    local itemID = GetItemID(link)
-                    if itemID then
-                        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, 0)
-                        GameTooltip:ClearLines()
-                        GameTooltip:SetHyperlink(BG.SetSpecIDToLink(link))
-                    end
-                end)
-                self:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
-            end,
-            OnAccept = function()
-                local info = BG.pendingReAuction
-                if info then
-                    BG.SendStartAuctionMsg(info.itemID, info.money, 20, info.link)
-                    local FB = BG.FB2 or BG.FB1
-                    if BiaoGe[FB].auctionLog then
-                        for i, v in ipairs(BiaoGe[FB].auctionLog) do
-                            if v.type == 2 and BG.IsSameItem(v.zhuangbei, info.link) then
-                                BG.SendSystemMessage(L['%s的拍卖记录已被改为正在拍卖。']:format(v.zhuangbei))
-                                tremove(BiaoGe[FB].auctionLog, i)
-                                BG.UpdateAuctionLogFrame(nil, true)
-                                break
+        local function EnsureReAuctionRequest()
+            if StaticPopupDialogs[name] then return end
+            StaticPopupDialogs[name] = {
+                text = " ",
+                button1 = L["重拍"],
+                button2 = CANCEL,
+                OnShow = function(self)
+                    local info = BG.pendingReAuction
+                    local text = self.Text or self.text
+                    local icon = select(5, GetItemInfoInstant(info.itemID))
+                    text:SetText(L['%s 向你申请重拍流拍装备：\n\n%s%s（流拍价：%s）\n\n是否重拍该装备？']:format(
+                        SetClassCFF(info.sender), AddTexture(icon), info.link, info.money
+                    ))
+                    self:SetHyperlinksEnabled(true)
+                    self:SetScript("OnHyperlinkEnter", function(self, link, text, button)
+                        local itemID = GetItemID(link)
+                        if itemID then
+                            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, 0)
+                            GameTooltip:ClearLines()
+                            GameTooltip:SetHyperlink(BG.SetSpecIDToLink(link))
+                        end
+                    end)
+                    self:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
+                end,
+                OnAccept = function()
+                    local info = BG.pendingReAuction
+                    if info then
+                        BG.SendStartAuctionMsg(info.itemID, info.money, 20, info.link)
+                        local FB = BG.FB2 or BG.FB1
+                        if BiaoGe[FB].auctionLog then
+                            for i, v in ipairs(BiaoGe[FB].auctionLog) do
+                                if v.type == 2 and BG.IsSameItem(v.zhuangbei, info.link) then
+                                    BG.SendSystemMessage(L['%s的拍卖记录已被改为正在拍卖。']:format(v.zhuangbei))
+                                    tremove(BiaoGe[FB].auctionLog, i)
+                                    BG.UpdateAuctionLogFrame(nil, true)
+                                    break
+                                end
                             end
                         end
                     end
-                end
-            end,
-            OnCancel = function()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            showAlert = true,
-        }
+                end,
+                OnCancel = function()
+                end,
+                timeout = 0,
+                whileDead = true,
+                hideOnEscape = true,
+                showAlert = true,
+            }
+        end
         BG.RegisterEvent("CHAT_MSG_ADDON", function(self, event, prefix, msg, distType, sender)
             if prefix ~= "BiaoGe" or distType ~= "RAID" then return end
             local cmd, itemID, link, money = strsplit("^", msg)
@@ -2397,6 +2401,7 @@ BG.Init(function()
                     for i, v in ipairs(BiaoGe[FB].auctionLog) do
                         if v.type == 2 and GetItemID(v.zhuangbei) == itemID then
                             BG.pendingReAuction = { sender = sender, itemID = itemID, link = link, money = money }
+                            EnsureReAuctionRequest()
                             StaticPopup_Show(name)
                             return
                         end
@@ -2410,34 +2415,37 @@ BG.Init(function()
     do
         local remindAuctionCD = {}
         local name = "BiaoGe_RemindAuctionRequest"
-        StaticPopupDialogs[name] = {
-            text = " ",
-            button1 = L["知道了"],
-            OnShow = function(self)
-                local info = BG.pendingRemindAuction
-                local text = self.Text or self.text
-                local icon = select(5, GetItemInfoInstant(info.itemID))
-                text:SetText(L['%s 提醒你拍卖未拍装备：\n\n%s%s']:format(
-                    SetClassCFF(info.sender), AddTexture(icon), info.link
-                ))
-                self:SetHyperlinksEnabled(true)
-                self:SetScript("OnHyperlinkEnter", function(self, link, text, button)
-                    local itemID = GetItemID(link)
-                    if itemID then
-                        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, 0)
-                        GameTooltip:ClearLines()
-                        GameTooltip:SetHyperlink(BG.SetSpecIDToLink(link))
-                    end
-                end)
-                self:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
-            end,
-            OnAccept = function()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            showAlert = true,
-        }
+        local function EnsureRemindAuctionRequest()
+            if StaticPopupDialogs[name] then return end
+            StaticPopupDialogs[name] = {
+                text = " ",
+                button1 = L["知道了"],
+                OnShow = function(self)
+                    local info = BG.pendingRemindAuction
+                    local text = self.Text or self.text
+                    local icon = select(5, GetItemInfoInstant(info.itemID))
+                    text:SetText(L['%s 提醒你拍卖未拍装备：\n\n%s%s']:format(
+                        SetClassCFF(info.sender), AddTexture(icon), info.link
+                    ))
+                    self:SetHyperlinksEnabled(true)
+                    self:SetScript("OnHyperlinkEnter", function(self, link, text, button)
+                        local itemID = GetItemID(link)
+                        if itemID then
+                            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, 0)
+                            GameTooltip:ClearLines()
+                            GameTooltip:SetHyperlink(BG.SetSpecIDToLink(link))
+                        end
+                    end)
+                    self:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
+                end,
+                OnAccept = function()
+                end,
+                timeout = 0,
+                whileDead = true,
+                hideOnEscape = true,
+                showAlert = true,
+            }
+        end
         BG.RegisterEvent("CHAT_MSG_ADDON", function(self, event, prefix, msg, distType, sender)
             if prefix ~= "BiaoGe2" or distType ~= "RAID" then return end
             local cmd, itemID, link = strsplit("^", msg)
@@ -2450,6 +2458,7 @@ BG.Init(function()
                 if not GetItemID(link) then return end
                 BG.SendSystemMessage(L["%s提醒你拍卖未拍装备：%s。"]:format(SetClassCFF(sender), link))
                 BG.pendingRemindAuction = { sender = sender, itemID = itemID, link = link }
+                EnsureRemindAuctionRequest()
                 StaticPopup_Show(name)
             end
         end)
@@ -2471,49 +2480,52 @@ BG.Init(function()
                 end
             end
         end
-        StaticPopupDialogs[name] = {
-            text = " ",
-            button1 = L["是"],
-            button2 = L["否"],
-            OnShow = function(self)
-                local info = BG.pendingRefundAuctionToFailed
-                local text = self.Text or self.text
-                local icon = select(5, GetItemInfoInstant(info.itemID))
-                text:SetText(L['%s%s 广播退货消息：\n\n%s%s\n买家：%s\n退货金额：%s\n\n把该条拍卖记录设为流拍吗？']:format(
-                    AddTexture("interface/groupframe/ui-group-leadericon"),
-                    SetClassCFF(info.sender),
-                    AddTexture(icon),
-                    info.link,
-                    SetClassCFF(info.buyer),
-                    info.money
-                ))
-                self:SetHyperlinksEnabled(true)
-                self:SetScript("OnHyperlinkEnter", function(self, link, text, button)
-                    local itemID = GetItemID(link)
-                    if itemID then
-                        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, 0)
-                        GameTooltip:ClearLines()
-                        GameTooltip:SetHyperlink(BG.SetSpecIDToLink(link))
+        local function EnsureRefundAuctionToFailed()
+            if StaticPopupDialogs[name] then return end
+            StaticPopupDialogs[name] = {
+                text = " ",
+                button1 = L["是"],
+                button2 = L["否"],
+                OnShow = function(self)
+                    local info = BG.pendingRefundAuctionToFailed
+                    local text = self.Text or self.text
+                    local icon = select(5, GetItemInfoInstant(info.itemID))
+                    text:SetText(L['%s%s 广播退货消息：\n\n%s%s\n买家：%s\n退货金额：%s\n\n把该条拍卖记录设为流拍吗？']:format(
+                        AddTexture("interface/groupframe/ui-group-leadericon"),
+                        SetClassCFF(info.sender),
+                        AddTexture(icon),
+                        info.link,
+                        SetClassCFF(info.buyer),
+                        info.money
+                    ))
+                    self:SetHyperlinksEnabled(true)
+                    self:SetScript("OnHyperlinkEnter", function(self, link, text, button)
+                        local itemID = GetItemID(link)
+                        if itemID then
+                            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, 0)
+                            GameTooltip:ClearLines()
+                            GameTooltip:SetHyperlink(BG.SetSpecIDToLink(link))
+                        end
+                    end)
+                    self:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
+                end,
+                OnAccept = function()
+                    local info = BG.pendingRefundAuctionToFailed
+                    if not info then return end
+                    local _, v = FindAuctionLog(info.itemID, info.buyer, info.money)
+                    if v then
+                        BG.SetAuctionLogItemState(v, 2,true)
+                        BG.SendSystemMessage(L['%s的拍卖记录已被改为流拍。']:format(v.zhuangbei))
                     end
-                end)
-                self:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
-            end,
-            OnAccept = function()
-                local info = BG.pendingRefundAuctionToFailed
-                if not info then return end
-                local _, v = FindAuctionLog(info.itemID, info.buyer, info.money)
-                if v then
-                    BG.SetAuctionLogItemState(v, 2,true)
-                    BG.SendSystemMessage(L['%s的拍卖记录已被改为流拍。']:format(v.zhuangbei))
-                end
-            end,
-            OnCancel = function()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            showAlert = true,
-        }
+                end,
+                OnCancel = function()
+                end,
+                timeout = 0,
+                whileDead = true,
+                hideOnEscape = true,
+                showAlert = true,
+            }
+        end
         BG.RegisterEvent("CHAT_MSG_ADDON", function(self, event, prefix, msg, channel, sender)
             if prefix ~= "BiaoGe2" or channel ~= "RAID" then return end
             if sender == player or not BG.IsMLByName(sender) then return end
@@ -2532,6 +2544,7 @@ BG.Init(function()
                     buyer = buyer,
                     money = money,
                 }
+                EnsureRefundAuctionToFailed()
                 StaticPopup_Show(name)
             end
         end)

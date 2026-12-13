@@ -151,36 +151,8 @@ function BG.ClearBiaoGeUI()
         end
     end
 
-    -- 清空按钮
-    do
-        local bt = BG.CreateButton(BG.FBMainFrame)
-        bt:SetSize(120, 25)
-        bt:SetPoint("BOTTOMLEFT", BG.MainFrame, "BOTTOMLEFT", 30, 38)
-        bt:SetText(L["清空表格"])
-        bt:RegisterForClicks("AnyUp")
-        BG.ButtonQingKong = bt
-        -- 按钮触发
-        bt:SetScript("OnClick", function(self, button)
-            BG.PlaySound(1)
-            if button == "LeftButton" then
-                StaticPopup_Show("QINGKONGBIAOGE")
-            elseif button == "RightButton" then
-                GameTooltip:Hide()
-                BG.CreateFreeClearBiaoGeFrame()
-            end
-        end)
-        bt:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
-            GameTooltip:ClearLines()
-            GameTooltip:AddLine(L["清空表格"], 1, 1, 1, true)
-            GameTooltip:AddLine(L["一键清空全部装备、买家、金额，同时还清空关注和欠款。如果有自动拍卖记录，则也会被清空。"], 1, 0.82, 0, true)
-            GameTooltip:AddLine(" ", 1, 0.82, 0, true)
-            GameTooltip:AddLine(AddTexture("LEFT") .. L["清空全部"], 1, 0.82, 0, true)
-            GameTooltip:AddLine(AddTexture("RIGHT") .. L["清空部分内容（自选）"], 1, 0.82, 0, true)
-            GameTooltip:Show()
-        end)
-        BG.GameTooltip_Hide(bt)
-
+    local function EnsureManualClear()
+        if StaticPopupDialogs["QINGKONGBIAOGE"] then return end
         StaticPopupDialogs["QINGKONGBIAOGE"] = {
             text = L["确定清空表格？"],
             button1 = L["是"],
@@ -203,6 +175,40 @@ function BG.ClearBiaoGeUI()
             hideOnEscape = true,
             showAlert = true,
         }
+    end
+
+    -- 清空按钮
+    do
+        local bt = BG.CreateButton(BG.FBMainFrame)
+        bt:SetSize(120, 25)
+        bt:SetPoint("BOTTOMLEFT", BG.MainFrame, "BOTTOMLEFT", 30, 38)
+        bt:SetText(L["清空表格"])
+        bt:RegisterForClicks("AnyUp")
+        BG.ButtonQingKong = bt
+        -- 按钮触发
+        bt:SetScript("OnClick", function(self, button)
+            BG.PlaySound(1)
+            if button == "LeftButton" then
+                EnsureManualClear()
+                StaticPopup_Show("QINGKONGBIAOGE")
+            elseif button == "RightButton" then
+                GameTooltip:Hide()
+                BG.CreateFreeClearBiaoGeFrame()
+            end
+        end)
+        bt:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
+            GameTooltip:ClearLines()
+            GameTooltip:AddLine(L["清空表格"], 1, 1, 1, true)
+            GameTooltip:AddLine(L["一键清空全部装备、买家、金额，同时还清空关注和欠款。如果有自动拍卖记录，则也会被清空。"], 1, 0.82, 0, true)
+            GameTooltip:AddLine(" ", 1, 0.82, 0, true)
+            GameTooltip:AddLine(AddTexture("LEFT") .. L["清空全部"], 1, 0.82, 0, true)
+            GameTooltip:AddLine(AddTexture("RIGHT") .. L["清空部分内容（自选）"], 1, 0.82, 0, true)
+            GameTooltip:Show()
+        end)
+        BG.GameTooltip_Hide(bt)
+
+
     end
 
     -- 自动清空表格
@@ -313,6 +319,49 @@ function BG.ClearBiaoGeUI()
             BG.PlaySound("qingkong")
         end
 
+        local function EnsureAutoClear()
+            if StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"] then return end
+            StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"] = {
+                text = "%s",
+                button1 = L["清空表格"],
+                button2 = L["取消"],
+                OnAccept = function(self, data)
+                    local pending = data
+                    if not pending then return end
+                    local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
+                    local hasContent = StillHasContent(pending)
+                    local currentInstanceID = select(8, GetInstanceInfo())
+                    local decision = Guard and Guard.accept(pending, hasContent, currentInstanceID) or "skip"
+                    if decision == "clear" then
+                        DoAutoClear(pending.fb, pending.clearType, pending.startB, pending.endB, pending.teamText)
+                    end
+                end,
+                OnCancel = function(self, data)
+                    local pending = data
+                    local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
+                    if Guard and pending then
+                        Guard.refuse(pending)
+                    end
+                end,
+                OnAlt = function(self, data)
+                    local pending = data
+                    if not pending or pending.clearType ~= 1 or not pending.canClearWholeTable then return end
+                    local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
+                    local hasContent = StillHasAnyContent(pending)
+                    local currentInstanceID = select(8, GetInstanceInfo())
+                    local decision = Guard and Guard.accept(pending, hasContent, currentInstanceID) or "skip"
+                    if decision == "clear" then
+                        DoAutoClear(pending.fb, pending.hasMultipleInstanceRanges and 3 or 4,
+                            pending.startB, pending.endB, pending.teamText)
+                    end
+                end,
+                timeout = 0,
+                whileDead = true,
+                hideOnEscape = true,
+                showAlert = true,
+            }
+        end
+
         -- Instead of clearing directly, asks the user first. The request is
         -- memory-only; nothing is cleared on refuse, Esc or cancel.
         local function ShowAutoClearConfirm(FB, clearType, startB, endB, teamText, instanceID)
@@ -346,6 +395,7 @@ function BG.ClearBiaoGeUI()
             else
                 message = format(L["检测到新副本进度，表格< %s >仍有未结算内容，清空将同时清除表格内容与当前团的结算记录。是否清空？"], shortName)
             end
+            EnsureAutoClear()
             local dialogInfo = StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"]
             if dialogInfo then
                 dialogInfo.button1 = clearType == 1 and L["只清当前副本"] or L["清空表格"]
@@ -354,46 +404,6 @@ function BG.ClearBiaoGeUI()
             end
             StaticPopup_Show("AUTO_QINGKONG_CONFIRM", message, nil, pending)
         end
-
-        StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"] = {
-            text = "%s",
-            button1 = L["清空表格"],
-            button2 = L["取消"],
-            OnAccept = function(self, data)
-                local pending = data
-                if not pending then return end
-                local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                local hasContent = StillHasContent(pending)
-                local currentInstanceID = select(8, GetInstanceInfo())
-                local decision = Guard and Guard.accept(pending, hasContent, currentInstanceID) or "skip"
-                if decision == "clear" then
-                    DoAutoClear(pending.fb, pending.clearType, pending.startB, pending.endB, pending.teamText)
-                end
-            end,
-            OnCancel = function(self, data)
-                local pending = data
-                local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                if Guard and pending then
-                    Guard.refuse(pending)
-                end
-            end,
-            OnAlt = function(self, data)
-                local pending = data
-                if not pending or pending.clearType ~= 1 or not pending.canClearWholeTable then return end
-                local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                local hasContent = StillHasAnyContent(pending)
-                local currentInstanceID = select(8, GetInstanceInfo())
-                local decision = Guard and Guard.accept(pending, hasContent, currentInstanceID) or "skip"
-                if decision == "clear" then
-                    DoAutoClear(pending.fb, pending.hasMultipleInstanceRanges and 3 or 4,
-                        pending.startB, pending.endB, pending.teamText)
-                end
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            showAlert = true,
-        }
 
         local notCheckMaxPlayer = BG.verOver4
         local notCheckDiff = not BG.IsRetail

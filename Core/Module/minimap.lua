@@ -191,13 +191,7 @@ local function ensureEntryMenu()
     entryMenuGroupDivider = makeDivider(entryMenu)
     entryMenuGroupDivider:Hide()
     entryMenu:Hide()
-    if UISpecialFrames then
-        local present
-        for _, name in ipairs(UISpecialFrames) do
-            if name == "BGNextEntryMenu" then present = true break end
-        end
-        if not present then table.insert(UISpecialFrames, "BGNextEntryMenu") end
-    end
+    BG.BGNext.ClientCompat.registerEscClose("BGNextEntryMenu")
     entryMenuWatcher = CreateFrame("Frame")
     for _, id in ipairs(ROW_IDS) do
         local button = CreateFrame("Button", nil, entryMenu)

@@ -24,6 +24,46 @@ local function emptySettlement()
     }
 end
 
+-- Old Forever initialization persisted this starting price, and automatic
+-- leader schemes inherited it. Migrate only the exact numeric old default;
+-- there is no provenance for saved bid increments, so leave them alone.
+local function migrateForeverDefaults(saved, root)
+    if not BG.IsForever or root.settings.forever_defaults_v1 then return end
+    if type(saved.Auction) == "table" and saved.Auction.money == 10 then
+        saved.Auction.money = 100
+    end
+    local family = root.leaderAuctionPricePresets.forever
+    for _, raid in pairs(type(family) == "table" and family or {}) do
+        local presets = type(raid) == "table" and raid.presets
+        for _, preset in pairs(type(presets) == "table" and presets or {}) do
+            if type(preset) == "table" and preset.basePrice == 10 then
+                preset.basePrice = 100
+            end
+        end
+    end
+    root.settings.forever_defaults_v1 = true
+end
+
+-- The price UI has always stored Forever raid schemes in the vanilla family.
+-- Repair only its four declared raid keys, once, including test builds which
+-- already consumed the separate global-default migration. No namespace move.
+local function migrateForeverPresetNamespace(root)
+    if not BG.IsForever or root.settings.forever_presets_v1 then return end
+    local family = root.leaderAuctionPricePresets.vanilla
+    if type(family) == "table" then
+        for _, id in ipairs({"UBRSforever", "BDforever", "HSforever", "ONYforever"}) do
+            local raid = family[id]
+            local presets = type(raid) == "table" and raid.presets
+            for _, preset in pairs(type(presets) == "table" and presets or {}) do
+                if type(preset) == "table" and preset.basePrice == 10 then
+                    preset.basePrice = 100
+                end
+            end
+        end
+    end
+    root.settings.forever_presets_v1 = true
+end
+
 -- Forever requires a surname. Discard ambiguous first-name observations,
 -- never transfer them to a guessed complete identity. Work only at known
 -- character boundaries; snapshot fields and filter profile names are not keys.
@@ -106,6 +146,8 @@ function M.ensureRoot(saved)
     if BG.IsForever then pruneForeverShortKeys(root) end
     root.leaderAuctionPricePresets = type(root.leaderAuctionPricePresets) == "table"
         and root.leaderAuctionPricePresets or {}
+    migrateForeverDefaults(saved, root)
+    migrateForeverPresetNamespace(root)
     root.personalAuctionExpectations = type(root.personalAuctionExpectations) == "table"
         and root.personalAuctionExpectations or {}
     root.leaderTools = type(root.leaderTools) == "table" and root.leaderTools or {}

@@ -161,6 +161,7 @@ return function(test)
     BG.BGNext.UITheme = dofile("Core/BGNext/UITheme.lua")
     BG.BGNext.DB = { settings = { uiTheme = "classic" } }
     BG.BGNext.UIStyle = dofile("Core/BGNext/UIStyle.lua")
+    test.loadClientCompat()
     local chunk = assert(loadfile("Core/Module/minimap.lua"))
     chunk("BGNext", { L = setmetatable({}, { __index = function(_, key) return key end }) })
     test.eq(#frames, 1, "loading the module defers private menu controls until login")

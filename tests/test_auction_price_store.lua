@@ -12,12 +12,23 @@ return function(test)
 
     -- Canonical BGNext client-family keys (matches OwnCharactersAdapters.families).
     local expected = {
-        vanilla = 100, tbc = 100, wrath = 1000, titan = 100,
+        forever = 100, vanilla = 100, tbc = 100, wrath = 1000, titan = 100,
         cata = 100000, mop = 10000, retail = 100000,
     }
     for family, money in pairs(expected) do
         test.eq(store.defaultGlobalPrice(family), money, family .. " default")
     end
+
+    local forever = store.ensureLeaderRaid(root, "forever", "ONYforever", nil)
+    test.eq(store.resolveLeaderPrice(root, "forever", "ONYforever", 1001), 100, "Forever base default")
+    local preset = forever.activePresetId
+    test.eq(store.setBasePrice(root, "forever", "ONYforever", preset, 350), true, "Forever base can be customized")
+    test.eq(store.setLeaderItemPrice(root, "forever", "ONYforever", preset, 1001, 700), true, "Forever item can be customized")
+    store.ensureLeaderRaid(root, "forever", "ONYforever", 100)
+    test.eq(store.resolveLeaderPrice(root, "forever", "ONYforever", 1002), 350, "saved Forever base survives initialization")
+    test.eq(store.resolveLeaderPrice(root, "forever", "ONYforever", 1001), 700, "saved item remains first priority")
+    local inherited = store.ensureLeaderRaid(root, "forever", "BDforever", 10)
+    test.eq(inherited.presets[inherited.activePresetId].basePrice, 10, "Forever saved global value is inherited")
 
     -- Leader scheme storage and resolution
     local raid = store.ensureLeaderRaid(root, "titan", "ULD", 777)

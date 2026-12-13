@@ -56,11 +56,15 @@ function BG.GetWages(FB)
     local FB = FB or BG.FB1
     local netIncome = tonumber(BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine3"]:GetText()) or 0
     local num = tonumber(BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine4"]:GetText()) or 0
-    local wages
+    local wages = 0
+    if num > 0 and num < math.huge then
+        wages = netIncome / num
+    end
+    if wages ~= wages or math.abs(wages) == math.huge then wages = 0 end
     if BiaoGe.options["moLing"] == 1 then
-        wages = math.modf(netIncome / num)
+        wages = math.modf(wages)
     else
-        wages = format("%.2f", netIncome / num)
+        wages = format("%.2f", wages)
     end
     return wages
 end

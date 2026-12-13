@@ -7,6 +7,7 @@ end
 
 return function(test)
     local builder = readAll("tools/build-release.ps1")
+    test.eq(builder:find("docs/拍卖使用说明.md", 1, true) ~= nil, true, "player auction guide ships with addon")
     local workflow = readAll(".github/workflows/release-package.yml")
     local toc = readAll("BGLite.toc")
     local init = readAll("Core/DB/Init.lua")

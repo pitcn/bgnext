@@ -1,5 +1,8 @@
 return function(test)
+    local previousCombat = InCombatLockdown
+    InCombatLockdown = function() return false end
     BG = { BGNext = {} }
+    test.loadClientCompat()
     BG.BGNext.LeaderToolsStore = dofile("Core/BGNext/LeaderToolsStore.lua")
     BG.BGNext.LeaderToolsRuntime = {
         currentSettlementSummary = function() return {} end,
@@ -56,4 +59,5 @@ return function(test)
         "closing leader tools releases the expense-template name editor")
     test.eq(source:find('panels.history.search', 1, true) ~= nil, true,
         "closing leader tools releases the history filter editor")
+    InCombatLockdown = previousCombat
 end

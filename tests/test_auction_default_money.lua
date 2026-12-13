@@ -11,9 +11,10 @@ return function(test)
     end
 
     local forever = { verLess2 = true, IsVanilla = true, IsForever = true }
-    test.eq(run(forever, nil), 10, "new Forever user starts at 10")
-    test.eq(run(forever, ""), 10, "Forever empty saved value is invalid and becomes 10")
-    test.eq(run(forever, "abc"), 10, "Forever non-numeric saved value becomes 10")
+    test.eq(run(forever, nil), 100, "new Forever user starts at 100")
+    test.eq(run(forever, ""), 100, "Forever empty saved value uses default")
+    test.eq(run(forever, "abc"), 100, "Forever non-numeric saved value uses default")
+    test.eq(run(forever, 10), 10, "Forever saved former default is kept")
     test.eq(run(forever, 100), 100, "Forever saved 100 is kept, no migration")
     test.eq(run(forever, 50), 50, "Forever saved 50 is kept")
     test.eq(run(forever, "50"), "50", "Forever saved text 50 is kept untouched")

@@ -1,5 +1,45 @@
 # BGNext data inventory
 
+## Local bid increment preference (2026-12-12)
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `BiaoGe.BGNext.settings.bidIncrement` | Owner's explicit positive whole-number input; default/invalid fallback is 10 on Forever (`BG.IsForever`), 100 elsewhere; valid saved values including the former default are preserved | Local +/- step and minimum raise for the existing 100–1999 gold auction tier only | One local numeric preference, until edited or BGNext data is cleared; no history or migration; reading an absent preference does not write it | None; preference is never sent or exported | Settings → Auto Auction → Bid increment; Enter saves, Esc or closing discards draft; enter the client default to restore it | Low; very large values can make a raise impractical; values beyond exact Lua integer precision are invalid |
+
+Only the existing in-memory auction tier's step/minimum cells change. No auction is armed, no cap or live auction state is persisted, and no send trigger, protocol, recipient, player data, or automation is added. Other tiers and both protected auction/core files remain unchanged. New module/UI/localization text is independently authored against the verified repository baseline; no historical BiaoGe material is used. Mixed-group acceptance remains unverified in game: another client's local minimum may reject a smaller bid.
+
+Forever starting-price default (2026-12-12): the existing `BiaoGe.Auction.money` initialization constant is 100 only on Forever. The local leader scheme inherits the saved global price when present, otherwise `AuctionPriceStore` explicitly supplies the `forever` base default of 100. The subsequent one-time migration below updates numeric old-default values; all other saved values and per-item prices remain unchanged. Players can edit prices again after migration. `Auction.lua` retains its previously reviewed override hash; this migration changes no send path.
+
+## Forever one-time price-default migration (2026-12-12)
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `settings.forever_defaults_v1` | Plugin-generated boolean, only on `BG.IsForever` loads | Apply the old numeric starting/base default correction exactly once, before auction UI initialization | Existing local `BiaoGe.BGNext.settings`, until BGNext settings/data are cleared; no timestamps or history | None | Later edits are preserved; clearing settings/data forgets the marker | Low; clearing the marker allows the migration to run again |
+| `BiaoGe.Auction.money` (existing field) | Existing local starting-price setting initialized by the old Forever runtime | On the first Forever load only, change exact numeric 10 to 100; all other values including strings are untouched | Existing local SavedVariables until edited/cleared; no additional copy | None | Auction starting-price editor, including setting 10 again after migration | A deliberately chosen numeric 10 is indistinguishable and is changed once |
+| `leaderAuctionPricePresets.forever[raidId].presets[presetId].basePrice` (existing field) | Existing local scheme base, automatically inherited from the old global default when a scheme was initialized | On the same one-time pass, change exact numeric 10 to 100 in existing Forever schemes only | Existing local SavedVariables until edited/deleted/cleared; no history | None | Price preset base editor; later choices are preserved | A manually chosen/copied/imported numeric 10 is also indistinguishable and changed once |
+
+`DataLifecycle.ensureRoot` records the marker even if no price matches. It never creates a scheme or rewrites a per-item price, personal expectation, other client-family scheme, or `settings.bidIncrement`. Non-Forever loads do not run or consume this migration. The historical increment read/apply paths did not persist their fallback; a saved increment cannot be proven to be an untouched default and is therefore retained. No player data, communication, external transmission, automation, schema-version bump or third-party source is introduced. See `docs/design/2026-12-12-forever-defaults-migration.md`; persistence/reload behavior is simulated in memory, with real-client acceptance outstanding.
+
+## Forever price-namespace repair (0.8.34)
+
+The live price UI, prefill and queue use the existing `vanilla` family for
+Forever. The earlier migration above only visited the synthetic/legacy `forever`
+family, so it missed real scheme bases. No family keys or user records move.
+
+| Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| `settings.forever_presets_v1` | Plugin-generated boolean on Forever only | Run the narrow live-namespace base correction once, independently of `forever_defaults_v1` consumed by prior test builds | Local `BiaoGe.BGNext.settings`, until settings/data cleared; no timestamp/history | None | Later base edits preserved; clearing marker permits another pass | An explicit old-default base is indistinguishable and changes once |
+| `leaderAuctionPricePresets.vanilla[raidId].presets[presetId].basePrice` (existing) | Existing local schemes for exactly UBRSforever, BDforever, HSforever, ONYforever | Change exact numeric old default 10 to 100 on the first repair pass; never touch other raids/families or infer by suffix | Existing local preference until edited/deleted/cleared; no copy or history | None | Scheme editor; later setting 10 again survives reload | Explicit/copied/imported old-default values also change once |
+
+The original global migration and its marker are left intact; consuming the new
+marker never re-runs the old global correction. Per-item prices, personal
+expectations and bid increments remain untouched. No scheme is created during
+repair, malformed adjacent values are skipped, non-Forever loads consume no new
+marker, and fresh Forever roots consume it even without schemes. New schemes
+created by the actual UI now start at 100. Migration tests use synthetic memory
+only; real SavedVariables and mixed-client acceptance are unverified. No player
+data, message, send path, external service or third-party material is added.
+
 ## Optional secondary-skill columns: cooking, fishing, first aid (2026-11-28)
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
@@ -47,7 +87,7 @@ storage, retention, clear controls, seven-day settlement limit and recipients
 remain unchanged; no new message or external transmission is introduced.
 
 
-BGNext stores new data only under the existing local SavedVariables namespace `BiaoGe.BGNext`. No field listed here is transmitted outside the game. Existing BGLite fields outside this namespace are not migrated, searched, aggregated, or exposed by BGNext enhancement modules. The sole cleanup exception is a direct existence check and user-confirmed deletion of the four legacy history roots described below; their contents are never traversed.
+BGNext stores new data only under the existing local SavedVariables namespace `BiaoGe.BGNext`. No field listed here is transmitted outside the game. Existing BGLite fields outside this namespace are not migrated, searched, aggregated, or exposed by BGNext enhancement modules except for the narrow Forever starting-price correction documented above. The sole history-cleanup exception is a direct existence check and user-confirmed deletion of the four legacy history roots described below; their contents are never traversed.
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
 | --- | --- | --- | --- | --- | --- | --- |

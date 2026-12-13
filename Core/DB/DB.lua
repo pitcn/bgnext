@@ -362,7 +362,7 @@ do
             AddDB("MCsod", 409, "P4", 20)
             AddDB("ZUGsod", 309, "P5", 10, 3)
             AddDB("BWLsod", 469, "P5", 20)
-            AddDB("Worldsod", 249, "", 20, nil, nil, nil, { 1, 1 })
+            AddDB("Worldsod", 249, "", 20, nil, nil, { 1, 1 })
             BG.FBtable2[#BG.FBtable2].localName = L["世界Boss"]
 
             -- 风暴悬崖

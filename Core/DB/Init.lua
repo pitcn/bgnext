@@ -93,6 +93,12 @@ do
     local events = {}
     local f = CreateFrame("Frame")
     f:SetScript("OnEvent", function(_, event, ...)
+        if event == "CHAT_MSG_ADDON" and type(issecretvalue) == "function" then
+            for index = 1, select("#", ...) do
+                local value = select(index, ...)
+                if issecretvalue(value) then return end
+            end
+        end
         for _, func in ipairs(events[event]) do
             if event == "COMBAT_LOG_EVENT_UNFILTERED" then
                 securecall(func, f, event, CombatLogGetCurrentEventInfo())

@@ -654,6 +654,12 @@ BG.Init(function()
  end
  local function eventHandler(self, event, ...)
   if event == "CHAT_MSG_ADDON" then
+   if type(issecretvalue) == "function" then
+    for index = 1, select("#", ...) do
+     local value = select(index, ...)
+     if issecretvalue(value) then return end
+    end
+   end
    local prefix, message, distribution, sender, target = ...
    local opcode, auctionIDStr, itemIDStr, moneyStr, durationStr, playerStr, modStr, linkStr, resetStr, extra
    local isGen2

@@ -2646,6 +2646,9 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
             -- 更新总高度（取两列中较高的一列）
             h = h_start + math.max(leftCount, rightCount) * ROW_H
         end
+        if BG.BGNext and BG.BGNext.BidIncrement then
+            BG.BGNext.BidIncrement.buildPanel(autoAuction, height - h - 25)
+        end
     end
 
     -- 其他功能（2026-08-24 按 BiaoGe v2.3.5 还原：保留分区标题 + 仅保留有模块支撑的配置项）

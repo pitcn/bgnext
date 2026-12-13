@@ -6,6 +6,8 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["每次加价幅度"] = "Bid increment"
+L["默认%d金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复%d，Esc取消。"] = "Default: %d gold. Changes the +/- step and minimum raise only in the 100–1999 gold tier; other tiers stay unchanged. Enter a positive whole number and press Enter to save. Invalid input resets to %d; Esc cancels."
 L["无限服专精默认方案待验证，沿用当前方案"] = "Forever specialization defaults are unverified; keeping the current profile"
 L["约"] = "~"
 L["角色自动排序"] = "Automatic character sorting"
@@ -262,10 +264,18 @@ do -- BGNext 0.8.10 release text
     L["无限服：深穴（5 个首领）、海加尔峰（10 个首领）和奥妮克希亚补充了按首领分的掉落。深穴和海加尔峰没有首领战事件，掉落按物品固定记到对应首领；只收录多方公开记录一致的装备，碎片、职业套装代币、坐骑和任务物品不收，尚未确认的装备和首领暂时留空。"] = "Forever: Barrow Deeps (5 bosses), Hyjal Summit (10 bosses) and Onyxia now have per-boss loot. Barrow Deeps and Hyjal Summit have no boss encounter events, so their loot is recorded on each boss by item. Only gear confirmed by several public drop records is included; shards, class tier tokens, mounts and quest items are left out, and unconfirmed gear and bosses stay empty for now."
     L["修复：心愿单或表格的装备下拉列表里，如果某件装备的资料还没加载出来，会报错「bad argument #1 to 'SetText'」。现在先显示物品 ID，资料加载后自动换成装备链接。"] = "Fixed: the equipment drop-down in the wishlist or bill table could raise \"bad argument #1 to 'SetText'\" when an item's data had not loaded yet. It now shows the item ID first and switches to the item link once the data loads."
     L["无限服：按喵影最新数据补全深穴和海加尔峰的首领掉落：深穴 5 个首领共 45 件，海加尔峰 13 个首领共 163 件（荆棘议会、缚梦者尼苏斯、荒野之王第一次有掉落），奥妮克希亚不变。同时列在两个首领下的装备按实测掉落只记一处；只有单一来源或首领未知的装备，以及代币、碎片、小怪掉落、配方、坐骑和任务物品不收，深穴后三个首领仍然留空。"] = "Forever: Barrow Deeps and Hyjal Summit boss drops are filled in from MiaoYing's latest data: 45 items across 5 Barrow Deeps bosses and 163 across 13 Hyjal Summit bosses (Council of Thorns, Nythus the Dreambound and the Wild King have drops for the first time); Onyxia is unchanged. Items listed under two bosses are recorded only under the boss where drops were observed. Single-source or unknown-boss items, tokens, shards, trash drops, recipes, mounts and quest items are not included, and the last three Barrow Deeps bosses stay empty."
+    L["新增拍卖说明：输入 /bgnauction 查看简明帮助，完整教程随插件提供。"] = "Auction guide added: enter /bgnauction for quick help. The full Chinese guide is included with the addon."
+    L["无限服：十人本首领默认两行、二十人本四行，奥妮克希亚十行；旧账已占用的后排行保留。更新深穴、海加尔峰和奥妮克希亚参考掉落。"] = "Forever: bosses use two rows in 10-player raids, four in 20-player raids and ten for Onyxia. Occupied older rows remain visible. Updated Barrow Deeps, Hyjal Summit and Onyxia reference drops."
+    L["拍卖加价幅度可在设置中调整。无限服默认起拍价与新方案基础价为100金币、常用档默认加价10金币；旧基础价修正一次，之后可再修改，单件预设价和已保存加价偏好保留。"] = "Configure bid increments in Settings. Forever defaults to a 100-gold starting price and new scheme base, with a 10-gold step in the common tier. Old base defaults are corrected once; later edits, item-specific prices and saved bid steps are preserved."
+    L["减少登录时的弹窗与关窗注册；战斗中新建窗口脱战后再登记关窗，交易复制选项改为独立控件。修复探索赛季世界首领表加载及异常人数时的分金显示。"] = "Reduced startup popup and close-key registration. Windows created during combat register after combat; the trade copy option uses its own control. Fixed Season of Discovery world-boss table loading and split displays with invalid player counts."
+    L["尚待游戏内验收：手柄与战斗保护提示、真实团本掉落和旧账、混合团队拍卖、交易与邮件；自动测试和模拟不能代替实机。"] = "Pending in-game validation: gamepad/combat protection warnings, live raid drops and old bills, mixed-group auctions, trading and mail. Automated tests and simulation do not establish real-client compatibility."
     ns.updateText_now = {
-        "BGNext 0.8.33",
-        L["修复：心愿单或表格的装备下拉列表里，如果某件装备的资料还没加载出来，会报错「bad argument #1 to 'SetText'」。现在先显示物品 ID，资料加载后自动换成装备链接。"],
-        L["无限服：按喵影最新数据补全深穴和海加尔峰的首领掉落：深穴 5 个首领共 45 件，海加尔峰 13 个首领共 163 件（荆棘议会、缚梦者尼苏斯、荒野之王第一次有掉落），奥妮克希亚不变。同时列在两个首领下的装备按实测掉落只记一处；只有单一来源或首领未知的装备，以及代币、碎片、小怪掉落、配方、坐骑和任务物品不收，深穴后三个首领仍然留空。"],
+        "BGNext 0.8.34",
+        L["新增拍卖说明：输入 /bgnauction 查看简明帮助，完整教程随插件提供。"],
+        L["无限服：十人本首领默认两行、二十人本四行，奥妮克希亚十行；旧账已占用的后排行保留。更新深穴、海加尔峰和奥妮克希亚参考掉落。"],
+        L["拍卖加价幅度可在设置中调整。无限服默认起拍价与新方案基础价为100金币、常用档默认加价10金币；旧基础价修正一次，之后可再修改，单件预设价和已保存加价偏好保留。"],
+        L["减少登录时的弹窗与关窗注册；战斗中新建窗口脱战后再登记关窗，交易复制选项改为独立控件。修复探索赛季世界首领表加载及异常人数时的分金显示。"],
+        L["尚待游戏内验收：手柄与战斗保护提示、真实团本掉落和旧账、混合团队拍卖、交易与邮件；自动测试和模拟不能代替实机。"],
     }
 end
 
@@ -3705,3 +3715,14 @@ L["尚无本地成交摘要。拍卖成交后点“保存当前成交摘要”�
 L["界面外观"] = "UI look"
 L["尚无支出模板。在右侧填写名称和“项目=金额”后点“保存”。"] = "No expense templates yet. Fill in a name and \"item=amount\" lines on the right, then click \"Save\"."
 L["想换个界面？在“设置 → 外观预览”中开启 BGNext 预览主题，随时可切回经典外观；不会自动弹出，也不影响账单与拍卖数据。"] = "Want a different look? Turn on the BGNext preview theme under \"Settings → Appearance preview\". You can switch back to Classic at any time. It never pops up on its own and does not touch bills or auctions."
+
+-- Local auction help
+L["拍卖帮助 /bgnauction"] = "Auction help: /bgnauction"
+L["团长或分配者可开拍，战斗中不可。"] = "Leader/looter, out of combat."
+L["Alt+左键：确认后开拍。"] = "Alt+left: review, then start."
+L["Alt+右键：按预设价直接开拍。"] = "Alt+right: use preset price."
+L["/bgnq：待拍队列，逐项确认。"] = "/bgnq: confirm queue rows."
+L["未拍/流拍可多选，同时最多10件。"] = "Select unsold; max 10 active."
+L["团员在拍卖卡片输入价格并出价。"] = "Enter a price; click Bid."
+L["加价幅度：设置→自动拍卖。"] = "Bid step: Settings > Auctions."
+L["拍卖记录可生成账单，请先核对。"] = "Review auction log; make bill."
