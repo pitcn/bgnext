@@ -269,13 +269,18 @@ do -- BGNext 0.8.10 release text
     L["拍卖加价幅度可在设置中调整。无限服默认起拍价与新方案基础价为100金币、常用档默认加价10金币；旧基础价修正一次，之后可再修改，单件预设价和已保存加价偏好保留。"] = "Configure bid increments in Settings. Forever defaults to a 100-gold starting price and new scheme base, with a 10-gold step in the common tier. Old base defaults are corrected once; later edits, item-specific prices and saved bid steps are preserved."
     L["减少登录时的弹窗与关窗注册；战斗中新建窗口脱战后再登记关窗，交易复制选项改为独立控件。修复探索赛季世界首领表加载及异常人数时的分金显示。"] = "Reduced startup popup and close-key registration. Windows created during combat register after combat; the trade copy option uses its own control. Fixed Season of Discovery world-boss table loading and split displays with invalid player counts."
     L["尚待游戏内验收：手柄与战斗保护提示、真实团本掉落和旧账、混合团队拍卖、交易与邮件；自动测试和模拟不能代替实机。"] = "Pending in-game validation: gamepad/combat protection warnings, live raid drops and old bills, mixed-group auctions, trading and mail. Automated tests and simulation do not establish real-client compatibility."
+    L["修复中文客户端首次登录时的手柄保护功能报错（SetPreferredGamepadInteractTarget）：邮箱「批量」标签改为第一次打开邮箱时创建，用法不变。"] = "Fixed the gamepad protected-function error (SetPreferredGamepadInteractTarget) on first login in Chinese clients: the mailbox \"Batch\" tab is now created the first time the mailbox opens. Usage is unchanged."
+    L["无限服黑石塔上层：每个首领的格子数恢复到 0.8.33（多数 3 格，部分 4 格），比斯巨兽一次掉 3 件也能全部记下。"] = "Forever Upper Blackrock Spire: per-boss slots are back to the 0.8.33 layout (mostly 3, some 4), so all 3 drops from The Beast are recorded."
+    L["时光服卡拉赞：仆人区三个稀有首领的掉落记进杂项，不再记到上一个首领；卡拉赞杂项增至 20 格，窗口相应加高。"] = "Titan Karazhan: drops from the three Servants' Quarters rare bosses go to Misc instead of the previous boss. Karazhan Misc now has 20 slots and the window is taller."
+    L["自动记账：插件不认识的首领，或首领战没打完就换了团本，之后的掉落记进杂项，不再记到上一个首领或漏记。"] = "Auto-recording: after a boss the addon does not recognize, or after switching raids mid-encounter, drops go to Misc instead of the previous boss or being missed."
+    L["尚待游戏内验收：真实团本掉落归属、卡拉赞窗口观感、登录时手柄报错是否消失；自动测试和模拟不能代替实机。"] = "Pending in-game validation: live raid drop attribution, the Karazhan window layout and whether the login gamepad error is gone. Automated tests and simulation do not replace real clients."
     ns.updateText_now = {
-        "BGNext 0.8.34",
-        L["新增拍卖说明：输入 /bgnauction 查看简明帮助，完整教程随插件提供。"],
-        L["无限服：十人本首领默认两行、二十人本四行，奥妮克希亚十行；旧账已占用的后排行保留。更新深穴、海加尔峰和奥妮克希亚参考掉落。"],
-        L["拍卖加价幅度可在设置中调整。无限服默认起拍价与新方案基础价为100金币、常用档默认加价10金币；旧基础价修正一次，之后可再修改，单件预设价和已保存加价偏好保留。"],
-        L["减少登录时的弹窗与关窗注册；战斗中新建窗口脱战后再登记关窗，交易复制选项改为独立控件。修复探索赛季世界首领表加载及异常人数时的分金显示。"],
-        L["尚待游戏内验收：手柄与战斗保护提示、真实团本掉落和旧账、混合团队拍卖、交易与邮件；自动测试和模拟不能代替实机。"],
+        "BGNext 0.8.35",
+        L["修复中文客户端首次登录时的手柄保护功能报错（SetPreferredGamepadInteractTarget）：邮箱「批量」标签改为第一次打开邮箱时创建，用法不变。"],
+        L["无限服黑石塔上层：每个首领的格子数恢复到 0.8.33（多数 3 格，部分 4 格），比斯巨兽一次掉 3 件也能全部记下。"],
+        L["时光服卡拉赞：仆人区三个稀有首领的掉落记进杂项，不再记到上一个首领；卡拉赞杂项增至 20 格，窗口相应加高。"],
+        L["自动记账：插件不认识的首领，或首领战没打完就换了团本，之后的掉落记进杂项，不再记到上一个首领或漏记。"],
+        L["尚待游戏内验收：真实团本掉落归属、卡拉赞窗口观感、登录时手柄报错是否消失；自动测试和模拟不能代替实机。"],
     }
 end
 
