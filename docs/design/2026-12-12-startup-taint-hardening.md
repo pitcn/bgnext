@@ -126,3 +126,25 @@ OnHide hooks; no Blizzard popup field or parent is changed. Text, default and
 click behavior are unchanged. This adds no stored/message field or sender.
 Focused tests observe RED against the prior runtime for both behaviors and GREEN
 with the follow-up. Real-client taint and focus behavior remain unverified.
+
+## Login gamepad interact-target follow-up (2026-12-13)
+
+A real Forever zhCN client taint log (taintLog enabled by the player, read
+only) shows one fresh-login chain. PLAYER_ENTERING_WORLD runs before
+VARIABLES_LOADED; BGNext's PLAYER_ENTERING_WORLD batch-mail setup created
+`MailFrameTab3` and raised `MailFrame.numTabs`. In VARIABLES_LOADED, Blizzard's
+zhCN/zhTW mail localization callback read both inside `LocalizeFrames` (its
+`pcall` does not clear taint), and the same handler then ran the deferred
+gamepad action-bar setup, so `SetPreferredGamepadInteractTarget` was blocked.
+Closures registered by that tainted setup made later target/interact refreshes
+in the same session fail at the same line.
+
+The batch-mail tab is now built on the first mailbox open. A MailFrame
+`HookScript("OnShow")` registered at the existing lifecycle point creates it
+once; tab id, text, click behavior, skins and the batch window are unchanged.
+On zhCN/zhTW the new tab copies the first native tab's label anchor, which the
+localization pass would previously have applied to it. No protocol, sending,
+recipient, persistent field or data lifetime changes. Only the
+`Core/Module/SendMail.lua` override hash is updated. A focused test observes
+RED against the prior runtime (login raised the tab count) and GREEN after the
+change. Real-client confirmation remains a game-validation item.

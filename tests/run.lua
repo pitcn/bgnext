@@ -4,6 +4,7 @@ local suites = {
     "tests/test_forever_price_namespace.lua",
     "tests/test_lazy_startup_popups.lua",
     "tests/test_taint_hardening.lua",
+    "tests/test_mail_tab_lazy.lua",
     "tests/test_forever_defaults_migration.lua",
     "tests/test_bid_increment.lua",
     "tests/test_db_raid_labels.lua",
