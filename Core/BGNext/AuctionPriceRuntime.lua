@@ -53,6 +53,30 @@ function M.resolveRaid(raidId, activeRaids, activeRaidOverride)
     return raidId
 end
 
+-- Returns the set of tables holding the same raid content as `raidId`, from a
+-- `{ [combinedRaid] = { componentRaid, ... } }` declaration: the components
+-- when `raidId` is the combined table, only the combined table when `raidId`
+-- is one of its components (sibling components are different raids). Nil when
+-- unrelated.
+function M.sameContentRaids(combined, raidId)
+    if type(combined) ~= "table" or type(raidId) ~= "string" then return nil end
+    local set
+    for combinedRaid, components in pairs(combined) do
+        if type(components) == "table" then
+            for _, component in ipairs(components) do
+                if combinedRaid == raidId and component ~= raidId then
+                    set = set or {}
+                    set[component] = true
+                elseif component == raidId and combinedRaid ~= raidId then
+                    set = set or {}
+                    set[combinedRaid] = true
+                end
+            end
+        end
+    end
+    return set
+end
+
 -- Decides which raid id the leader start may use for one item, honoring the
 -- entry's explicit provenance before falling back to the catalog. `options` is
 -- the caller-provided entry context (`{ source, raidId }`); `currentRaid` is the
@@ -213,8 +237,9 @@ if runtimeReady() then
 
         if not modelsByRaid then modelsByRaid = buildIndex() end
 
+        local sameContent = M.sameContentRaids(BG.combinedRaids, raidId)
         local function resolveItemRaid(itemId)
-            return Catalog.resolveRaidForItem(modelsByRaid, itemId)
+            return Catalog.resolveRaidForItem(modelsByRaid, itemId, raidId, sameContent)
         end
 
         local prices = {}

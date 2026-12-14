@@ -135,12 +135,18 @@ local function modelHasItem(model, itemId)
 end
 
 -- Resolves the unique raid a known item belongs to, or nil when it is unknown
--- or appears in more than one raid (ambiguous).
-function M.resolveRaidForItem(modelsByRaid, itemId)
+-- or appears in more than one raid (ambiguous). `sameContent` optionally names
+-- tables that hold the same raid content as `currentRaid` (a combined table
+-- such as Titan P7三本 and the single-raid tables it combines). Only while the
+-- current table itself lists the item are those tables not counted as other
+-- owners; two genuinely different raids still stay ambiguous.
+function M.resolveRaidForItem(modelsByRaid, itemId, currentRaid, sameContent)
     if type(modelsByRaid) ~= "table" then return nil end
+    local currentOwns = type(currentRaid) == "string" and type(sameContent) == "table"
+        and modelHasItem(modelsByRaid[currentRaid], itemId)
     local found
     for raidId, model in pairs(modelsByRaid) do
-        if modelHasItem(model, itemId) then
+        if not (currentOwns and sameContent[raidId]) and modelHasItem(model, itemId) then
             if found then return nil end
             found = raidId
         end

@@ -460,6 +460,13 @@ if BG.IsTitan then
         { 650, },
         { 651, },
     }
+    -- P7三本: Karazhan rows 1-11, then the Gruul table rows 12-14.
+    BG.Loot.encounterID.P7titan = {}
+    for _, source in ipairs({ BG.Loot.encounterID.KZtitan, BG.Loot.encounterID.GLtitan }) do
+        for _, ids in ipairs(source) do
+            table.insert(BG.Loot.encounterID.P7titan, { unpack(ids) })
+        end
+    end
 
     local t1 = L["提醒：等团长拾取装备后再传送，否则表格无法记录此掉落"]
     local t2 = L["提醒：等团长拾取装备后再出本，否则表格无法记录此掉落"]

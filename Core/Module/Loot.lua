@@ -339,17 +339,28 @@ BG.Init(function()
     local lasttime = 0
     local _time
     local start
-    -- BGNext: the boss position belongs to one raid table. A different table
-    -- (e.g. leaving mid-pull) starts from misc instead of a stale boss row.
-    local numbFB
+    -- BGNext: the boss position belongs to one raid table in one instance. A
+    -- different table (e.g. leaving mid-pull) or a different instance of a
+    -- combined table (e.g. P7三本: Karazhan -> Gruul's Lair) starts from misc
+    -- instead of a stale boss row.
+    local numbScope
+    local function BossScope(FB)
+        return tostring(FB) .. "@" .. tostring((select(8, GetInstanceInfo())))
+    end
     local function SyncBossScope(FB)
-        if numbFB ~= FB then
-            numb, start, numbFB = nil, nil, FB
+        local scope = BossScope(FB)
+        if numbScope ~= scope then
+            numb, start, numbScope = nil, nil, scope
         end
     end
+    -- Observe travel even when no combat or loot occurs in the visited raid.
+    -- Otherwise returning to the previous instance could revive its last boss.
+    BG.RegisterEvent({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }, function()
+        SyncBossScope(BG.FB2)
+    end)
     local function CurrentLootBoss(FB)
         local misc = Maxb[FB] - 1
-        if numbFB ~= FB or type(numb) ~= "number" or numb < 1 or numb > misc then
+        if numbScope ~= BossScope(FB) or type(numb) ~= "number" or numb < 1 or numb > misc then
             return misc
         end
         return numb
