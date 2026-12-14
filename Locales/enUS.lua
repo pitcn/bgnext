@@ -279,13 +279,14 @@ do -- BGNext 0.8.10 release text
     L["新表的心愿单和起拍价需要单独设置；换副本后未识别首领的掉落记入杂项。"] = "Set wishlists and starting prices separately for the new table. Drops without a recognized boss after changing instances go to Misc."
     L["无限服海加尔峰：更新四个首领的参考掉落，补齐十件物品，不收录小怪掉落。"] = "Forever Mount Hyjal: added ten reference drops across four bosses. Trash drops are excluded."
     L["尚待游戏内验收：三本连打的自动记账、跨本首领归属、旧表结算、窗口布局和混合团队拍卖；自动测试和模拟不能代替实机。"] = "Pending in-game validation: consecutive P7 raids, automatic recording, cross-instance boss attribution, old bills, window layout and mixed-group auctions. Automated tests and simulation do not replace real clients."
+    L["无限服奥妮克希亚掉落表补上 3 件任务物品（ID：18422、18705、21106）。"] = "Forever Onyxia: added 3 quest items to the drop list (IDs: 18422, 18705, 21106)."
+    L["任务物品照旧不自动记账，不进入杂项和待拍队列。"] = "Quest items remain excluded from automatic recording, Misc and the pending auction queue."
+    L["尚待游戏内验收：这三件物品的实际掉落、绑定信息及过滤表现；自动测试不能代替实机。"] = "Pending in-game validation: actual drops, binding information and filtering for these three items. Automated tests do not replace real clients."
     ns.updateText_now = {
-        "BGNext 0.8.36",
-        L["时光服 P7 卡拉赞、格鲁尔、玛瑟里顿合并成一张「P7三本」表，可以一起记账、一次发工资。"],
-        L["原来的两张表和旧账保留，不会自动合并；更新前建议先结算旧账。"],
-        L["新表的心愿单和起拍价需要单独设置；换副本后未识别首领的掉落记入杂项。"],
-        L["无限服海加尔峰：更新四个首领的参考掉落，补齐十件物品，不收录小怪掉落。"],
-        L["尚待游戏内验收：三本连打的自动记账、跨本首领归属、旧表结算、窗口布局和混合团队拍卖；自动测试和模拟不能代替实机。"],
+        "BGNext 0.8.37",
+        L["无限服奥妮克希亚掉落表补上 3 件任务物品（ID：18422、18705、21106）。"],
+        L["任务物品照旧不自动记账，不进入杂项和待拍队列。"],
+        L["尚待游戏内验收：这三件物品的实际掉落、绑定信息及过滤表现；自动测试不能代替实机。"],
     }
 end
 

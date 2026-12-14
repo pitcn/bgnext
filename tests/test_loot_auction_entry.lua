@@ -121,6 +121,14 @@ return function(test)
     test.eq(items[1].itemId, 1001, "first item id is parsed")
     test.eq(items[2].quantity, 2, "loot quantity is preserved")
 
+    -- Catalog membership must not bypass the existing task-binding gate.
+    local originalLoot = loot
+    for _, id in ipairs({ 18423, 18422, 18705, 21106 }) do
+        loot = { { link = "item:" .. id, quantity = 1, quality = 4, bindType = 4, stack = 1 } }
+        test.eq(#M.collectEligibleLoot(), 0, "quest-bound Onyxia item stays out of the auction queue: " .. id)
+    end
+    loot = originalLoot
+
     -- Install the visible control beside the existing one-click assignment.
     for _, fn in ipairs(init2) do fn() end
     local button = BG.lootAuctionButton

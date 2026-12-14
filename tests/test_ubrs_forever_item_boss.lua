@@ -198,23 +198,26 @@ return function(test)
         test.eq(f.saved.boss2.zhuangbei1, nil, "no automatic overflow into misc")
         test.eq(f.sounds[1], "biaogefull", "capacity warning sound")
 
-        f = onyxia()
-        f.drop(18423)
-        test.eq(f.saved.boss1.zhuangbei1, "item:18423", "eligible head records if space remains")
-        f = onyxia()
-        f.bindType = 4
-        f.drop(18423)
-        test.eq(f.at(1), nil, "quest-bound head is rejected before capacity check")
-        test.eq(#f.messages, 0, "quest filter emits no full warning")
-        f = onyxia()
-        f.quality = 3
-        f.drop(18423)
-        test.eq(f.at(1), nil, "head below configured quality is filtered")
-        test.eq(loadDB(true).Loot.whitelist[18423], nil, "head has no whitelist override")
-        f = onyxia()
-        f.stackCount = 20
-        f.drop(18423)
-        test.eq(f.saved.boss2.zhuangbei1, "item:18423", "stackable head follows existing misc path")
+        for _, id in ipairs({ 18423, 18422, 18705, 21106 }) do
+            f = onyxia()
+            f.drop(id)
+            test.eq(f.saved.boss1.zhuangbei1, "item:" .. id, "eligible Onyxia item records through encounter: " .. id)
+            f = onyxia()
+            f.bindType = 4
+            f.drop(id)
+            test.eq(f.at(1), nil, "quest-bound item is rejected before capacity check: " .. id)
+            test.eq(f.at(2), nil, "quest-bound item does not enter misc: " .. id)
+            test.eq(#f.messages, 0, "quest filter emits no full warning")
+            f = onyxia()
+            f.quality = 3
+            f.drop(id)
+            test.eq(f.at(1), nil, "item below configured quality is filtered: " .. id)
+            test.eq(loadDB(true).Loot.whitelist[id], nil, "no whitelist override: " .. id)
+            f = onyxia()
+            f.stackCount = 20
+            f.drop(id)
+            test.eq(f.saved.boss2.zhuangbei1, "item:" .. id, "stackable item follows existing misc path: " .. id)
+        end
     end
     -- (5) data sanity from the file text
     local text = read("Core/DB/DB_Loot_Forever.lua")
