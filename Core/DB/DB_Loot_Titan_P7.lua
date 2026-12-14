@@ -139,3 +139,50 @@ do
         },
     })
 end
+
+-- P7三本 (P7titan): the combined Karazhan + Gruul's Lair + Magtheridon's Lair
+-- ledger. It holds exactly the items of the two tables above, renumbered:
+-- Karazhan bosses 1-11 keep their rows, the Gruul table's bosses 1-3 become
+-- 12-14, and both misc rows merge into misc 15 (shared items listed once).
+-- Token/set products ("bossNother") and exchange lists move with their boss.
+do
+    local FB, KZ, GL = "P7titan", BG.Loot.KZtitan, BG.Loot.GLtitan
+    local P7 = BG.Loot[FB]
+    local KZ_BOSSES, MISC = 11, 15
+    local function copy(list)
+        local out = {}
+        for i, v in ipairs(list or {}) do out[i] = v end
+        return out
+    end
+    local function move(source, fromBoss, toBoss)
+        P7[hard]["boss" .. toBoss] = copy(source[hard]["boss" .. fromBoss])
+        local other = source[hard]["boss" .. fromBoss .. "other"]
+        if other then P7[hard]["boss" .. toBoss .. "other"] = copy(other) end
+    end
+    for b = 1, KZ_BOSSES do move(KZ, b, b) end
+    for b = 1, 3 do move(GL, b, KZ_BOSSES + b) end
+
+    local misc, seen = {}, {}
+    for _, list in ipairs({ KZ[hard].boss12, GL[hard].boss4 }) do
+        for _, itemID in ipairs(list or {}) do
+            if not seen[itemID] then
+                seen[itemID] = true
+                tinsert(misc, itemID)
+            end
+        end
+    end
+    P7[hard]["boss" .. MISC] = misc
+
+    P7.ExchangeItems = P7.ExchangeItems or {}
+    for _, source in ipairs({ KZ, GL }) do
+        for exItemID, items in pairs(source.ExchangeItems or {}) do
+            P7.ExchangeItems[exItemID] = copy(items)
+        end
+    end
+
+    -- Servants' Quarters rares stay fixed to misc, now row 15.
+    BG.Loot.itemToBoss[FB] = {}
+    for itemID, b in pairs(BG.Loot.itemToBoss.KZtitan or {}) do
+        BG.Loot.itemToBoss[FB][itemID] = (b == 12) and MISC or b
+    end
+end

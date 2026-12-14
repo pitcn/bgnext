@@ -64,7 +64,8 @@ return function(test)
     test.eq(order.KZtitan ~= nil and order.GLtitan ~= nil, true, "both P7 tables are registered")
     test.eq(order.KZtitan > order.ULDtitan, true, "P7 follows P6")
     test.eq(order.GLtitan, order.KZtitan + 1, "Gruul/Magtheridon table follows Karazhan")
-    test.eq(#bg.FBtable, 9,"exactly two tables are added to Titan")
+    -- KZtitan/GLtitan plus the combined P7三本 table (test_titan_p7_merge.lua).
+    test.eq(#bg.FBtable, 10, "three P7 tables are registered on Titan")
 
     local info = {}
     for _, v in ipairs(bg.FBtable2) do info[v.FB] = v end
@@ -75,21 +76,21 @@ return function(test)
     test.eq(info.GLtitan.phase, "P7", "Gruul phase label")
     test.eq(info.GLtitan.maxplayers, 25, "Gruul is a 25-player raid")
 
-    test.eq(bg.FBIDtable[532], "KZtitan", "entering Karazhan selects its table")
-    test.eq(bg.FBIDtable[565], "GLtitan", "entering Gruul's Lair selects its table")
-    test.eq(bg.FBIDtable[544], "GLtitan", "Magtheridon shares the Gruul table")
+    -- Since the combined P7三本 table, all three instances select it (its
+    -- ranges are asserted in test_titan_p7_merge.lua); the old tables are
+    -- still selectable by hand with their own row layout.
+    test.eq(bg.FBIDtable[532], "P7titan", "entering Karazhan selects the combined table")
+    test.eq(bg.FBIDtable[565], "P7titan", "entering Gruul's Lair selects the combined table")
+    test.eq(bg.FBIDtable[544], "P7titan", "entering Magtheridon's Lair selects the combined table")
     test.eq(bg.bossPositionStartEnd[532][1], 1, "Karazhan starts at boss 1")
     test.eq(bg.bossPositionStartEnd[532][2], 11, "Karazhan has eleven encounters")
-    test.eq(bg.bossPositionStartEnd[565][1], 1, "Gruul range starts at boss 1")
-    test.eq(bg.bossPositionStartEnd[565][2], 2, "Gruul range ends at boss 2")
-    test.eq(bg.bossPositionStartEnd[544][1], 3, "Magtheridon is third slot")
-    test.eq(bg.bossPositionStartEnd[544][2], 3, "Magtheridon is a single slot")
     test.eq(bg.FBfromBossPosition.GLtitan[3].name, "ML", "third slot is Magtheridon")
     test.eq(bg.FBfromBossPosition.GLtitan[3].localName, "zone544", "third slot carries Magtheridon zone")
     test.eq(bg.FBfromBossPosition.GLtitan[1].name, "GLtitan", "first slot belongs to the Gruul table")
     test.eq(bg.FBfromBossPosition.KZtitan[11].name, "KZtitan", "last Karazhan slot")
     test.eq(bg.phaseFBtable.KZtitan[1], "KZtitan", "phase group lists Karazhan")
     test.eq(bg.phaseFBtable.KZtitan[2], "GLtitan", "phase group lists Gruul")
+    test.eq(bg.phaseFBtable.KZtitan[3], "P7titan", "phase group lists the combined table")
     test.eq(bg.BossNumtbl.KZtitan[2], 6, "Karazhan columns are the TBC shape")
 
     -- Layout shape is the TBC KZ/GL shape.
@@ -278,7 +279,7 @@ return function(test)
     test.eq(#tbcLoot.KZ.N.boss1 > 0, true, "TBC keeps its Karazhan drops")
     test.eq(#tbcLoot.GL.N.boss1 > 0, true, "TBC keeps its Gruul drops")
     local p7 = loadLoot("Core/DB/DB_Loot_Titan_P7.lua", { IsWLK = true, IsTitan = true },
-        { "KZtitan", "GLtitan" })
+        { "KZtitan", "GLtitan", "P7titan" })
     local legendary = { 270908, 270907, 270906, 270902, 270904, 270903, 270905 }
     local function sameBasic(a, b, skip)
         skip = skip or {}

@@ -555,6 +555,20 @@ do
         }
         Addother(boss)
         AddDB("GLtitan", boss)
+
+        -- P7三本: the same names and colors, Karazhan 1-11 then the Gruul
+        -- table 12-14, in one combined ledger.
+        local combined = {}
+        for b = 1, 11 do
+            local v = BG.Boss.KZtitan["boss" .. b]
+            tinsert(combined, { name = v.name2, color = v.color })
+        end
+        for b = 1, 3 do
+            local v = BG.Boss.GLtitan["boss" .. b]
+            tinsert(combined, { name = v.name2, color = v.color })
+        end
+        Addother(combined)
+        AddDB("P7titan", combined)
     end
 end
 
