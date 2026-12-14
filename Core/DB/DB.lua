@@ -26,6 +26,7 @@ do
     BG.phaseFBtable = {}
     BG.bossPositionStartEnd = {}
     BG.FBfromBossPosition = {}
+    BG.combinedRaids = {} -- BGNext: combined table -> the single-raid tables it combines
     BG.Movetable = {}
     BG.options = {}
     BG.itemCaches = {}
@@ -290,6 +291,14 @@ do
                 { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 20, 10, }, 6)
             AddDB("GLtitan", mainFrameWidth, 830, 2, 5, { 0, 4, }, nil, nil,
                 { 8, 8, 8, 7, 18 })
+            -- BGNext P7三本: Karazhan + Gruul's Lair + Magtheridon's Lair in one
+            -- ledger (a new saved key; the two tables above keep their rows).
+            -- Bosses keep their old row counts; misc holds both old misc rows
+            -- (20 + 7, shared items counted once) and folds its second half
+            -- into the fines column like the Karazhan table does. 940 leaves the
+            -- same bottom margin as the 980-high Karazhan table (emulated).
+            AddDB("P7titan", mainFrameWidth2, 940, 4, 16, { 0, 6, 11, 15 }, nil, nil,
+                { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 24, 10, }, 12)
         end
         if BG.IsCTM then
             AddDB("BOT", mainFrameWidth2, 830, 4, 15, { 0, 5, 10, 14 }, { "N", "H" }, nil,
@@ -538,11 +547,32 @@ do
             -- P7: Pit confirmed 2026-12-04 that Karazhan is a 25-player raid
             -- (the Map row still says 10). Magtheridon's Lair shares the Gruul
             -- table as its third slot; the Gruul map itself only owns slots 1-2.
-            AddDB("KZtitan", 532, "P7", 25, nil, { "KZtitan", "GLtitan" })
-            AddDB("GLtitan", 565, "P7", 25, nil, { "KZtitan", "GLtitan" }, { 1, 2 })
+            local P7 = { "KZtitan", "GLtitan", "P7titan" }
+            AddDB("KZtitan", 532, "P7", 25, nil, P7)
+            AddDB("GLtitan", 565, "P7", 25, nil, P7, { 1, 2 })
             BG.FBIDtable[544] = "GLtitan" -- 玛瑟里顿的巢穴
             BG.bossPositionStartEnd[544] = { 3, 3 }
             BG.FBfromBossPosition["GLtitan"][3] = { name = "ML", localName = GetRealZoneText(544) }
+
+            -- BGNext P7三本 (requested by players): one ledger for one team
+            -- running all three P7 raids, so the bill is totalled and paid
+            -- once. Registered last, so entering any of the three instances
+            -- now selects it. KZtitan/GLtitan stay in the tab bar and keep
+            -- their saved bills untouched (no migration, no rewrite).
+            local FB = "P7titan"
+            AddDB(FB, 532, "P7", 25, nil, P7, { 1, 11 }, L["P7三本"])
+            BG.FBIDtable[565] = FB -- 格鲁尔的巢穴
+            BG.bossPositionStartEnd[565] = { 12, 13 }
+            for i = 12, 13 do
+                BG.FBfromBossPosition[FB][i] = { name = "GL", localName = GetRealZoneText(565) }
+            end
+            BG.FBIDtable[544] = FB -- 玛瑟里顿的巢穴
+            BG.bossPositionStartEnd[544] = { 14, 14 }
+            BG.FBfromBossPosition[FB][14] = { name = "ML", localName = GetRealZoneText(544) }
+            -- Same items as KZtitan + GLtitan: lets the start-price lookup treat
+            -- them as one raid's content instead of an ambiguous duplicate.
+            BG.combinedRaids = BG.combinedRaids or {}
+            BG.combinedRaids[FB] = { "KZtitan", "GLtitan" }
         end
         if BG.IsCTM then
             BG.FB1 = "DS"

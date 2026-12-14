@@ -274,13 +274,18 @@ do -- BGNext 0.8.10 release text
     L["时光服卡拉赞：仆人区三个稀有首领的掉落记进杂项，不再记到上一个首领；卡拉赞杂项增至 20 格，窗口相应加高。"] = "Titan Karazhan: drops from the three Servants' Quarters rare bosses go to Misc instead of the previous boss. Karazhan Misc now has 20 slots and the window is taller."
     L["自动记账：插件不认识的首领，或首领战没打完就换了团本，之后的掉落记进杂项，不再记到上一个首领或漏记。"] = "Auto-recording: after a boss the addon does not recognize, or after switching raids mid-encounter, drops go to Misc instead of the previous boss or being missed."
     L["尚待游戏内验收：真实团本掉落归属、卡拉赞窗口观感、登录时手柄报错是否消失；自动测试和模拟不能代替实机。"] = "Pending in-game validation: live raid drop attribution, the Karazhan window layout and whether the login gamepad error is gone. Automated tests and simulation do not replace real clients."
+    L["时光服 P7 卡拉赞、格鲁尔、玛瑟里顿合并成一张「P7三本」表，可以一起记账、一次发工资。"] = "Titan P7: Karazhan, Gruul and Magtheridon now share the P7 Trio ledger for combined accounting and one payout."
+    L["原来的两张表和旧账保留，不会自动合并；更新前建议先结算旧账。"] = "The two old tables and their bills remain available and are not merged automatically. Settle old bills before updating when possible."
+    L["新表的心愿单和起拍价需要单独设置；换副本后未识别首领的掉落记入杂项。"] = "Set wishlists and starting prices separately for the new table. Drops without a recognized boss after changing instances go to Misc."
+    L["无限服海加尔峰：更新四个首领的参考掉落，补齐十件物品，不收录小怪掉落。"] = "Forever Mount Hyjal: added ten reference drops across four bosses. Trash drops are excluded."
+    L["尚待游戏内验收：三本连打的自动记账、跨本首领归属、旧表结算、窗口布局和混合团队拍卖；自动测试和模拟不能代替实机。"] = "Pending in-game validation: consecutive P7 raids, automatic recording, cross-instance boss attribution, old bills, window layout and mixed-group auctions. Automated tests and simulation do not replace real clients."
     ns.updateText_now = {
-        "BGNext 0.8.35",
-        L["修复中文客户端首次登录时的手柄保护功能报错（SetPreferredGamepadInteractTarget）：邮箱「批量」标签改为第一次打开邮箱时创建，用法不变。"],
-        L["无限服黑石塔上层：每个首领的格子数恢复到 0.8.33（多数 3 格，部分 4 格），比斯巨兽一次掉 3 件也能全部记下。"],
-        L["时光服卡拉赞：仆人区三个稀有首领的掉落记进杂项，不再记到上一个首领；卡拉赞杂项增至 20 格，窗口相应加高。"],
-        L["自动记账：插件不认识的首领，或首领战没打完就换了团本，之后的掉落记进杂项，不再记到上一个首领或漏记。"],
-        L["尚待游戏内验收：真实团本掉落归属、卡拉赞窗口观感、登录时手柄报错是否消失；自动测试和模拟不能代替实机。"],
+        "BGNext 0.8.36",
+        L["时光服 P7 卡拉赞、格鲁尔、玛瑟里顿合并成一张「P7三本」表，可以一起记账、一次发工资。"],
+        L["原来的两张表和旧账保留，不会自动合并；更新前建议先结算旧账。"],
+        L["新表的心愿单和起拍价需要单独设置；换副本后未识别首领的掉落记入杂项。"],
+        L["无限服海加尔峰：更新四个首领的参考掉落，补齐十件物品，不收录小怪掉落。"],
+        L["尚待游戏内验收：三本连打的自动记账、跨本首领归属、旧表结算、窗口布局和混合团队拍卖；自动测试和模拟不能代替实机。"],
     }
 end
 
@@ -627,6 +632,7 @@ do
     L["自动弹出复制应付金额窗口"] = "Auto-pop up Copy Payable Amount Window"
     L["交易时，无需点击按钮，复制应付金额的窗口会自动弹出。"] = "During trading, the window for copying the payable amount will pop up automatically without clicking a button."
     L["P1三本"] = "P1"
+    L["P7三本"] = "P7 KZ+Gruul+Mag"
     L["节日:"] = "Holiday:"
     L["情人节"] = "Valentine's Day"
     L["当一个装备拍卖成功时，会根据拍卖记录，自动填写表格里该装备所对应的买家和金额。"] = "When a piece of equipment is auctioned successfully, the corresponding buyer and amount for that equipment in the table will be automatically filled in based on auction records."

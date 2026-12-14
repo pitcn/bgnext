@@ -2,14 +2,21 @@ return function(test)
     -- Real Core/Module/Loot.lua boss attribution; only client APIs are fixtures.
     -- Two Titan-like tables: Karazhan (11 bosses, misc 12, fines 13) and
     -- Gruul (3 bosses, misc 4, fines 5).
-    local MAXB = { KZtitan = 13, GLtitan = 5 }
+    -- P7titan: the combined Karazhan + Gruul + Magtheridon table (14 bosses,
+    -- misc 15, fines 16) where the table stays the same across instances.
+    local MAXB = { KZtitan = 13, GLtitan = 5, P7titan = 16 }
     local ENCOUNTERS = {
         KZtitan = { [652] = 1, [653] = 2, [662] = 11, [7001] = 40 }, -- 7001: corrupt index
         GLtitan = { [649] = 1, [650] = 2, [651] = 3 },
+        P7titan = { [652] = 1, [653] = 2, [661] = 10, [662] = 11, [649] = 12, [650] = 13, [651] = 14 },
     }
 
     -- Karazhan misc uses its real 20-row capacity; other rows use six.
-    local function rowsOf(FB, b) return (FB == "KZtitan" and b == 12) and 20 or 6 end
+    local function rowsOf(FB, b)
+        if FB == "KZtitan" and b == 12 then return 20 end
+        if FB == "P7titan" and b == 15 then return 24 end
+        return 6
+    end
 
     local function fixture(itemToBoss)
         local e = setmetatable({}, { __index = _G })
@@ -30,7 +37,8 @@ return function(test)
         e.SetLootMethod, e.GetLootMethod = noop, noop
         e.IsInRaid = function() return true end
         e.IsInGroup = e.IsInRaid
-        e.GetInstanceInfo = function() return "x", "raid", 1, nil, nil, nil, nil, 532 end
+        f.instance = 532
+        e.GetInstanceInfo = function() return "x", "raid", 1, nil, nil, nil, nil, f.instance end
         e.GetRaidDifficultyID = function() return 1 end
         e.GetItemInfo = function(link)
             if type(link) == "number" then link = "item:" .. link end
@@ -53,7 +61,7 @@ return function(test)
             IsSecret = function() return false end, FB1 = "KZtitan", FB2 = "KZtitan",
             Loot = { blacklist = {}, whitelist = {}, stackItems = {}, noStackItems = {},
                 itemToBoss = itemToBoss or {}, zaXiangItems = {} },
-            lootQuality = { KZtitan = 4, GLtitan = 4 }, Frame = {}, DuiZhangFrame = {},
+            lootQuality = { KZtitan = 4, GLtitan = 4, P7titan = 4 }, Frame = {}, DuiZhangFrame = {},
             GetItemCount = function() return 0 end,
             LootFilterClassItem = function() return "" end, Tooltip_SetItemByID = noop,
             ItemLibMainFrame = widget(), IsHope = function() return false end,
@@ -103,7 +111,11 @@ return function(test)
         function f.kill(id) f.start(id); f.finish(id, 1) end
         function f.combat() emit("PLAYER_REGEN_DISABLED") end
         function f.wait(seconds) f.now = f.now + seconds end
-        function f.enter(raidId) bg.FB1, bg.FB2 = raidId, raidId end
+        function f.zone() emit("ZONE_CHANGED_NEW_AREA") end
+        function f.enter(raidId, instance)
+            bg.FB1, bg.FB2 = raidId, raidId
+            if instance then f.instance = instance end
+        end
         -- Returns the boss row the item was written to, or nil if it was lost.
         function f.drop(id)
             f.events.CHAT_MSG_LOOT[1](nil, "CHAT_MSG_LOOT", "LOOT_ITEM_SELF:item:" .. id)
@@ -181,7 +193,7 @@ return function(test)
     -- Titan Karazhan Servants' Quarters rares: the real P7 data fixes their
     -- drops to misc even right after a boss kill, and misc holds 13+ items.
     local p7 = { IsTitan = true, Loot = { zaXiangItems = {}, itemToBoss = {},
-        KZtitan = { N = {} }, GLtitan = { N = {} } }, InsertSetLoot = function() end,
+        KZtitan = { N = {} }, GLtitan = { N = {} }, P7titan = { N = {} } }, InsertSetLoot = function() end,
         InsertExLoot = function() end }
     setfenv(assert(loadfile("Core/DB/DB_Loot_Titan_P7.lua")),
         setmetatable({ BG = p7, tinsert = table.insert }, { __index = _G }))("BGNext", {})
@@ -197,4 +209,64 @@ return function(test)
     for id = 90101, 90110 do f.drop(id) end -- ten trash items: 13 in misc
     test.eq(f.drop(30685), 12, "fourteenth misc item still fits")
     test.eq(#f.messages, 0, "no full-table warning with 14 misc items")
+
+    ----------------------------------------------------------------------
+    -- Combined P7 table: one table across three instances. The boss position
+    -- belongs to the instance it was set in, so moving on to the next raid
+    -- never files the next drop under the previous raid's last boss.
+    ----------------------------------------------------------------------
+    f = fixture(p7.Loot.itemToBoss)
+    f.enter("P7titan", 532)
+    test.eq(f.drop(91001), 15, "Karazhan trash before any boss goes to combined misc")
+    f.kill(653)
+    test.eq(f.drop(28529), 2, "Moroes drop records on Moroes")
+    test.eq(f.drop(30684), 15, "Servants' Quarters rare goes to combined misc")
+    f.kill(661)
+    f.wait(120)
+    test.eq(f.drop(28765), 10, "late looting after Prince, still in Karazhan, keeps Prince")
+    f.kill(662)
+    test.eq(f.drop(28602), 11, "Nightbane drop records on Nightbane")
+    -- Walk into Gruul's Lair right after Nightbane: same table, new instance.
+    f.enter("P7titan", 565)
+    test.eq(f.drop(91002), 15, "first Gruul's Lair item after Nightbane goes to misc, not Nightbane")
+    f.wait(10); f.combat()
+    test.eq(f.drop(91003), 15, "Gruul's Lair trash within 45 s of Nightbane still goes to misc")
+    f.kill(649)
+    test.eq(f.drop(28797), 12, "Maulgar drop records on combined row 12")
+    f.kill(650)
+    test.eq(f.drop(28804), 13, "Gruul drop records on combined row 13")
+    -- Straight to Magtheridon's Lair after Gruul, no combat in between.
+    f.enter("P7titan", 544)
+    test.eq(f.drop(91004), 15, "first item in Magtheridon's Lair after Gruul goes to misc, not Gruul")
+    f.kill(651)
+    test.eq(f.drop(28777), 14, "Magtheridon drop records on combined row 14")
+    -- An unknown encounter in the combined table still falls back to misc.
+    f.wait(60); f.start(9999); f.combat(); f.finish(9999, 1)
+    test.eq(f.drop(91005), 15, "unknown encounter in the combined table goes to misc")
+    test.eq(#f.messages, 0, "no full-table warning in the combined table")
+
+    -- A pull left unfinished in Karazhan, then Gruul's Lair: misc, not lost.
+    f = fixture(p7.Loot.itemToBoss)
+    f.enter("P7titan", 532)
+    f.start(662)
+    f.enter("P7titan", 565)
+    test.eq(f.drop(91006), 15, "after an unfinished Nightbane pull, Gruul's Lair item goes to misc")
+
+    -- Visiting another instance without combat or loot must still end the
+    -- prior boss attribution, even if the player then returns to Karazhan.
+    f = fixture(p7.Loot.itemToBoss)
+    f.enter("P7titan", 532)
+    f.kill(662)
+    f.zone()
+    test.eq(f.drop(91007), 11, "a zone event within Karazhan preserves late boss loot")
+    f.enter("P7titan", 565); f.zone()
+    f.enter("P7titan", 532); f.zone()
+    test.eq(f.drop(91008), 15, "returning after an empty Gruul visit cannot revive Nightbane attribution")
+
+    f = fixture(p7.Loot.itemToBoss)
+    f.enter("P7titan", 532)
+    f.kill(662)
+    for _, id in ipairs({ 30675, 30676, 30677, 30678, 30680, 30681, 30682, 30683, 30684, 30685, 30686, 30687 }) do
+        test.eq(f.drop(id), 15, "every Servants' Quarters rare drop stays in combined misc")
+    end
 end
