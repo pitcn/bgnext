@@ -66,7 +66,10 @@ return function(test)
     local valanyrDps = { 287188, 287187, 287186, 287185, 287184, 287189 }
     -- P7 战歌回荡，格罗玛什之戒: base 292883 plus four upgrade variants.
     local grommashRing = { 292900, 292899, 292898, 292897, 292883 }
-    for name, family in pairs({ valanyrHealer = valanyrHealer, valanyrDps = valanyrDps, grommashRing = grommashRing }) do
+    -- P7 魔法旋涡，麦迪文披风 / 圣光壁垒，乌瑟尔肩铠 (ItemSparse, Titan 3.80.2.71312).
+    local medivhCloak = { 292925, 292924, 292917, 292902 }
+    local utherShoulders = { 292928, 292927, 292926 }
+    for name, family in pairs({ valanyrHealer = valanyrHealer, valanyrDps = valanyrDps, grommashRing = grommashRing, medivhCloak = medivhCloak, utherShoulders = utherShoulders }) do
         for _, id in ipairs(family) do
             local single = readItemsOrEmpty({ [id] = 1 })
             test.eq(single["legendary:" .. id], 1, name .. " variant tracked " .. id)
@@ -91,7 +94,7 @@ return function(test)
         GetItemCount = function() return 1 end,
     }, "forever", forever.resourceColumns)
     local foreverItems = foreverResult and foreverResult.items or {}
-    for _, id in ipairs({ 46017, 270186, 287188, 292900, 292883 }) do
+    for _, id in ipairs({ 46017, 270186, 287188, 292900, 292883, 292925, 292902, 292928, 292926 }) do
         test.eq(foreverItems["legendary:" .. id], nil, "non-Titan family has no legendary:" .. id)
     end
 end

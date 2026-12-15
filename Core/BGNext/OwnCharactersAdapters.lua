@@ -135,6 +135,10 @@ local TITAN_LEGENDARY_GROUPS = {
     -- P7 战歌回荡，格罗玛什之戒: base 292883 plus four higher item-level variants
     -- (ItemSparse, same Titan build).
     { 292900, 292899, 292898, 292897, 292883 },
+    -- P7 魔法旋涡，麦迪文披风: base 292902 plus three higher item-level variants.
+    { 292925, 292924, 292917, 292902 },
+    -- P7 圣光壁垒，乌瑟尔肩铠: base 292926 plus two higher item-level variants.
+    { 292928, 292927, 292926 },
 }
 
 local TITAN_UPGRADE_ITEMS = {
