@@ -126,6 +126,15 @@ local TITAN_LEGENDARY_GROUPS = {
     -- 270158 exchange reward in DB_Loot_Titan_P6.lua; 269845-269849 are its
     -- higher item-level variants in the Titan client item table).
     { 269849, 269848, 269847, 269846, 269845, 269842, 34334 },
+    -- P6 瓦兰奈尔，远古王者之锤: two Titan families (healer / DPS). IDs read from
+    -- ItemSparse of Titan build 3.80.2.71312 via wowdata; highest variant first,
+    -- original last. 46017 is the original (spell power) healer mace; 287189 is
+    -- the original (agility) DPS mace.
+    { 270186, 270185, 270184, 270183, 270182, 46017 },
+    { 287188, 287187, 287186, 287185, 287184, 287189 },
+    -- P7 战歌回荡，格罗玛什之戒: base 292883 plus four higher item-level variants
+    -- (ItemSparse, same Titan build).
+    { 292900, 292899, 292898, 292897, 292883 },
 }
 
 local TITAN_UPGRADE_ITEMS = {
