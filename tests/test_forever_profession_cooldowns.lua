@@ -176,7 +176,7 @@ return function(T)
         return table.concat(keys, ',')
     end
     local expectedKeys = {
-        forever = 'ironToGold,mithrilToTruesilver,mooncloth,saltShaker,transmute',
+        forever = 'diligentStudy,ironToGold,mithrilToTruesilver,mooncloth,saltShaker,transmute',
         vanilla = 'mooncloth,saltShaker,transmute',
         titan = 'alchemyResearch,alchemyTransmute,smeltTitansteel,glacialBag,ebonweave,icyPrism,inscriptionResearch,'
             .. 'minorInscription,moonshroud,spellweave',

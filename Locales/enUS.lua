@@ -29,6 +29,8 @@ L["%d时"] = "%dh"
 L["%d分"] = "%dm"
 L["<1分"] = "<1m"
 L["月布"] = "Mooncloth"
+L["潜心研究"] = "Diligent Study"
+L["传承天赋，每日冷却；只有学会该天赋的角色才会显示。"] = "Legacy talent with a daily cooldown. Shown only for characters that learned it."
 L["筛盐"] = "Salt Shaker"
 L["铭文研究"] = "Inscription Research"
 L["次级铭文"] = "Minor Inscription"
@@ -282,11 +284,14 @@ do -- BGNext 0.8.10 release text
     L["无限服奥妮克希亚掉落表补上 3 件任务物品（ID：18422、18705、21106）。"] = "Forever Onyxia: added 3 quest items to the drop list (IDs: 18422, 18705, 21106)."
     L["任务物品照旧不自动记账，不进入杂项和待拍队列。"] = "Quest items remain excluded from automatic recording, Misc and the pending auction queue."
     L["尚待游戏内验收：这三件物品的实际掉落、绑定信息及过滤表现；自动测试不能代替实机。"] = "Pending in-game validation: actual drops, binding information and filtering for these three items. Automated tests do not replace real clients."
+    L["时光服角色总览补上瓦兰奈尔橙锤（治疗版和输出版）、格罗玛什之戒、麦迪文披风和乌瑟尔肩铠，包含升级版本，同一件只显示最高版本。"] = "Titan character overview now includes both Val'anyr maces, Grommash's ring, Medivh's cloak and Uther's shoulders, including upgrades; only the highest owned variant is shown."
+    L["无限服角色总览「专业CD」加入传承天赋「潜心研究」，仅学会后显示，并修正部分法术接口下已学会却不显示的问题。"] = "Forever profession cooldowns now include the learned Legacy talent Diligent Study, with corrected ownership detection across spell APIs."
+    L["尚待游戏内验收：新增橙装显示，以及「潜心研究」学会、取消加点、施放和重新登录后的显示与倒计时。"] = "Pending in-game validation: added legendary items and Diligent Study display and timers after learning, unlearning, casting and logging in again."
     ns.updateText_now = {
-        "BGNext 0.8.37",
-        L["无限服奥妮克希亚掉落表补上 3 件任务物品（ID：18422、18705、21106）。"],
-        L["任务物品照旧不自动记账，不进入杂项和待拍队列。"],
-        L["尚待游戏内验收：这三件物品的实际掉落、绑定信息及过滤表现；自动测试不能代替实机。"],
+        "BGNext 0.8.38",
+        L["时光服角色总览补上瓦兰奈尔橙锤（治疗版和输出版）、格罗玛什之戒、麦迪文披风和乌瑟尔肩铠，包含升级版本，同一件只显示最高版本。"],
+        L["无限服角色总览「专业CD」加入传承天赋「潜心研究」，仅学会后显示，并修正部分法术接口下已学会却不显示的问题。"],
+        L["尚待游戏内验收：新增橙装显示，以及「潜心研究」学会、取消加点、施放和重新登录后的显示与倒计时。"],
     }
 end
 

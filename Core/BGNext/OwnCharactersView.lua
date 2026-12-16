@@ -465,6 +465,9 @@ end
 -- Anything else, including a missing profession list, is unknown and hidden:
 -- an older build may have stored a "ready" record for a recipe never learned.
 local function professionOwned(entry, snapshot, evidence)
+    -- Talent cooldowns have no profession; the collector stores them only for a
+    -- character that learned the spell, so a stored record is the proof.
+    if entry.learnedSpellOnly == true then return true end
     local professions = type(snapshot.professions) == "table" and snapshot.professions or nil
     if not professions then return false end
     local ids = type(entry.professionSpellIds) == "table" and entry.professionSpellIds
