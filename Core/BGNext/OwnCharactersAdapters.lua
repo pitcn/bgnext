@@ -406,7 +406,9 @@ end
 -- book ownership API, then the Classic-compatible spell-known calls. Missing
 -- evidence is deliberately false: an omitted cell is safer than a false ready
 -- checkmark on a character that only owns the profession.
-function M.isProfessionRecipeKnown(api, spellId)
+function M.isProfessionRecipeKnown(api, spellId, learnedSpellOnly)
+    -- Legacy talents may be absent from the spell book but known to IsPlayerSpell.
+    -- Only explicit talent entries accept positive evidence from any API.
     if type(api) ~= "table" or type(spellId) ~= "number" then return false end
     local spellBook = api.C_SpellBook
     local modern = type(spellBook) == "table" and spellBook.IsSpellKnown or nil
@@ -415,13 +417,15 @@ function M.isProfessionRecipeKnown(api, spellId)
         local bank = type(enum) == "table" and type(enum.SpellBookSpellBank) == "table"
             and enum.SpellBookSpellBank.Player or nil
         local ok, known = callAll(modern, spellId, bank)
-        return ok and known == true
+        if ok and known == true then return true end
+        if not learnedSpellOnly then return false end
     end
     for _, name in ipairs({ "IsPlayerSpell", "IsSpellKnown" }) do
         local legacy = api[name]
         if type(legacy) == "function" then
             local ok, known = callAll(legacy, spellId)
-            return ok and known == true
+            if ok and known == true then return true end
+            if not learnedSpellOnly then return false end
         end
     end
     return false
@@ -444,9 +448,9 @@ end
 -- module stores epoch timestamps, so active cooldowns are converted with both
 -- clocks. A missing clock, API, ownership proof or wrong-typed result yields
 -- nil so the column hides instead of displaying an incorrect state.
-function M.readProfessionCooldown(api, spellId)
+function M.readProfessionCooldown(api, spellId, learnedSpellOnly)
     if type(api) ~= "table" or type(spellId) ~= "number" then return nil end
-    if not M.isProfessionRecipeKnown(api, spellId) then return nil end
+    if not M.isProfessionRecipeKnown(api, spellId, learnedSpellOnly) then return nil end
     local start, duration
 
     local spellApi = api.C_Spell
@@ -484,7 +488,7 @@ end
 -- for every recipe. Salt Shaker is an owned item, not a learnable recipe.
 local function knownCooldownSpell(api, source)
     for _, id in ipairs(source.spellIds or {source.spellId}) do
-        if M.isProfessionRecipeKnown(api, id) then return id end
+        if M.isProfessionRecipeKnown(api, id, source.learnedSpellOnly) then return id end
     end
 end
 
@@ -972,6 +976,7 @@ local function addCooldownSpec(cooldownSpells, key, source)
     if type(source) ~= "table" or type(key) ~= "string" or type(source.spellId) ~= "number" then return end
     cooldownSpells[key] = {
         spellId = source.spellId,
+        learnedSpellOnly = source.learnedSpellOnly == true,
         professionSkillLineId = cooldownGateSkillLine(source),
         spellIds = source.spellIds,
         itemId = source.itemId,
@@ -1122,7 +1127,7 @@ function M.readResources(api, family, resourceColumns, selection)
                 if spec.itemId then
                     entry = readProfessionItemCooldown(api, spec)
                 else
-                    entry = M.readProfessionCooldown(api, knownCooldownSpell(api, spec))
+                    entry = M.readProfessionCooldown(api, knownCooldownSpell(api, spec), spec.learnedSpellOnly)
                 end
             end
             if type(entry) == "table" and next(entry) ~= nil then
