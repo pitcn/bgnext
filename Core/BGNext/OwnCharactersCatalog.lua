@@ -141,6 +141,14 @@ local CATALOG = {
                     professionSkillLineId = 171, professionSpellIds = { 2259, 3101, 3464, 11611 },
                     displayOnlyProfession = true,
                     iconItemId = 6037, iconFileDataId = 133222 },
+                -- Legacy-system talent, not a profession recipe: spell 1225469 (cooldown
+                -- category 82800000 ms = 23 h; referenced by TraitDefinition rows) was read
+                -- with wowdata from the local wowf 1.60.1.71427 zhCN client. Not every
+                -- character takes it, so it is collected and shown only when the
+                -- logged-in character has learned the spell (`learnedSpellOnly`).
+                { key = "diligentStudy", title = "潜心研究", spellId = 1225469,
+                    learnedSpellOnly = true,
+                    note = "传承天赋，每日冷却；只有学会该天赋的角色才会显示。" },
             }, true))
             return columns
         end)(),
