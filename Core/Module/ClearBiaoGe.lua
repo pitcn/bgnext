@@ -96,6 +96,9 @@ function BG.ClearBiaoGeUI()
     function BG.ClearBiaoGe(_type, FB)
         if not FB then return end
         if _type == "biaoge" then
+            local upgrade = BG.IsForever and FB == "BDforever" and
+                BG.ResolveBillLayout(FB, BiaoGe[FB]).version == 1
+
             for b = 1, Maxb[FB] + 1 do
                 BG.ClearBiaoGeByIndex(FB, b)
             end
@@ -147,6 +150,15 @@ function BG.ClearBiaoGeUI()
             end
 
             RecordClearBiaoGeMoney(FB)
+            if upgrade then
+                local fresh = BG.NewForeverBill(FB, BiaoGe[FB], BiaoGe.options)
+                fresh["boss" .. BG.ResolveBillLayout(FB, fresh).overview] = { jine4 = num }
+                BG.InvalidateForeverBillReferences(BiaoGe, FB)
+                if BG.InvalidatePendingLoot then BG.InvalidatePendingLoot(FB) end
+                if BG.trade then BG.trade.many, BG.trade.autoAuction = {}, {} end
+                BiaoGe[FB] = fresh
+                ReloadUI()
+            end
             return num
         end
     end
@@ -190,6 +202,9 @@ function BG.ClearBiaoGeUI()
             BG.PlaySound(1)
             if button == "LeftButton" then
                 EnsureManualClear()
+                StaticPopupDialogs["QINGKONGBIAOGE"].text = BG.IsForever and BG.FB1 == "BDforever"
+                    and BG.ResolveBillLayout(BG.FB1, BiaoGe[BG.FB1]).version == 1
+                    and L["清空旧版深穴账单后将重载界面，创建九首领新账单。确定继续？"] or L["确定清空表格？"]
                 StaticPopup_Show("QINGKONGBIAOGE")
             elseif button == "RightButton" then
                 GameTooltip:Hide()

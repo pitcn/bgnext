@@ -1,5 +1,20 @@
 # BGNext data inventory
 
+## Boss overflow and unsold bill display (2026-12-17)
+
+No fields or record shapes are added. A qualified current loot item that exceeds
+its boss capacity uses the existing current-ledger Miscellaneous item/log fields
+and existing clearing controls. Source, subject, storage and retention are the
+same as ordinary loot rows. No original loot-message text is newly retained.
+The fallback notice is local only. Manual bill announcements additionally show
+already recorded items whose buyer and amount are empty, with the existing
+unsold label; preview uses the same projection. Recipient and purpose remain
+the user's existing selected game chat channel and current-raid reconciliation.
+No buyer or amount is inferred, and there is no new automatic send, export,
+history, identifier or player profile. Risk: longer manually requested bills;
+existing paced sending and throttle-stop remain in effect. Actual client chat
+limits and mixed-group operation still require game validation.
+
 ## Local bid increment preference (2026-12-12)
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
@@ -290,3 +305,15 @@ The migration runs in a BGNext `BG.Init` callback after SavedVariables are loade
 ## Forever Diligent Study cooldown (2026-12-16)
 
 `professionCooldowns.diligentStudy` adds a sixth Forever cooldown key. Subject and source: only the logged-in character, positive ownership evidence from a spell-known API for public talent spell 1225469, and the client spell cooldown API. Purpose: display that character's talent cooldown. Stored fields: only `ready` or epoch `endsAt`, in the existing local own-character latest snapshot; replaced on collection, retained under existing snapshot retention and removed by feature clear/delete controls. No talent tree, ranks or history are stored. Recipients: none. No messages, other-player reads, account scans or export are added. Risk: unavailable ownership/cooldown APIs omit the entry; live talent API behavior remains unverified. The Titan legendary additions use the already inventoried fixed `legendary:<itemId>` counts and introduce no new record shape.
+
+## Barrow Deeps layout version (2026-12-17)
+
+`BiaoGe.BDforever.billLayoutVersion`: local bill metadata, number 2 for newly
+created or explicitly fully cleared bills only. Source: the addon's new-bill
+constructor, never a player or message. Purpose: distinguish nine-boss tail
+coordinates from unversioned eight-boss bills without moving old records.
+Storage: existing local bill table; follows that table's existing clear and
+retention lifecycle. Recipients: none. Controls: full clear creates a new bill;
+partial clear and reading never upgrade. Risk: coordinate confusion, addressed
+by one resolver before widget creation and a full UI reload at v1-to-v2 clear.
+No player identifiers, history, protocol or export fields are introduced.

@@ -505,28 +505,23 @@ BG.Init(function()
                 -- 已移除 CP 货币记账挂载点（第三方付费模块 BGV 提供）
                 return
             elseif zb and not zbNext then
-                local inSertItem = ""
                 if numb ~= Maxb[FB] - 1 then
-                    local has
-                    for i = 1, BG.GetMaxi(FB, numb) do
-                        local zb = BG.Frame[FB]["boss" .. Maxb[FB] - 1]["zhuangbei" .. i]
-                        if zb and zb:GetText() == "" then
-                            has = true
-                            break
+                    local misc = Maxb[FB] - 1
+                    for row = 1, BG.GetMaxi(FB, misc) do
+                        local zbMisc = BG.Frame[FB]["boss" .. misc]["zhuangbei" .. row]
+                        if zbMisc and zbMisc:GetText() == "" then
+                            _AddLootItem(itemID, FB, misc, link, Texture, level, Hope, count, typeID, lootplayer)
+                            BG.FrameLootMsg:AddMessage(format(L["%s格子已满，已记入杂项"],
+                                BG.Boss[FB]["boss" .. numb].name2))
+                            return
                         end
-                    end
-                    if has then
-                        local Hope = Hope and 1 or 0
-                        saveZaXiangNum = saveZaXiangNum + 1
-                        inSertItem = " |cffFFFF00|Hgarrmission:" .. format("BiaoGeInSertItem:%s:%s:%s:%s:%s:%s:%s:%s:%s",
-                            saveZaXiangNum, itemID, FB, Texture, level, Hope, count, typeID, lootplayer or "") .. "|h[" .. L["点击记入杂项"] .. "]|h|r"
                     end
                 end
 
                 BG.FrameLootMsg:AddMessage(icon .. format(
                     "|cffDC143C" .. L["自动记录失败：%s%s%s。因为%s< %s >%s的格子满了"], RR,
                     (AddTexture(Texture) .. link), levelText, "|cff" .. BG.Boss[FB]["boss" .. numb]["color"],
-                    BG.Boss[FB]["boss" .. numb]["name2"], RR) .. inSertItem .. icon)
+                    BG.Boss[FB]["boss" .. numb]["name2"], RR) .. icon)
                 local alertThrottle = BG.BGNext and BG.BGNext.AlertThrottle
                 if alertThrottle then
                     fullTableSoundThrottle = fullTableSoundThrottle or alertThrottle.new(30)
@@ -820,6 +815,10 @@ BG.Init(function()
             end
             -- 特殊物品固定记录到对应BOSS
             local __b = BG.Loot.itemToBoss[FB] and BG.Loot.itemToBoss[FB][itemID]
+            if __b and BG.IsForever and BG.ResolveBillLayout then
+                local layout = BG.ResolveBillLayout(FB, BiaoGe[FB])
+                if layout and __b > layout.bosses then __b = layout.misc end
+            end
             if __b then
                 AddLootItem(FB, __b, link, Texture, level, isHope, count, typeID, lootplayer)
                 return
