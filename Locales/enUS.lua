@@ -287,11 +287,14 @@ do -- BGNext 0.8.10 release text
     L["时光服角色总览补上瓦兰奈尔橙锤（治疗版和输出版）、格罗玛什之戒、麦迪文披风和乌瑟尔肩铠，包含升级版本，同一件只显示最高版本。"] = "Titan character overview now includes both Val'anyr maces, Grommash's ring, Medivh's cloak and Uther's shoulders, including upgrades; only the highest owned variant is shown."
     L["无限服角色总览「专业CD」加入传承天赋「潜心研究」，仅学会后显示，并修正部分法术接口下已学会却不显示的问题。"] = "Forever profession cooldowns now include the learned Legacy talent Diligent Study, with corrected ownership detection across spell APIs."
     L["尚待游戏内验收：新增橙装显示，以及「潜心研究」学会、取消加点、施放和重新登录后的显示与倒计时。"] = "Pending in-game validation: added legendary items and Diligent Study display and timers after learning, unlearning, casting and logging in again."
+L["无限服尾王记账格增加两格，首领格满后自动记入杂项；账单通报显示「流拍」装备，不计入收入。"] = "Forever final bosses gain two ledger rows. Full boss sections overflow to Miscellaneous; bill announcements show unsold items without adding income."
+L["补充海加尔峰、深穴及隐藏首领参考掉落。深穴旧账保留原栏位，完整清空后重载为九首领新账单；隐藏首领中文译名待核实。"] = "Updated Hyjal, Barrow Deeps and hidden-boss reference loot. Old Barrow Deeps bills keep their coordinates; fully clearing reloads into a nine-boss bill. The hidden boss Chinese name is provisional."
+L["尚待游戏内验收：实际掉落、旧账清空与支出保留、格满转杂项、流拍通报、长名称与缩放、混合团队拍卖。"] = "Pending in-game acceptance: actual drops, old-bill clearing and retained expenses, overflow, unsold announcements, long labels and scaling, and mixed-addon auctions."
     ns.updateText_now = {
-        "BGNext 0.8.38",
-        L["时光服角色总览补上瓦兰奈尔橙锤（治疗版和输出版）、格罗玛什之戒、麦迪文披风和乌瑟尔肩铠，包含升级版本，同一件只显示最高版本。"],
-        L["无限服角色总览「专业CD」加入传承天赋「潜心研究」，仅学会后显示，并修正部分法术接口下已学会却不显示的问题。"],
-        L["尚待游戏内验收：新增橙装显示，以及「潜心研究」学会、取消加点、施放和重新登录后的显示与倒计时。"],
+        "BGNext 0.8.39",
+        L["无限服尾王记账格增加两格，首领格满后自动记入杂项；账单通报显示「流拍」装备，不计入收入。"],
+        L["补充海加尔峰、深穴及隐藏首领参考掉落。深穴旧账保留原栏位，完整清空后重载为九首领新账单；隐藏首领中文译名待核实。"],
+        L["尚待游戏内验收：实际掉落、旧账清空与支出保留、格满转杂项、流拍通报、长名称与缩放、混合团队拍卖。"],
     }
 end
 
