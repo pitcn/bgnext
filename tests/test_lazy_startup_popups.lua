@@ -66,6 +66,10 @@ return function(T)
                 local before = source:sub(1, showPos - 1)
                 local ensure = before:match('([%w_]+%([^\n]*%))%s*$') or ''
                 local invoke = ensure .. '\n' .. show
+                if key == 'QINGKONGBIAOGE' then
+                    local prepare = assert(before:find('                EnsureManualClear()', 1, true))
+                    invoke = before:sub(prepare) .. show
+                end
                 if key == 'AUTO_QINGKONG_CONFIRM' then
                     local prepare = assert(before:find('            EnsureAutoClear()', 1, true))
                     invoke = before:sub(prepare) .. show

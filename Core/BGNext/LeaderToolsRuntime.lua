@@ -203,6 +203,8 @@ function M.currentContext()
     local fb = BG.FB1
     local bosses = type(fb) == "string" and tonumber(Maxb[fb]) or nil
     if not fb or not bosses or type(BiaoGe) ~= "table" or type(BiaoGe[fb]) ~= "table" then return nil end
+    local layout = BG.ResolveBillLayout and BG.ResolveBillLayout(fb, BiaoGe[fb])
+    if layout then bosses = layout.fines end
     local slots = tonumber(safeCall(BG.GetMaxi, fb, bosses + 1)) or 0
     return {
         root = BG.BGNext.DB, fb = fb, table = BiaoGe[fb], frames = BG.Frame and BG.Frame[fb],

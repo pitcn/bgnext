@@ -815,6 +815,10 @@ BG.Init(function()
             end
             -- 特殊物品固定记录到对应BOSS
             local __b = BG.Loot.itemToBoss[FB] and BG.Loot.itemToBoss[FB][itemID]
+            if __b and BG.IsForever and BG.ResolveBillLayout then
+                local layout = BG.ResolveBillLayout(FB, BiaoGe[FB])
+                if layout and __b > layout.bosses then __b = layout.misc end
+            end
             if __b then
                 AddLootItem(FB, __b, link, Texture, level, isHope, count, typeID, lootplayer)
                 return

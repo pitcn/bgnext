@@ -47,7 +47,7 @@ return function(test)
     test.eq(raids[1].phase, "P0", "UBRS is P0")
     test.eq(raids[1].id, "UBRSforever", "independent ledger key")
     test.eq(raids[1].mapID, 229, "Blackrock Spire map")
-    test.eq(#raids[2].bosses, 8, "eight Barrow Deeps encounters")
+    test.eq(#raids[2].bosses, 9, "nine Barrow Deeps bosses")
     test.eq(#raids[3].bosses, 13, "thirteen Hyjal Summit encounters")
     test.eq(#raids[4].bosses, 1, "standalone Onyxia")
     for i = 2, 4 do test.eq(raids[i].phase, "P1", "P1 raid") end

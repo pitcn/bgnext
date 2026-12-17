@@ -177,8 +177,8 @@ do
                 { 10, 5, 5, 5, 5, 5, 5, 5, 4, 5 })
         end
         if BG.IsForever then
-            for _, raid in ipairs(BG.ForeverRaids) do
-                local count = #raid.bosses
+            BG.ApplyForeverBillLayout = function(raid, layout)
+                local count = layout.bosses
                 local slots = {}
                 for b = 1, count do slots[b] = raid.rows and raid.rows[b] or 8 end
                 slots[count + 1], slots[count + 2] = 10, 8
@@ -188,6 +188,10 @@ do
                     wide and 4 or 3, count + 2,
                     wide and { 0, 5, 10, count + 1 } or { 0, split, count + 1 },
                     nil, nil, slots, nil, 8)
+            end
+            for _, raid in ipairs(BG.ForeverRaids) do
+                BG.ApplyForeverBillLayout(raid, BG.ResolveBillLayout(raid.id,
+                    type(BiaoGe) == "table" and BiaoGe[raid.id] or nil))
             end
         end
         if BG.IsVanilla_60 then
@@ -1195,7 +1199,7 @@ BG.Init(function()
 
     for _, FB in ipairs(BG.FBtable) do
         if not BiaoGe[FB] then
-            BiaoGe[FB] = {}
+            BiaoGe[FB] = BG.IsForever and BG.NewForeverBill and BG.ResolveBillLayout(FB) and BG.NewForeverBill(FB) or {}
         end
         BiaoGe[FB].tradeTbl = BiaoGe[FB].tradeTbl or {}
         for b = 1, 22 do

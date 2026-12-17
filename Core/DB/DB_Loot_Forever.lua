@@ -447,3 +447,8 @@ local ony = BG.Loot.ONYforever.N
 -- 18422, 18705, 21106: MYLoots_DungeonLoot 0.1.1 + FojjiCore_DungeonJournal 4.1.16 (two local sources).
 -- Reference drops only; keep encounter 1084 attribution and existing quest-item filters.
 ony.boss1 = { 17064, 17067, 17068, 17075, 17078, 17966, 18205, 18422, 18423, 18705, 18813, 21106, 228162, 228165, 228166, 278548, 278549, 278550, 278551, 278552, 278553, 279031, 279032, 279033, 279047 } -- 奥妮克希亚
+
+-- Public item/source facts from the 2026-12-17 candidate audit; live drops unverified.
+-- Candidate encounter 3488 / creature 259913 deliberately NOT registered.
+bd.boss9 = { 278613, 278655, 278913, 278924, 278925, 278946, 278951, 278956, 278970, 278988, 278678, 278985 }
+for _, id in ipairs(bd.boss9) do BG.Loot.itemToBoss.BDforever[id] = 9 end

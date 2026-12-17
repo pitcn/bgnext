@@ -58,7 +58,7 @@ return function(test)
         local n = #raid.bosses
         for boss = 1, n do
             local expected = raid.id == "UBRSforever" and ubrsRows[boss] or sizes[raid.id]
-            if boss == n then expected = expected + 2 end
+            if boss == (raid.id == "BDforever" and 8 or n) then expected = expected + 2 end
             test.eq(bg.GetMaxi(raid.id, boss), expected, raid.id .. " boss" .. boss)
         end
         for index, expected in ipairs({ 10, 8, 8, 5 }) do

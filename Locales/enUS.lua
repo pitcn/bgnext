@@ -3745,3 +3745,9 @@ L["加价幅度：设置→自动拍卖。"] = "Bid step: Settings > Auctions."
 L["拍卖记录可生成账单，请先核对。"] = "Review auction log; make bill."
 
 L["%s格子已满，已记入杂项"] = "%s is full; recorded under Miscellaneous"
+
+L["翁布里诺斯（译名待核实）"] = "Umbrinoth"
+
+L["翁布里诺斯*"] = "Umbrinoth*"
+
+L["清空旧版深穴账单后将重载界面，创建九首领新账单。确定继续？"] = "Clearing this legacy Barrow Deeps bill will reload the UI and create a new nine-boss bill. Continue?"

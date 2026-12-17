@@ -46,7 +46,7 @@ return function(test)
             end
         end
     end
-    test.eq(total, 89 + 231 + 25, "all 345 source boss/item associations")
+    test.eq(total, 101 + 231 + 25, "all 357 source boss/item associations")
     -- Duplicate source assignments remain visible in both reference pools.
     -- The single-target recorder retains its established first-boss choice.
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
@@ -81,7 +81,7 @@ return function(test)
         end
     end
 
-    -- (4) bosses without data stay empty (Umbrinoth is not added; misc rows stay empty too)
+    -- (4) miscellaneous reference rows stay empty
     for raid, indexes in pairs(X.empty) do
         for _, index in ipairs(indexes) do
             local pool = bg.Loot[raid].N["boss" .. index]
@@ -89,8 +89,8 @@ return function(test)
             test.eq(#pool, 0, raid .. " boss" .. index .. " stays empty")
         end
     end
-    test.eq(bg.Loot.BDforever.N.boss10, nil, "no ninth Barrow Deeps boss row")
-    test.eq(#bg.ForeverRaids[2].bosses, 8, "Barrow Deeps keeps its 8 client bosses")
+    test.eq(#bg.Loot.BDforever.N.boss9, 12, "hidden boss has twelve candidate drops")
+    test.eq(#bg.ForeverRaids[2].bosses, 9, "Barrow Deeps includes the hidden boss")
 
     -- (5) rare ilvl 75 pieces are kept
     for _, id in ipairs(X.ilvl75) do
