@@ -3743,3 +3743,5 @@ L["未拍/流拍可多选，同时最多10件。"] = "Select unsold; max 10 acti
 L["团员在拍卖卡片输入价格并出价。"] = "Enter a price; click Bid."
 L["加价幅度：设置→自动拍卖。"] = "Bid step: Settings > Auctions."
 L["拍卖记录可生成账单，请先核对。"] = "Review auction log; make bill."
+
+L["%s格子已满，已记入杂项"] = "%s is full; recorded under Miscellaneous"

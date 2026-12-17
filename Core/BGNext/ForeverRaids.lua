@@ -110,8 +110,10 @@ BG.Init(function()
                 local last = math.max(lastOccupiedRow(saved["boss" .. b]), bundled[b] or 0)
                 local original = slots[b] -- capacity supplied by AddDB, before compaction
                 local rows = raid.rows and raid.rows[b] or limit
+                local previousRows = rows
+                if b == #raid.bosses then rows = rows + 2 end
                 if last > original then BG.FBHeight[raid.id] = 960 end
-                slots[b] = last > rows and math.max(original, last) or rows
+                slots[b] = last > previousRows and math.max(rows, original, last) or rows
             end
         end
     end

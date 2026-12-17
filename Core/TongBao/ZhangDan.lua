@@ -7,6 +7,7 @@ local RN = ns.RN
 local RGB_16 = ns.RGB_16
 
 local Maxb = ns.Maxb
+local GetItemID = ns.GetItemID
 
 BG.tongBaoSendCD = 0.3
 BG.TongBaoButtons = {}
@@ -320,7 +321,9 @@ local function CreateListTable(onClick, tbl1)
                 local maijia = BG.Frame[FB]["boss" .. b]["maijia" .. i]
                 local jine = BG.Frame[FB]["boss" .. b]["jine" .. i]
                 if zhuangbei then
-                    if (tonumber(jine:GetText()) and tonumber(jine:GetText()) ~= 0)
+                    local unsold = b < Maxb[FB] and GetItemID(zhuangbei:GetText())
+                        and maijia:GetText() == "" and jine:GetText() == ""
+                    if unsold or (tonumber(jine:GetText()) and tonumber(jine:GetText()) ~= 0)
                         or (zhuangbei:GetText() ~= "" and (maijia:GetText() ~= "" or jine:GetText() ~= "")) then
                         local text
                         local jineText = jine:GetText()
@@ -346,6 +349,7 @@ local function CreateListTable(onClick, tbl1)
                         else
                             text = zhuangbeiText .. " " .. RGB_16(maijiaText, _r, _g, _b) .. " " .. jineText
                         end
+                        if unsold then text = L["流拍："] .. zhuangbei:GetText() end
                         table.insert(tbl_boss, text)
                     end
                 end

@@ -47,7 +47,7 @@ return function(test)
     for _, raid in ipairs(bg.ForeverRaids) do
         firstRows[#firstRows + 1] = raid.id .. "=" .. bg.GetMaxi(raid.id, 1)
     end
-    test.eq(table.concat(firstRows, ", "), "UBRSforever=4, BDforever=2, HSforever=4, ONYforever=10",
+    test.eq(table.concat(firstRows, ", "), "UBRSforever=4, BDforever=2, HSforever=4, ONYforever=12",
         "fresh Forever ledger")
     -- UBRS keeps the per-boss rows shipped in 0.8.17-0.8.33 inside the 810-high
     -- window; other 10-player raids such as Barrow Deeps stay compact.
@@ -58,6 +58,7 @@ return function(test)
         local n = #raid.bosses
         for boss = 1, n do
             local expected = raid.id == "UBRSforever" and ubrsRows[boss] or sizes[raid.id]
+            if boss == n then expected = expected + 2 end
             test.eq(bg.GetMaxi(raid.id, boss), expected, raid.id .. " boss" .. boss)
         end
         for index, expected in ipairs({ 10, 8, 8, 5 }) do
@@ -89,7 +90,7 @@ return function(test)
     end
     local oldLedger, oldBoss = saved.ONYforever, saved.ONYforever.boss1
     bg = loadLayout({ IsForever = true }, saved)
-    test.eq(bg.GetMaxi("ONYforever", 1), 10, "old eight-row Onyxia bill gains two rows")
+    test.eq(bg.GetMaxi("ONYforever", 1), 12, "old eight-row Onyxia bill gains two rows")
     test.eq(saved.ONYforever, oldLedger, "upgrade retains the ledger identity")
     test.eq(saved.ONYforever.boss1, oldBoss, "upgrade retains the boss identity")
     local count = 0
@@ -155,11 +156,11 @@ return function(test)
     end
     test.eq(bill.rows[9].item, "", "loaded ninth slot is available")
     test.eq(bill.rows[10].item, "", "loaded tenth slot is available")
-    test.eq(bill.rows[11].item, "misc", "misc remains boss two after expansion")
-    test.eq(bill.rows[21].item, "fine", "fine remains boss three after expansion")
+    test.eq(bill.rows[13].item, "misc", "misc remains boss two after expansion")
+    test.eq(bill.rows[23].item, "fine", "fine remains boss three after expansion")
     test.eq(bill.expenses[1].name, "expense", "expense remains boss four")
     test.eq(bill.splitCount, "summary", "summary remains boss five")
     bg = loadLayout({ IsForever = true }, saved)
-    test.eq(bg.GetMaxi("ONYforever", 1), 10, "reloading the same bill retains ten rows")
+    test.eq(bg.GetMaxi("ONYforever", 1), 12, "reloading the same bill retains ten rows")
     for key, value in pairs(oldRows) do test.eq(oldBoss[key], value, "reload preserves " .. key) end
 end

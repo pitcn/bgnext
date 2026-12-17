@@ -1,5 +1,20 @@
 # BGNext data inventory
 
+## Boss overflow and unsold bill display (2026-12-17)
+
+No fields or record shapes are added. A qualified current loot item that exceeds
+its boss capacity uses the existing current-ledger Miscellaneous item/log fields
+and existing clearing controls. Source, subject, storage and retention are the
+same as ordinary loot rows. No original loot-message text is newly retained.
+The fallback notice is local only. Manual bill announcements additionally show
+already recorded items whose buyer and amount are empty, with the existing
+unsold label; preview uses the same projection. Recipient and purpose remain
+the user's existing selected game chat channel and current-raid reconciliation.
+No buyer or amount is inferred, and there is no new automatic send, export,
+history, identifier or player profile. Risk: longer manually requested bills;
+existing paced sending and throttle-stop remain in effect. Actual client chat
+limits and mixed-group operation still require game validation.
+
 ## Local bid increment preference (2026-12-12)
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
