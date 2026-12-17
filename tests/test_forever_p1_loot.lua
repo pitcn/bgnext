@@ -46,7 +46,7 @@ return function(test)
             end
         end
     end
-    test.eq(total, 55 + 206 + 25, "all 286 source boss/item associations")
+    test.eq(total, 89 + 231 + 25, "all 345 source boss/item associations")
     -- Duplicate source assignments remain visible in both reference pools.
     -- The single-target recorder retains its established first-boss choice.
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
