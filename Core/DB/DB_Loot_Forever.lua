@@ -18,7 +18,7 @@ for _, raid in ipairs(BG.ForeverRaids) do
 end
 
 local loot = BG.Loot.UBRSforever.N
--- Equipment only. Quests, recipes and uncertain additions stay out of this
+-- Equipment reference pool. Quests, recipes and uncertain additions stay out of this
 -- initial reference pool. Boss order is BGNext's own ledger order.
 loot.boss1 = { 12905, 12926, 12927, 12929, 16672 }
 loot.boss2 = { 12589, 12603, 12606, 12609, 16695 }
@@ -26,7 +26,7 @@ loot.boss3 = { 12604, 12605, 12930 }
 loot.boss4 = { 13498, 13502, 18047, 18048 }
 loot.boss5 = { 12952, 12953, 12960, 16669, 22225 }
 loot.boss6 = { 12583, 12587, 12588, 12590, 12935, 12936, 12939, 12940, 16733, 18102, 18103, 18104, 22247 }
-loot.boss7 = { 12963, 12964, 12965, 12966, 12967, 12968, 12969, 16729, 22311 }
+loot.boss7 = { 12709, 12963, 12964, 12965, 12966, 12967, 12968, 12969, 16729, 22311 }
 loot.boss8 = { 12592, 12602, 13098, 13141, 13142, 16666, 16674, 16688, 16690, 16700, 16706, 16721, 16726, 16730, 22253, 22267, 22268, 22269 }
 loot.boss9 = { 22302, 22335, 22336, 22337, 22339, 22340, 22342, 22343 }
 
@@ -34,6 +34,7 @@ loot.boss9 = { 22302, 22335, 22336, 22337, 22339, 22340, 22342, 22343 }
 -- 图纸同样固定记录（其他首领的图纸仍记杂项）。表由 DB_Loot_BlackWhiteList.lua 保留。
 BG.Loot.itemToBoss = BG.Loot.itemToBoss or {}
 BG.Loot.itemToBoss.UBRSforever = {
+    [12709] = 7, -- The Beast; public item/source fact, live drop unverified.
     -- 2 索拉卡·火冠
     [12589] = 2, -- 尘羽腰带
     [12603] = 2, -- 深夜外套
@@ -155,6 +156,7 @@ BG.Loot.itemToBoss.BDforever = {
     [279034] = 7,
     [279035] = 7,
     [279036] = 7,
+    [269027] = 8, -- Approved reference entry; equipable quest-chain starter, live acceptance pending.
     [279503] = 8,
     [278944] = 8,
     [278976] = 8,
@@ -426,7 +428,7 @@ bd.boss6 = { 279499, 278665, 278671, 278937, 278940, 278941, 278943, 278945, 278
 
 bd.boss7 = { 279498, 278556, 278670, 278916, 278964, 278965, 278966, 278967, 278968, 278969, 279034, 279035, 279036 }
 
-bd.boss8 = { 279503, 278944, 278976, 278977, 278978, 278979, 278980, 278981, 279037, 279038, 279039 }
+bd.boss8 = { 269027, 279503, 278944, 278976, 278977, 278978, 278979, 278980, 278981, 279037, 279038, 279039 }
 
 local hs = BG.Loot.HSforever.N
 hs.boss1 = { 18202, 278202, 278203, 278204, 278205, 278206, 278207, 278208, 278209, 278210, 278211, 278212, 278213, 278214, 278215, 278496, 278509, 278513, 278519 } -- 班达拉尔
@@ -448,7 +450,7 @@ local ony = BG.Loot.ONYforever.N
 -- Reference drops only; keep encounter 1084 attribution and existing quest-item filters.
 ony.boss1 = { 17064, 17067, 17068, 17075, 17078, 17966, 18205, 18422, 18423, 18705, 18813, 21106, 228162, 228165, 228166, 278548, 278549, 278550, 278551, 278552, 278553, 279031, 279032, 279033, 279047 } -- 奥妮克希亚
 
--- Public item/source facts from the 2026-12-17 candidate audit; live drops unverified.
+-- Public item/source facts from the 2026-12-17 and 2026-12-18 audits; live drops unverified.
 -- Candidate encounter 3488 / creature 259913 deliberately NOT registered.
-bd.boss9 = { 278613, 278655, 278913, 278924, 278925, 278946, 278951, 278956, 278970, 278988, 278678, 278985 }
+bd.boss9 = { 278613, 278655, 278913, 278924, 278925, 278946, 278951, 278956, 278970, 278988, 278678, 278985, 278608, 278917, 278922, 278923, 278926, 278986, 278990, 280573 }
 for _, id in ipairs(bd.boss9) do BG.Loot.itemToBoss.BDforever[id] = 9 end

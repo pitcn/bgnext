@@ -128,6 +128,11 @@ return function(test)
     -- (1) gear lands on its boss, not misc (Maxb - 1 = 9)
     test.eq(dropInto("UBRSforever", map, 12930, 4), 3, "杰德 gear goes to boss 3")
     test.eq(dropInto("UBRSforever", map, 16669, 4), 5, "盖斯 gear goes to boss 5")
+    test.eq(dropInto("UBRSforever", map, 12709, 4), 7, "The Beast item has fixed attribution without encounter")
+    local beastPool = loadDB(true).Loot.UBRSforever.N.boss7
+    local found = 0
+    for _, id in ipairs(beastPool) do if id == 12709 then found = found + 1 end end
+    test.eq(found, 1, "12709 occurs once in The Beast reference pool")
     -- (2) recipes go to their boss
     test.eq(dropInto("UBRSforever", map, 12834, 9), 4, "古拉鲁克 plan goes to boss 4")
     test.eq(dropInto("UBRSforever", map, 18657, 9), 2, "索拉卡 plan goes to boss 2")
@@ -226,13 +231,13 @@ return function(test)
         test.eq(seen[id], nil, "no duplicate id " .. id)
         seen[id] = boss
         count = count + 1
-        test.eq(boss >= 2 and boss <= 5, true, "boss in 2..5 for " .. id)
+        test.eq((boss >= 2 and boss <= 5) or boss == 7, true, "boss in 2..5 or 7 for " .. id)
         test.eq(map[id], boss, "loaded table matches text for " .. id)
     end
     local n = 0
     for _ in pairs(map) do n = n + 1 end
-    test.eq(count, 23, "23 mapped items")
-    test.eq(n, 23, "loaded table has 23 items")
+    test.eq(count, 24, "24 mapped items")
+    test.eq(n, 24, "loaded table has 24 items")
     for _, id in ipairs({ 12806, 12696, 262890 }) do
         test.eq(map[id], nil, "excluded item " .. id .. " absent")
     end
