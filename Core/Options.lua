@@ -1490,9 +1490,9 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
         -- 进本自动清空表格
         do
             -- Forever replaces the lockout popup with its own prompt and switch;
-            -- every other client keeps the original option untouched.
+            -- other clients retain their existing switch and share the new trigger rules.
             local name = BG.IsForever and "foreverBillResetPrompt" or "autoQingKong"
-            local title = BG.IsForever and L["新团队/进度重置后询问清空账单"] or L["进本自动清空表格"]
+            local title = L["新活动进本后询问清账"]
             if BG.IsForever and BiaoGe.options[name] == nil and BiaoGe.options["autoQingKong"] == 0 then
                 BiaoGe.options[name] = 0 -- keep an earlier "off" choice
             end
@@ -1500,8 +1500,7 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
             BiaoGe.options[name] = BiaoGe.options[name] or BG.options[name .. "reset"]
             local ontext = {
                 title,
-                BG.IsForever and L["进入新团队，或副本进度重置后第一次进本时，弹窗询问是否清空上次账单。只询问，不会自动清空；战斗中不弹，脱战后再判断。"]
-                    or L["当你进入一个新CD团本时，表格会自动清空。"],
+                L["活着进入团本且确认新活动后询问一次；跑尸和出本不提醒。不确定时保留旧账，可手动开始新账。不会自动清空。"],
                 -- " ",
                 -- L[""],
             }

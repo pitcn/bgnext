@@ -1,5 +1,36 @@
 # BGNext data inventory
 
+## New-activity bill reminder (2026-12-18)
+
+`BiaoGe.BGNext.billResetGeneration` is a nonnegative local integer incremented
+only by explicit whole-table clearing. It identifies a bill generation, never
+a player or team session, and contains no raid history. It is retained until
+BGNext data is reset. Partial clears and boss roster updates do not increment it.
+
+`BiaoGe.BGNext.billResetActivity` contains only `generation`, `at`, and at most
+64 `scopes` keyed by numeric instance ID and difficulty. Each scope contains
+only a numeric `lockout` baseline and an `answered` boolean. Subject/source:
+the current owner-visible saved-instance API, local generation and explicit
+clear/keep answer. Purpose: combine team and progress reasons, including
+combined-table ranges, without prompting twice after reload. Storage: existing
+local BGNext namespace; one current set, deleted on full clear or after seven
+days from initial creation (reads and boss kills never extend expiry). Recipients:
+none. Controls: reminder checkbox, explicit answer, existing table/data clear.
+Sanitization rebuilds every field, bounds scope count and rejects malformed or
+future-dated metadata. No roster copy, name hash, team signature, bill snapshot,
+message or history is persisted. Exact bill previews, current roster comparison,
+observed group-leave evidence and cancelled requests are memory-only. Preview
+checks run only while a confirmation is visible and stop on close.
+
+The older `billResetPrompt` marker below is retained only as legacy sanitized
+metadata and is no longer consulted by runtime entry decisions. Missing old
+rosters or missing lockout IDs are unknown; no modal prompt or automatic clear
+is authorized. Existing single-settlement seven-day lifecycle remains in force.
+Risk: fewer reminders when evidence is absent; the player can explicitly open
+a confirmation from the non-modal new-bill entry. Live API/UI behavior remains
+unverified on both client families.
+
+
 ## Boss overflow and unsold bill display (2026-12-17)
 
 No fields or record shapes are added. A qualified current loot item that exceeds

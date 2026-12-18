@@ -20,7 +20,7 @@ local function decide(choice)
     request.decided = true
     current = nil
     if frame then frame:Hide() end
-    local callback = choice == "clear" and request.onClear or request.onKeep
+    local callback = choice == "clear" and request.onClear or choice == "whole" and request.onWhole or request.onKeep
     if type(callback) == "function" then callback() end
 end
 
@@ -52,6 +52,8 @@ local function ensureFrame()
 
     frame.clearButton = BG.CreateButton(frame)
     frame.clearButton:SetScript("OnClick", function() decide("clear") end)
+    frame.wholeButton = BG.CreateButton(frame)
+    frame.wholeButton:SetScript("OnClick", function() decide("whole") end)
     frame.keepButton = BG.CreateButton(frame)
     frame.keepButton:SetScript("OnClick", function() decide("keep") end)
 
@@ -89,18 +91,25 @@ end
 function M.show(opts)
     if type(opts) ~= "table" or current then return false end
     local f = ensureFrame()
-    current = { onClear = opts.onClear, onKeep = opts.onKeep }
+    current = { onClear = opts.onClear, onKeep = opts.onKeep, onWhole = opts.onWhole }
 
     f.title:SetText(L["清空上次账单？"])
     f.message:SetWidth(380)
-    f.message:SetText(string.format(L[messageKey(opts)], tostring(opts.fbName or "")))
-    f.clearButton:SetText(L["清空上次账单"])
+    f.message:SetText(opts.message or string.format(L[messageKey(opts)], tostring(opts.fbName or "")))
+    f.clearButton:SetText(opts.clearLabel or L["清空上次账单"])
     f.keepButton:SetText(L["保留"])
     local clearWidth = math.max(110, f.clearButton:GetFontString():GetStringWidth() + 30)
     local keepWidth = math.max(90, f.keepButton:GetFontString():GetStringWidth() + 30)
     f.clearButton:SetSize(clearWidth, 25)
     f.keepButton:SetSize(keepWidth, 25)
-    local total = clearWidth + keepWidth + 10
+    local wholeWidth = 0
+    if opts.onWhole then
+        f.wholeButton:SetText(L["清空表格"])
+        wholeWidth = math.max(110, f.wholeButton:GetFontString():GetStringWidth() + 30)
+        f.wholeButton:SetSize(wholeWidth, 25)
+        f.wholeButton:Show()
+    else f.wholeButton:Hide() end
+    local total = clearWidth + keepWidth + 10 + (wholeWidth > 0 and wholeWidth + 10 or 0)
     local width = math.max(420, total + 40)
     f.message:SetWidth(width - 40)
     f:SetSize(width, 40 + f.message:GetStringHeight() + 25 + 25 + 12)
@@ -108,8 +117,14 @@ function M.show(opts)
     f.clearButton:SetPoint("BOTTOMLEFT", f, "BOTTOM", -total / 2, 12)
     f.keepButton:ClearAllPoints()
     f.keepButton:SetPoint("LEFT", f.clearButton, "RIGHT", 10, 0)
+    f.wholeButton:SetPoint("LEFT", f.keepButton, "RIGHT", 10, 0)
     f:Show()
     return true
+end
+
+function M.cancel()
+    current = nil
+    if frame then frame:Hide() end
 end
 
 function M.isShown()

@@ -1,7 +1,9 @@
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
--- Pure decision layer for the Forever-only "ask before clearing the previous
+-- Legacy scalar-marker helpers (kept for existing sanitized metadata).
+-- The shared runtime uses activity/scope/newBill below, never roster stamps.
+-- Original decision layer for the Forever-only "ask before clearing the previous
 -- bill" prompt. It decides whether to ask, de-duplicates the question and keeps
 -- a combat-deferral state machine. It performs no clearing, no Blizzard API
 -- call and no UI work. The only persisted record is a single scalar marker,
@@ -64,9 +66,6 @@ function M.shouldAsk(ctx, marker)
                     observe = resetKey
                 end
             end
-        else
-            resetKey = M.resetKey(info.instanceID, stamp, nil)
-            reset = askedKey ~= resetKey
         end
     end
 
@@ -191,6 +190,36 @@ function M.clearDeferred(state)
 end
 
 M.MAX_AGE = MAX_AGE
+
+-- One bounded set for the current bill generation. Only numeric scope/lockout
+-- scalars persist; the roster and session-continuity evidence stay in memory.
+function M.activity(root, now)
+    local a = root.billResetActivity
+    local generation = root.billResetGeneration or 0
+    if type(a) ~= "table" or a.generation ~= generation or type(a.at) ~= "number"
+        or now < a.at or now - a.at >= MAX_AGE then
+        a = { generation = generation, at = now, scopes = {} }
+        root.billResetActivity = a
+    end
+    return a
+end
+
+function M.scope(root, instanceID, difficulty, now)
+    local a = M.activity(root, now)
+    local key = tostring(instanceID) .. ":" .. tostring(difficulty)
+    if not a.scopes[key] then
+        local count = 0
+        for _ in pairs(a.scopes) do count = count + 1 end
+        if count >= 64 then return nil end -- fail closed, never evict answers
+        a.scopes[key] = {}
+    end
+    return a.scopes[key]
+end
+
+function M.newBill(root)
+    root.billResetGeneration = (root.billResetGeneration or 0) + 1
+    root.billResetActivity = nil
+end
 
 BG.BGNext.BillResetPrompt = M
 return M
