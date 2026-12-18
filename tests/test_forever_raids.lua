@@ -58,8 +58,10 @@ return function(test)
     for block in source:gmatch("if BG%.IsForever then(.-)\n        end") do blocks[#blocks + 1] = block end
     test.eq(#blocks >= 2, true, "Forever layouts and raid registration are wired")
     local configs, registrations = {}, {}
+    BG.BossNumtbl, BG.FBHeight = {}, {}
     local env = setmetatable({ BG = BG, L = ns.L, mainFrameWidth = 1275, mainFrameWidth2 = 1685,
         AddDB = function(id, width, height, columns, maxb, splits, _, _, slots)
+            BG.BossNumtbl[id], BG.FBHeight[id] = splits, height
             slots[#slots + 1], slots[#slots + 2] = 8, 5
             configs[id] = { maxb = maxb, splits = splits, slots = slots, columns = columns }
         end }, { __index = _G })
@@ -67,7 +69,7 @@ return function(test)
     test.eq(configs.HSforever.columns, 4, "Hyjal leaves room for long boss labels")
     ns.Maxi = {}
     for id, config in pairs(configs) do ns.Maxi[id] = config.slots end
-    BG.Maxi, BG.FBHeight = 40, { UBRSforever = 810 }
+    BG.Maxi = 40
     local previousSave = BiaoGe
     BiaoGe = { UBRSforever = { boss2 = { zhuangbei7 = "item:12930", maijia7 = "Fixture" } } }
     for _, callback in ipairs(initCallbacks) do callback() end

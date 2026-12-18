@@ -39,7 +39,7 @@ local COLUMNS = {
     trade = {
         { key = "item", label = L["物品"], width = 166, justify = "LEFT" },
         { key = "player", label = L["交易对象"], width = 110, justify = "LEFT" },
-        { key = "amount", label = L["金额"], width = 80, justify = "RIGHT" },
+        { key = "amount", label = L["金额"], width = 320, justify = "RIGHT" },
         { key = "time", label = L["时间"], width = 80, justify = "CENTER" },
         { key = "status", label = L["状态"], width = 150, justify = "CENTER" },
     },
@@ -1068,6 +1068,28 @@ local function acquireRow(win, index)
     local offsets = win.offsets
     for position, column in ipairs(M.columns(win.kind)) do
         row.cells[column.key] = newCell(row, column, offsets[position])
+    end
+
+    local amountCell = row.cells.amount
+    if amountCell then
+        amountCell:EnableMouse(true)
+        amountCell:SetScript("OnEnter", function(self)
+            row.stripe:Show()
+            if type(GameTooltip) ~= "table" then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 0, 0)
+            GameTooltip:ClearLines()
+            local data = row.data or {}
+            local text = data.amountText or ""
+            if type(data.myGold) == "number" or type(data.theirGold) == "number" then
+                text = M.goldText(data)
+            end
+            tipLine("body", text, true, 1, 0.82, 0)
+            GameTooltip:Show()
+        end)
+        amountCell:SetScript("OnLeave", function()
+            row.stripe:Hide()
+            if type(GameTooltip) == "table" then GameTooltip:Hide() end
+        end)
     end
 
     local itemCell = row.cells.item

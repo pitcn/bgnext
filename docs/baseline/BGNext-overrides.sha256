@@ -5,7 +5,7 @@ e29a64cc77ab6f3ef4386973bec4a4cf06d4c34dbd718b46e64bb71b0f888b92  BGLite.toc
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
 44e8c2517ccef3201eec54381c22e38b0845c9921d7a2540ae27f39f3e439347  Core/BiaoGe.lua
 # 2026-12-13: Titan Karazhan misc 20 rows, window 980
-c4f592916e97a595b30e393f318a9543e1b0d3511aed50664acfc7f854f46436  Core/DB/DB.lua
+6902971df6eef2bfbda5f353564b4bf7e5da4d8a4b7468b81984acc097d6a54a  Core/DB/DB.lua
 e09dd12c3dcf29749d965fbd089ed9a6d7f775f285d0ce125d7b0fb5be27940b  Core/DB/DB.xml
 1a9cda6458e8f91f899f7e6d3b01240ad215bb72c82ada8e4d532ed896e2af4b  Core/DB/DB_BossName.lua
 6cbb5af626f2ec9c715feedc86da789e0b6ec020b28ac2dd46e5a78cd3917886  Core/DB/DB_EncounterID.lua

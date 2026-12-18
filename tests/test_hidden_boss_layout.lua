@@ -43,7 +43,7 @@ return function(T)
     end
     local bg, ns, env=boot(old)
     T.eq(ns.Maxb.BDforever,10,"late-loaded old ledger controls keep fines at ten")
-    T.eq(bg.GetMaxi("BDforever",9,true),10,"old miscellaneous capacity")
+    T.eq(bg.GetMaxi("BDforever",9,true),15,"old miscellaneous capacity")
     T.eq(bg.GetMaxi("BDforever",10,true),8,"old fines capacity")
     T.eq(bg.GetMaxi("BDforever",11,true),8,"old expense capacity")
     T.eq(bg.GetMaxi("BDforever",12,true),5,"old overview capacity")

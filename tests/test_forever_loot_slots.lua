@@ -61,7 +61,7 @@ return function(test)
             if boss == (raid.id == "BDforever" and 8 or n) then expected = expected + 2 end
             test.eq(bg.GetMaxi(raid.id, boss), expected, raid.id .. " boss" .. boss)
         end
-        for index, expected in ipairs({ 10, 8, 8, 5 }) do
+        for index, expected in ipairs({ raid.id == "BDforever" and 15 or 10, 8, 8, 5 }) do
             test.eq(bg.GetMaxi(raid.id, n + index, true), expected, raid.id .. " footer " .. index)
         end
     end
@@ -125,6 +125,28 @@ return function(test)
     test.eq(bg.GetMaxi("HSforever", 2), 8, "a bundled item can still reference an otherwise empty row")
     test.eq(bg.GetMaxi("HSforever", 13), 8, "loot-only row of the final boss")
     test.eq(bg.GetMaxi("HSforever", 12), 4, "other bosses compact independently")
+
+    -- Conservatively reserve top controls, section gaps and bottom actions for
+    -- both main/reconciliation tables, including occupied legacy boss rows.
+    for _, version in ipairs({1, 2}) do
+        local ledger = { billLayoutVersion = version }
+        for b = 1, version == 1 and 8 or 9 do
+            ledger["boss" .. b] = { zhuangbei40 = "fixture" }
+        end
+        local tall = loadLayout({ IsForever = true }, { BDforever = ledger })
+        local bounds = tall.BossNumtbl.BDforever
+        for col = 1, #bounds do
+            local bottom = 180
+            local last = bounds[col + 1] or tall.Maxb.BDforever + 2
+            for b = bounds[col] + 1, last do
+                bottom = bottom + tall.GetMaxi("BDforever", b, true) * 23 + 20
+            end
+            test.eq(bottom <= tall.FBHeight.BDforever, true, "deep ledger column stays above bottom controls")
+        end
+        local resolved = tall.ResolveBillLayout("BDforever", ledger)
+        test.eq(tall.GetMaxi("BDforever", resolved.misc, true), 15, "both deep versions gain fifteen rows")
+        test.eq(resolved.misc, version == 1 and 9 or 10, "misc coordinate remains stable")
+    end
 
     -- The bill projection and the manual history summary use the same public
     -- bounds as the ledger widgets, auction accounting and announcements.
