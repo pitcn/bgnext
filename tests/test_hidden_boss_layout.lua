@@ -82,7 +82,12 @@ return function(T)
             local start=assert(clear:find("    function BG.ClearBiaoGeByIndex",1,true))
             local finish=assert(clear:find("    local function EnsureManualClear",start,true))
             setfenv(assert(loadstring(clear:sub(start,finish-1))),env)()
+            -- Exercise the merged generation path during the real v1 replacement.
+            setfenv(assert(loadfile("Core/BGNext/BillResetPrompt.lua")),env)()
+            bg.BGNext.DB={billResetGeneration=7,billResetActivity={generation=7,at=0,scopes={}}}
             bg.ClearBiaoGe("biaoge","BDforever")
+            T.eq(bg.BGNext.DB.billResetGeneration,8,"v1 full clear advances generation once")
+            T.eq(bg.BGNext.DB.billResetActivity,nil,"v1 replacement discards old scope answers")
             local fresh=env.BiaoGe.BDforever
             T.eq(env.BiaoGe.UBRSforever.tradeTbl[1][1].FB,"UBRSforever","cross-table bundles drop stale deep references")
             T.eq(#env.BiaoGe.UBRSforever.tradeTbl[1],1,"other bundle items survive")

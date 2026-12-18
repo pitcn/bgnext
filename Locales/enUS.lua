@@ -290,11 +290,14 @@ do -- BGNext 0.8.10 release text
 L["无限服尾王记账格增加两格，首领格满后自动记入杂项；账单通报显示「流拍」装备，不计入收入。"] = "Forever final bosses gain two ledger rows. Full boss sections overflow to Miscellaneous; bill announcements show unsold items without adding income."
 L["补充海加尔峰、深穴及隐藏首领参考掉落。深穴旧账保留原栏位，完整清空后重载为九首领新账单；隐藏首领中文译名待核实。"] = "Updated Hyjal, Barrow Deeps and hidden-boss reference loot. Old Barrow Deeps bills keep their coordinates; fully clearing reloads into a nine-boss bill. The hidden boss Chinese name is provisional."
 L["尚待游戏内验收：实际掉落、旧账清空与支出保留、格满转杂项、流拍通报、长名称与缩放、混合团队拍卖。"] = "Pending in-game acceptance: actual drops, old-bill clearing and retained expenses, overflow, unsold announcements, long labels and scaling, and mixed-addon auctions."
+L["无限服深穴杂项扩至15行并补充10件参考掉落；当前团交易金额列加宽并增加完整提示。"] = "Forever: 15 miscellaneous rows in Barrow Deeps and 10 added reference drops; wider current-raid trade amounts with full tooltips."
+L["清账提醒仅在确认新团队或新进度时询问；未知旧账可手动开始新账，支持只清当前副本或清空整表。"] = "Bill reminders ask only after a confirmed new team or lockout. Start a new bill manually when ownership is unknown; clear this instance or the whole table."
+L["尚待游戏内验收：新增掉落、深穴布局、交易提示及跑尸、回城、换团、重连时的清账提醒。"] = "Pending in-game acceptance: new drops, Barrow Deeps layout, trade tooltips, and reminders during corpse runs, town returns, team changes and reconnects."
     ns.updateText_now = {
-        "BGNext 0.8.39",
-        L["无限服尾王记账格增加两格，首领格满后自动记入杂项；账单通报显示「流拍」装备，不计入收入。"],
-        L["补充海加尔峰、深穴及隐藏首领参考掉落。深穴旧账保留原栏位，完整清空后重载为九首领新账单；隐藏首领中文译名待核实。"],
-        L["尚待游戏内验收：实际掉落、旧账清空与支出保留、格满转杂项、流拍通报、长名称与缩放、混合团队拍卖。"],
+        "BGNext 0.8.40",
+        L["无限服深穴杂项扩至15行并补充10件参考掉落；当前团交易金额列加宽并增加完整提示。"],
+        L["清账提醒仅在确认新团队或新进度时询问；未知旧账可手动开始新账，支持只清当前副本或清空整表。"],
+        L["尚待游戏内验收：新增掉落、深穴布局、交易提示及跑尸、回城、换团、重连时的清账提醒。"],
     }
 end
 
