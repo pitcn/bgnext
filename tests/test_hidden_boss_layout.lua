@@ -43,7 +43,7 @@ return function(T)
     end
     local bg, ns, env=boot(old)
     T.eq(ns.Maxb.BDforever,10,"late-loaded old ledger controls keep fines at ten")
-    T.eq(bg.GetMaxi("BDforever",9,true),10,"old miscellaneous capacity")
+    T.eq(bg.GetMaxi("BDforever",9,true),15,"old miscellaneous capacity")
     T.eq(bg.GetMaxi("BDforever",10,true),8,"old fines capacity")
     T.eq(bg.GetMaxi("BDforever",11,true),8,"old expense capacity")
     T.eq(bg.GetMaxi("BDforever",12,true),5,"old overview capacity")
@@ -82,7 +82,12 @@ return function(T)
             local start=assert(clear:find("    function BG.ClearBiaoGeByIndex",1,true))
             local finish=assert(clear:find("    local function EnsureManualClear",start,true))
             setfenv(assert(loadstring(clear:sub(start,finish-1))),env)()
+            -- Exercise the merged generation path during the real v1 replacement.
+            setfenv(assert(loadfile("Core/BGNext/BillResetPrompt.lua")),env)()
+            bg.BGNext.DB={billResetGeneration=7,billResetActivity={generation=7,at=0,scopes={}}}
             bg.ClearBiaoGe("biaoge","BDforever")
+            T.eq(bg.BGNext.DB.billResetGeneration,8,"v1 full clear advances generation once")
+            T.eq(bg.BGNext.DB.billResetActivity,nil,"v1 replacement discards old scope answers")
             local fresh=env.BiaoGe.BDforever
             T.eq(env.BiaoGe.UBRSforever.tradeTbl[1][1].FB,"UBRSforever","cross-table bundles drop stale deep references")
             T.eq(#env.BiaoGe.UBRSforever.tradeTbl[1],1,"other bundle items survive")
@@ -104,18 +109,29 @@ return function(T)
     source=source:sub(1,assert(source:find("\n    local f = fixture()",1,true))-1)
     source=source:gsub("return function%(test%)","",1)
     local fixture=assert(loadstring(source.."\nreturn fixture"))()
-    for _,version in ipairs({1,2}) do
-        local f=fixture("BDforever")
-        f.bg.IsForever=true; f.bg.ForeverRaids=bg.ForeverRaids
-        f.bg.ResolveBillLayout=bg.ResolveBillLayout
-        if version==2 then f.env.BiaoGe.BDforever.billLayoutVersion=2 end
-        for _,raid in ipairs(bg.ForeverRaids) do f.bg.Loot[raid.id]={N={}} end
-        setfenv(assert(loadfile("Core/DB/DB_Loot_Forever.lua")),f.env)()
-        f.ready=true
-        f.emit("CHAT_MSG_LOOT","LOOT_ITEM_SELF:item:278613")
-        f.advance(.2)
-        T.eq(f.item(9),"item:278613","hidden loot routes through the real event writer")
-        T.eq(f.bg.ResolveBillLayout("BDforever",f.env.BiaoGe.BDforever).misc,
-            version==1 and 9 or 10,"v1 miscellaneous and v2 boss nine remain distinct")
+    for _,id in ipairs({269027,278613,278608,278917,278922,278923,278926,278986,278990,280573}) do
+        for _,version in ipairs({1,2}) do
+            local f=fixture("BDforever")
+            f.bg.IsForever=true; f.bg.ForeverRaids=bg.ForeverRaids
+            f.bg.ResolveBillLayout=bg.ResolveBillLayout
+            if version==2 then f.env.BiaoGe.BDforever.billLayoutVersion=2 end
+            for _,raid in ipairs(bg.ForeverRaids) do f.bg.Loot[raid.id]={N={}} end
+            setfenv(assert(loadfile("Core/DB/DB_Loot_Forever.lua")),f.env)()
+            -- 269027 is explicitly approved for reference inclusion; live acceptance pending.
+            -- A quest-bound API result must still be filtered from every bill row.
+            if id==269027 then
+                f.ready=true; f.bindType=4
+                f.emit("CHAT_MSG_LOOT","LOOT_ITEM_SELF:item:"..id); f.advance(.2)
+                for b=1,16 do T.eq(f.item(b),nil,"quest-bound G2 remains filtered") end
+                T.eq(f.bg.Loot.whitelist[id],nil,"G2 has no whitelist bypass")
+                f.bindType=1
+            end
+            f.ready=true
+            f.emit("CHAT_MSG_LOOT","LOOT_ITEM_SELF:item:"..id)
+            f.advance(.2)
+            T.eq(f.item(id==269027 and 8 or 9),"item:"..id,"hidden loot routes through the real event writer")
+            T.eq(f.bg.ResolveBillLayout("BDforever",f.env.BiaoGe.BDforever).misc,
+                version==1 and 9 or 10,"v1 miscellaneous and v2 boss nine remain distinct")
+        end
     end
 end

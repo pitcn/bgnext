@@ -181,7 +181,7 @@ do
                 local count = layout.bosses
                 local slots = {}
                 for b = 1, count do slots[b] = raid.rows and raid.rows[b] or 8 end
-                slots[count + 1], slots[count + 2] = 10, 8
+                slots[count + 1], slots[count + 2] = raid.id == "BDforever" and 15 or 10, 8
                 local split = math.ceil((count + 1) / 2)
                 local wide = count > 10
                 AddDB(raid.id, wide and mainFrameWidth2 or mainFrameWidth, raid.rows and 810 or 960,

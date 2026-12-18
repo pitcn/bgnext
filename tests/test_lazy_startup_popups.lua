@@ -16,7 +16,6 @@ return function(T)
         {'AuctionLog', 'BiaoGe_RemindAuctionRequest', 'EnsureRemindAuctionRequest', 'name', '知道了', nil, 1},
         {'AuctionLog', 'BiaoGe_RefundAuctionToFailed', 'EnsureRefundAuctionToFailed', 'name', '是', '否', 1},
         {'ClearBiaoGe', 'QINGKONGBIAOGE', 'EnsureManualClear', '"QINGKONGBIAOGE"', '是', '否', 1},
-        {'ClearBiaoGe', 'AUTO_QINGKONG_CONFIRM', 'EnsureAutoClear', '"AUTO_QINGKONG_CONFIRM"', '清空表格', '取消', 4},
         {'SendMail', 'BiaoGe_SendMail', 'EnsureSendMail', '"BiaoGe_SendMail"', '是', '否', 1},
     }
     for i = 1, 4 do

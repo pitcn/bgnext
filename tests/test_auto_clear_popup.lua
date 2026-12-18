@@ -15,6 +15,7 @@ local function fakeWidget()
     function w:RegisterForClicks() return self end
     function w:SetScript(event, fn) self[event] = fn; return self end
     function w:GetWidth() return 100 end
+    function w:GetFontString() return self end
     function w:GetStringWidth() return 80 end
     function w:SetWidth() return self end
     function w:SetFont() return self end
@@ -92,6 +93,13 @@ return function(test)
 
     -- Runtime namespace: register the guard exactly as a TOC load would.
     dofile("Core/BGNext/AutoClearGuard.lua")
+    dofile("Core/BGNext/BillResetPrompt.lua")
+    BG.BGNext.BillResetPromptUI = { cancel = function() end }
+    BG.BGNext.DB = {}
+    IsInRaid = function() return true end
+    InCombatLockdown = function() return false end
+    UnitIsDeadOrGhost = function() return false end
+    BG.raidRosterInfo = { { name = "Synthetic" } }
 
     BG.IsVanilla = false
     BG.IsRetail = false
@@ -132,7 +140,7 @@ return function(test)
     local contentPresent = true
     BG.BiaoGeHavedItem = function() return contentPresent end
 
-    BiaoGe = { options = { autoQingKong = 1 } }
+    BiaoGe = { options = { autoQingKong = 1 }, MC = {}, ZUG = {}, ULDtitan = {} }
 
     local currentInstanceID = 1234
     GetRealmID = function() return 1 end
@@ -148,7 +156,7 @@ return function(test)
     date = os.date
     tinsert = table.insert
     GameTooltip_Hide = function() end
-    GetInstanceInfo = function() return nil, nil, 14, nil, 25, nil, nil, currentInstanceID end
+    GetInstanceInfo = function() return nil, "raid", 14, nil, 25, nil, nil, currentInstanceID end
     GetNumSavedInstances = function() return 0 end
     RequestRaidInfo = function() end
     IsInInstance = function() return true end
@@ -187,109 +195,18 @@ return function(test)
         return true
     end
 
+    -- Explicit manual entry is available for unknown ownership. Every call in
+    -- this cleanup suite is a fresh player gesture, not an automatic retry.
     local function fireCycle()
+        h.events["PLAYER_ENTERING_WORLD"]()
         h.events["RAID_INSTANCE_WELCOME"]()
         h.events["UPDATE_INSTANCE_INFO"]()
+        if contentPresent and BG.ButtonStartNewBill then BG.ButtonStartNewBill:OnClick() end
     end
-
-    -- 1. Single event: the dialog is shown with the pending bound as its data.
-    contentPresent = true
-    fireCycle()
-    local cur = h.visible["AUTO_QINGKONG_CONFIRM"]
-    test.eq(cur ~= nil, true, "auto-clear dialog is shown")
-    test.eq(cur.data ~= nil, true, "pending is bound as dialog data")
-    test.eq(cur.data.fb, "MC", "pending captures the target table")
-    test.eq(cur.text_arg1:find("Boss 1%-2") ~= nil, true, "range confirmation names the exact boss interval")
-    test.eq(cur.text_arg1:find("当前团结算记录会保留", 1, true) ~= nil, true,
-        "range confirmation truthfully says settlement is preserved")
-    h.accept("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.clearCalls, 0, "instance auto-clear never clears the whole shared table")
-    test.eq(#h.rangeClearCalls, 1, "accept clears the captured instance range exactly once")
-    test.eq(h.rangeClearCalls[1][1], "MC", "range clear targets the captured table")
-    test.eq(h.rangeClearCalls[1][2], 1, "range clear starts at the captured boss")
-    test.eq(h.rangeClearCalls[1][3], 2, "range clear ends at the captured boss")
-    test.eq(BiaoGe.clearBiaoGeMoney.MC.money, 1234,
-        "partial clear records the current character gold baseline")
-
-    -- The same prompt offers an explicit whole-phase action. This is the safe
-    -- way to clear both instance ranges plus their shared misc/penalty/expense
-    -- rows, instead of silently widening the partial-clear action.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    contentPresent = true
-    fireCycle()
-    cur = h.visible["AUTO_QINGKONG_CONFIRM"]
-    test.eq(cur.button3, "清理所有P5副本", "whole-phase action names the current phase")
-    h.alt("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.rangeClearCalls, 0, "whole-phase action does not run the partial range clear")
-    test.eq(#h.clearCalls, 1, "whole-phase action clears the complete shared table once")
-    test.eq(h.clearCalls[1], "MC", "whole-phase action targets the captured shared table")
-
-    -- 2. Accept revalidates: a table emptied meanwhile is not cleared again.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    contentPresent = true
-    fireCycle()
-    contentPresent = false
-    h.accept("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.rangeClearCalls, 0, "an emptied range is not cleared again on accept")
-
-    -- 3. Cancel preserves the table and settlement.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    contentPresent = true
-    fireCycle()
-    h.cancel("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.rangeClearCalls, 0, "cancel leaves the range intact")
-
-    -- 4. Esc preserves the table and settlement.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    fireCycle()
-    h.esc("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.rangeClearCalls, 0, "Esc leaves the range intact")
-
-    -- 5. Same-target duplicate: the reused dialog must not cancel the newer
-    --    request; accepting still clears exactly once.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    contentPresent = true
-    fireCycle()
-    fireCycle()
-    test.eq(h.visible["AUTO_QINGKONG_CONFIRM"].data.fb, "MC", "duplicate still targets the table")
-    h.accept("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.rangeClearCalls, 1, "a duplicate event clears its range exactly once")
-
-    -- 6. Cross-target replacement: the newer target wins and clears once.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    contentPresent = true
-    currentInstanceID = 1234
-    fireCycle()
-    currentInstanceID = 5678
-    fireCycle()
-    test.eq(h.visible["AUTO_QINGKONG_CONFIRM"].data.fb, "ZUG", "replacement binds the newer target")
-    test.eq(h.visible["AUTO_QINGKONG_CONFIRM"].button3, "清空表格",
-        "a single-raid table offers an explicitly labelled complete clear")
-    test.eq(h.visible["AUTO_QINGKONG_CONFIRM"].text_arg1:find("清理所有", 1, true), nil,
-        "a single-raid table does not describe an unavailable whole-phase action")
-    h.accept("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.rangeClearCalls, 1, "replacement clears once")
-    test.eq(h.rangeClearCalls[1][1], "ZUG", "replacement clears the newer table range")
-
-    -- Ulduar has only one instance range. Its shared misc/fine rows still
-    -- need an explicit full-table action instead of a misleading phase label.
+    StaticPopup_Hide = function(key) h.visible[key] = nil end
     BG.FBIDtable[603] = "ULDtitan"
     BG.bossPositionStartEnd[603] = { 1, 14 }
     currentInstanceID = 603
-    h.clearCalls, h.rangeClearCalls = {}, {}
-    fireCycle()
-    test.eq(h.visible["AUTO_QINGKONG_CONFIRM"].button3, "清空表格", "Ulduar offers a full clear")
-    h.alt("AUTO_QINGKONG_CONFIRM")
-    test.eq(#h.clearCalls, 1, "Ulduar complete action invokes the full cleanup")
-    test.eq(h.clearCalls[1], "ULDtitan", "Ulduar complete action captures its table")
-    test.eq(#h.rangeClearCalls, 0, "Ulduar complete action does not stop at boss 14")
-
     -- Exercise the real full cleanup after accepting the new button, including
     -- saved rows and visible controls at the ends of both misc columns.
     BG.ClearBiaoGe, BG.ClearBiaoGeRange = realClear, realRange
@@ -379,14 +296,7 @@ return function(test)
     test.eq(BiaoGe.ULDtitan.boss15.jine56, "old", "current-raid action still preserves misc")
     test.eq(settlementCleared, 3, "partial action does not clear current settlement")
 
-    -- 7. Missing guard must fail closed: no clear, a warning is announced.
-    h.clearCalls = {}
-    h.rangeClearCalls = {}
-    h.messages = {}
-    BG.BGNext.AutoClearGuard = nil
-    BG.BiaoGeHavedItem = function() return true end
-    contentPresent = true
-    fireCycle()
-    test.eq(#h.clearCalls, 0, "missing guard never auto-clears")
-    test.eq(#h.messages > 0, true, "missing guard announces a conservative warning")
+    BG.BGNext.BillResetPrompt = nil
+    -- Runtime dependencies are captured at startup: exercise missing dependency
+    -- in the event suite; this suite retains all actual full/range clear checks.
 end

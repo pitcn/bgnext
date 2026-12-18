@@ -136,6 +136,28 @@ end
 function M.ensureRoot(saved)
     saved.BGNext = type(saved.BGNext) == "table" and saved.BGNext or {}
     local root = saved.BGNext
+    local generation = root.billResetGeneration
+    root.billResetGeneration = type(generation) == "number" and generation >= 0
+        and generation < 9007199254740991 and generation == math.floor(generation) and generation or 0
+    local activity = root.billResetActivity
+    root.billResetActivity = nil
+    local now = type(activity) == "table" and serverNow() or 0
+    if type(activity) == "table" and activity.generation == root.billResetGeneration
+        and type(activity.at) == "number" and activity.at <= now and now - activity.at < MAX_AGE
+        and type(activity.scopes) == "table" then
+        local clean, count = {}, 0
+        for key, value in pairs(activity.scopes) do
+            if count < 64 and type(key) == "string" and #key <= 32 and key:match("^%d+:%d+$")
+                and type(value) == "table" then
+                local lock = value.lockout
+                clean[key] = { answered = value.answered == true or nil,
+                    lockout = type(lock) == "number" and lock > 0 and lock < 9007199254740991
+                        and lock == math.floor(lock) and lock or nil }
+                count = count + 1
+            end
+        end
+        root.billResetActivity = { generation = activity.generation, at = activity.at, scopes = clean }
+    end
     root.schemaVersion = 1
     root.settings = type(root.settings) == "table" and root.settings or {}
     root.wishlist = type(root.wishlist) == "table" and root.wishlist or {}

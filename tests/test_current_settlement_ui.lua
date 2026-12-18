@@ -502,6 +502,13 @@ return function(test)
         })
         ui2.Refresh("trade")
         local actionRows = ui2.windowState("trade").rows
+        local amountCell = actionRows[1].cells.amount
+        test.eq(amountCell.width >= 320, true, "two-way amount has room for long English labels")
+        test.eq(type(amountCell.scripts.OnEnter), "function", "amount cell offers full tooltip")
+        amountCell.scripts.OnEnter(amountCell)
+        test.eq(tooltipLines[1], amountCell.text:GetText(), "tooltip contains both complete amounts")
+        test.eq(type(amountCell.scripts.OnLeave), "function", "amount tooltip closes on leave")
+
         actionRows[1].cells.status.scripts.OnEnter(actionRows[1].cells.status)
         test.eq(tooltipLines[#tooltipLines] == "右键：标记退货 / 清除退货提醒", false,
             "an outgoing delivery does not advertise the return action")

@@ -46,7 +46,7 @@ return function(test)
             end
         end
     end
-    test.eq(total, 101 + 231 + 25, "all 357 source boss/item associations")
+    test.eq(total, 110 + 231 + 25, "all 366 source boss/item associations")
     -- Duplicate source assignments remain visible in both reference pools.
     -- The single-target recorder retains its established first-boss choice.
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
@@ -89,7 +89,7 @@ return function(test)
             test.eq(#pool, 0, raid .. " boss" .. index .. " stays empty")
         end
     end
-    test.eq(#bg.Loot.BDforever.N.boss9, 12, "hidden boss has twelve candidate drops")
+    test.eq(#bg.Loot.BDforever.N.boss9, 20, "hidden boss has twenty candidate drops")
     test.eq(#bg.ForeverRaids[2].bosses, 9, "Barrow Deeps includes the hidden boss")
 
     -- (5) rare ilvl 75 pieces are kept

@@ -178,6 +178,19 @@ BG.Init(function()
                 if last > original then BG.FBHeight[raid.id] = 960 end
                 slots[b] = last > previousRows and math.max(rows, original, last) or rows
             end
+            if raid.id == "BDforever" then
+                -- Main and reconciliation rows share the 23px pitch. Reserve
+                -- controls and section gaps even for the deepest legacy rows.
+                local bounds = BG.BossNumtbl[raid.id]
+                for col = 1, #bounds do
+                    local height = 180
+                    local last = bounds[col + 1] or layout.overview
+                    for b = bounds[col] + 1, last do
+                        height = height + slots[b] * 23 + 20
+                    end
+                    BG.FBHeight[raid.id] = math.max(BG.FBHeight[raid.id], height)
+                end
+            end
         end
     end
 end)

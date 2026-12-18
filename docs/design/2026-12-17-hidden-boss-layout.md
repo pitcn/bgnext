@@ -35,7 +35,8 @@ Twelve public item/source facts: 278613, 278655, 278913, 278924, 278925, 278946,
 278951, 278956, 278970, 278988, 278678, 278985. Source: WOWTBC Barrow Deeps page
 data, as recorded in the local candidate audit on 2026-12-17:
 https://wowtbc.gg/page-data/warcraftforever/loot-tables/raids/barrow-deeps/page-data.json
-Only factual IDs and membership are used. 269027 remains excluded. No filters
+Only factual IDs and membership are used. The 2026-12-18 supplement below adds
+269027 as an explicitly approved reference entry. No filters
 are bypassed. Umbrinoth's Chinese name is provisional, with an asterisk on the
 compact label and an explicit unverified label in the full name. Candidate
 encounter 3488 and creature 259913 are documentation-only, never registered.
@@ -67,3 +68,32 @@ Cross-table bundles are also invalidated: clearing v1 removes only entries
 whose FB points to the replaced bill from every active Forever table bundle.
 Other items in a shared bundle remain. Empty bundles are dropped. This covers
 both shared in-memory arrays and independently deserialized copies.
+
+## Approved reference supplement (2026-12-18)
+
+Add only public item/source facts from the supplied 2026-12-18 loot audit:
+Umbrinoth 278608, 278917, 278922, 278923, 278926, 278986, 278990, 280573;
+The Beast 12709; Sonya 269027. Sources for BD and UBRS respectively:
+https://wowtbc.gg/page-data/warcraftforever/loot-tables/raids/barrow-deeps/page-data.json
+https://wowtbc.gg/page-data/warcraftforever/loot-tables/dungeons/blackrock-spire-upper/page-data.json
+The audit records corroboration and remaining source uncertainty; these are
+reference candidates, not verified server drops. No third-party code, assets
+or translated names are imported. Runtime data contains IDs and attribution only.
+
+Hidden items use boss nine on v2 and miscellaneous on v1. The Beast uses boss
+seven even without an encounter event. Sonya's 269027 is an explicitly approved
+equipable quest-chain starter, attributed to boss eight on both versions;
+existing binding, quality and stack filters remain authoritative. No whitelist
+exception is introduced. 276786, 266152, 278957 and 280603 remain excluded.
+
+Security/privacy/provenance review: no new stored or message field, collection,
+recipient, protocol, automatic action, retention or permission change. No data
+inventory update is needed. Only the original BGNext loot DB and tests change;
+no upstream file or override hash changes. Packaging uses the existing runtime
+graph builder without modification. No game installation, real SavedVariables,
+WTF, credentials or historical BiaoGe material was accessed. Existing complete
+audits remain enabled. Automated event simulations cover membership, fixed
+attribution, v1/v2 routing and quest-bound rejection. Actual drops (especially
+the tusks and 269027), binding metadata, names, live v1/v2 tables, E2/E3 UI and
+BGLite mixed groups still require game acceptance. No compatibility claim or
+public Release is made by this local test package.

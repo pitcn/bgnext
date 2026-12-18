@@ -1,11 +1,11 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-e29a64cc77ab6f3ef4386973bec4a4cf06d4c34dbd718b46e64bb71b0f888b92  BGLite.toc
+7906d45c7605e5da81e03e6d6a9bd39ce2ef197aa82a77c16102116e59b64cf3  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
 44e8c2517ccef3201eec54381c22e38b0845c9921d7a2540ae27f39f3e439347  Core/BiaoGe.lua
 # 2026-12-13: Titan Karazhan misc 20 rows, window 980
-c4f592916e97a595b30e393f318a9543e1b0d3511aed50664acfc7f854f46436  Core/DB/DB.lua
+6902971df6eef2bfbda5f353564b4bf7e5da4d8a4b7468b81984acc097d6a54a  Core/DB/DB.lua
 e09dd12c3dcf29749d965fbd089ed9a6d7f775f285d0ce125d7b0fb5be27940b  Core/DB/DB.xml
 1a9cda6458e8f91f899f7e6d3b01240ad215bb72c82ada8e4d532ed896e2af4b  Core/DB/DB_BossName.lua
 6cbb5af626f2ec9c715feedc86da789e0b6ec020b28ac2dd46e5a78cd3917886  Core/DB/DB_EncounterID.lua
@@ -26,7 +26,7 @@ cc84f533e8be00dfb298a79c0101dd64aecc0efd34b7f5877a0fa98aa79fbf85  Core/DB/Init2.
 # 2026-12-12: skip secret arguments in independent auction receiver
 73bb257460985c6c363a319f57954a5028c61c33c23c1700ccba8709dfff85c1  Core/Module/AuctionWAEvent.lua
 # 2026-12-12: defer remaining startup popups until first use
-40d515711ac487d213563964d5be5640cd07fb4555501d80db69f52a0173ed35  Core/Module/ClearBiaoGe.lua
+ea40848451bb96e8b7db981046fda6ec89c1340898741c8f8d0ad4b2d0ce0881  Core/Module/ClearBiaoGe.lua
 2eeeb28ac6b5ccedf3bb6c6a6892ef659dc4250d071591f9c22a5f0bdff5adbf  Core/Module/DuiZhang.lua
 a4b8b39c96aa70f46c785aa67ffc3d822e4c535c7304d0e3498ad8b6de2a3b9a  Core/Module/hooks.lua
 dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/ItemLib.lua
@@ -43,7 +43,7 @@ dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/It
 # 2026-12-12: addon-owned copy-money option; no popup parenting or field writes
 d58ec3b26c4332218f77e9c3170d5d5d8079ff6d9f6dd42940168609643f0313  Core/Module/Trade.lua
 5925158910c68aef5a637b0e920deee56676a158a448af9fce74fe3c4aa7b8a8  Core/Module/TradeHistory.lua
-6758eb94f75b82b772cbf0e877c411424d982abaaf0493d64cb43985eefae55e  Core/Options.lua
+befe99726fb08401756079a0408cfc4907b1979cb0ca9fb28ca2edc8363aba50  Core/Options.lua
 c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/LiuPai.lua
 455da037c9cf416cc362e13155316f38fcc54e5d5bb80b90bf55250ef5c728a9  Core/TongBao/ZhangDan.lua
 837677e566bb21b3abe50142f48a4d24a17d07a72a08ae5ce23e8c66c63dafb9  Libs/embeds.xml
@@ -51,9 +51,9 @@ c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/L
 fe1c25533575333ef9934022382659bc0b470cef1fbb69ef0d45a9a52d2e9455  Libs/LibCustomGlow-1.0/LICENSE
 1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf  Libs/LibDataBroker-1.1/README.textile
 c780c7948b6d5b32cbafc6e44a1bd39c67a1896e67a315b795f019b44b0c7d62  Libs/UTF8/utf8data.lua
-faaae1ca2c1174a2d4f831006eaf4c0e72ff527600088f6fe3cb76dc809e91d7  Locales/enUS.lua
-d872f74f39cf6ff25a0e4242405c29c4701ebba79644aa7a16af402c3e2f3665  Locales/zhCN.lua
-523d6ab334481c0ee467c4eaf689f29cf26e5d56932d80af6de6c1fa87e08df8  Locales/zhTW.lua
+8d070733a936f4e27010271880df4e5a2929167f90306239046c23b30fdd5d19  Locales/enUS.lua
+4c8a34e197f074f1855fcda13671e2c85fc2eec330ade0106b7a25eff79893de  Locales/zhCN.lua
+b44b79138f069ebb620914cc8158ddef8c67f6d0e33af7a8c412d854c6d43570  Locales/zhTW.lua
 cc805549f61f1667a5859c112d26f9920d84e2bc2cdd80661f0188187c87cdc7  Media/icon/icon.tga
 d549c75f9eeb3637866429913c30e839a95cc773f8718a484c64185605572501  Core/DB/DB_Loot_BlackWhiteList.lua
 1b5b0ed42703e87638c242ba5a702048ef0f3443695d8d6c7e379125c34617dc  Core/DB/DB_Loot_CTM.lua
