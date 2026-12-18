@@ -96,6 +96,9 @@ function BG.ClearBiaoGeUI()
     function BG.ClearBiaoGe(_type, FB)
         if not FB then return end
         if _type == "biaoge" then
+            if BG.BGNext and BG.BGNext.BillResetPrompt and type(BG.BGNext.DB) == "table" then
+                BG.BGNext.BillResetPrompt.newBill(BG.BGNext.DB)
+            end
             local upgrade = BG.IsForever and FB == "BDforever" and
                 BG.ResolveBillLayout(FB, BiaoGe[FB]).version == 1
 
@@ -226,7 +229,7 @@ function BG.ClearBiaoGeUI()
 
     end
 
-    -- 自动清空表格
+    -- Settlement keeps its existing independent team guard.
     do
         local teamText = ''
         local function IsNotSameTeam(FB)
@@ -266,411 +269,212 @@ function BG.ClearBiaoGeUI()
             return false
         end
         BG.IsNotSameTeam = IsNotSameTeam
-        local function SendTips(FB)
-            if (FB == "ZUG" or FB == "ZUGsod") and BG.IsVanilla and IsInRaid(1) and UnitIsGroupLeader("player") then
-                BG.SendSystemMessage(L["提醒团长：如果你没有物品分配权，将会导致交易的相关功能失效。"])
+    end
+
+    -- Shared entry qualification for both confirmation surfaces.
+    do
+        local N = BG.BGNext or {}
+        local P, UI = N.BillResetPrompt, N.BillResetPromptUI
+        local serial, left, pending = 0, false, nil
+        local lastSeen, departed
+        local lastGeneration
+        local cancelled = {} -- memory-only invalidated scopes
+        local function context()
+            local option = BiaoGe.options.foreverBillResetPrompt
+            local enabled = BG.IsForever and (option == 1 or (option == nil and BiaoGe.options.autoQingKong ~= 0))
+                or (not BG.IsForever and BiaoGe.options.autoQingKong == 1)
+            if not P or not UI or not N.AutoClearGuard or type(N.DB) ~= "table" or not enabled or not IsInRaid() or not IsInInstance()
+                or InCombatLockdown() or type(UnitIsDeadOrGhost) ~= "function" or UnitIsDeadOrGhost("player") then return end
+            local _, kind, diff, _, _, _, _, id = GetInstanceInfo()
+            local fb, range = BG.FBIDtable[id], BG.bossPositionStartEnd[id]
+            if (kind ~= "raid" and not (BG.IsForever and kind == "party")) or not fb or not range or not BiaoGe[fb] then return end
+            if BG.IsTBCFB(fb) and not ns.canShowTBC then return end
+            if BG.IsForever and BG.ForeverRaidActive and not BG.ForeverRaidActive(fb, true) then return end
+            return { fb = fb, id = id, diff = diff, first = range[1], last = range[2] }
+        end
+        local function copy(t)
+            if type(t) ~= "table" then return t end
+            local out = {}
+            for k, v in pairs(t) do if k ~= "raidRoster" then out[k] = copy(v) end end
+            return out
+        end
+        local function equal(a, b)
+            if type(a) ~= type(b) then return false end
+            if type(a) ~= "table" then return a == b end
+            for k, v in pairs(a) do if k ~= "raidRoster" and not equal(v, b[k]) then return false end end
+            for k in pairs(b) do if k ~= "raidRoster" and a[k] == nil then return false end end
+            return true
+        end
+        local function roster()
+            local names = {}
+            for _, row in ipairs(BG.raidRosterInfo or {}) do
+                if type(row.name) ~= "string" then return end
+                names[#names + 1] = row.name
+            end
+            if #names == 0 then return end
+            table.sort(names)
+            return names
+        end
+        local function different(fb, names)
+            local old = BiaoGe[fb].raidRoster
+            if not names or type(old) ~= "table" or type(old.roster) ~= "table" or #old.roster == 0
+                or type(old.time) ~= "number" or GetServerTime() - old.time >= 86400
+                or GetServerTime() < old.time or old.realm ~= BG.realmName then return end
+            local same = 0
+            for _, name in ipairs(names) do
+                for _, previous in ipairs(old.roster) do if name == previous then same = same + 1; break end end
+            end
+            return same / math.max(#names, #old.roster) < 0.6
+        end
+        local function lockout(c)
+            if type(GetNumSavedInstances) ~= "function" or type(GetSavedInstanceInfo) ~= "function" then return end
+            for i = 1, GetNumSavedInstances() do
+                local _, lock, _, diff, locked, _, _, _, _, _, _, _, _, id = GetSavedInstanceInfo(i)
+                if locked and id == c.id and diff == c.diff and type(lock) == "number" then return lock end
             end
         end
-
-        -- Re-checks whether the captured table still holds old content. A table
-        -- that was emptied or cleared meanwhile must not be cleared again.
-        local function StillHasContent(pending)
-            if not pending then return false end
-            if pending.clearType == 2 then
-                return BG.BiaoGeHavedItem(pending.fb, "onlyboss")
+        local monitor = CreateFrame("Frame")
+        local function cancel()
+            local old = pending
+            pending = nil
+            monitor:SetScript("OnUpdate", nil)
+            if old then
+                cancelled[old.scopeKey] = true
+                old.preview, old.roster = nil, nil
+                UI.cancel()
+                if not BG.IsForever and type(StaticPopup_Hide) == "function" then StaticPopup_Hide("AUTO_QINGKONG_CONFIRM") end
             end
-            return BG.BiaoGeHavedItem(pending.fb, "autoQingKong", pending.instanceID)
         end
-
-        local function StillHasAnyContent(pending)
-            return pending and BG.BiaoGeHavedItem(pending.fb) or false
+        local function valid(req)
+            local c = context()
+            return req and c and c.fb == req.fb and c.id == req.id and c.diff == req.diff
+                and req.generation == (N.DB.billResetGeneration or 0)
+                and equal(req.preview, BiaoGe[req.fb]) and equal(req.roster, roster())
+                and BG.BiaoGeHavedItem(req.fb, "onlyboss")
         end
-
-        -- Only tables that actually combine distinct instance ranges may offer
-        -- the whole-phase action. A phase can contain several independent
-        -- tables, and clearing one of them must never be labelled as clearing
-        -- every raid in that phase.
-        local function HasMultipleInstanceRanges(FB)
-            local ranges = {}
-            local count = 0
-            for instanceID, mappedFB in pairs(BG.FBIDtable or {}) do
-                if mappedFB == FB then
-                    local range = BG.bossPositionStartEnd and BG.bossPositionStartEnd[instanceID]
-                    if range and type(range[1]) == "number" and type(range[2]) == "number" then
-                        local key = range[1] .. ":" .. range[2]
-                        if not ranges[key] then
-                            ranges[key] = true
-                            count = count + 1
-                            if count > 1 then return true end
-                        end
-                    end
-                end
+        local function answer(req, clear, whole)
+            if pending ~= req then return end
+            if not valid(req) then cancel(); return end
+            local scope = P.scope(N.DB, req.id, req.diff, GetServerTime())
+            if not scope then cancel(); return end
+            scope.answered = true
+            req.preview, req.roster = nil, nil
+            pending = nil
+            monitor:SetScript("OnUpdate", nil)
+            if clear then
+                if whole then BG.ClearBiaoGe("biaoge", req.fb)
+                else BG.ClearBiaoGeRange(req.fb, req.first, req.last) end
             end
-            return false
         end
-
-        local function DoAutoClear(FB, clearType, startB, endB, teamText)
-            if clearType == 1 then
-                if not BG.ClearBiaoGeRange(FB, startB, endB) then return end
-                RecordClearBiaoGeMoney(FB)
-                BG.SendSystemMessage(format(L["已自动清空表格< %s >的当前副本区间（Boss %s-%s），其他副本记录已保留。"],
-                    BG.GetFBinfo(FB, "shortName"), startB, endB))
-                BG.SendSystemMessage(L['自动清空表格的原因：1.当前副本你是新CD；2.%s']:format(
-                    L['当前副本所在的表格BOSS编号（%s-%s）格子中存在旧记录。']:format(startB, endB)))
-            elseif clearType == 2 then
-                local num = BG.ClearBiaoGe("biaoge", FB)
-                BG.SendSystemMessage(format(L["已自动清空表格< %s >，分钱人数已改为%s人。"], BG.GetFBinfo(FB, "shortName"), num))
-                BG.SendSystemMessage(L['自动清空表格的原因：1.当前副本你是新CD；2.%s']:format(
-                    teamText))
-            elseif clearType == 3 or clearType == 4 then
-                local num = BG.ClearBiaoGe("biaoge", FB)
-                if clearType == 3 then
-                    BG.SendSystemMessage(format(L["已清理所有%s副本，并清除共享的杂项、罚款和当前团结算记录；支出按现有清表设置处理。"],
-                        BG.GetFBinfo(FB, "phase") or BG.GetFBinfo(FB, "shortName")))
-                end
-                BG.SendSystemMessage(format(L["已自动清空表格< %s >，分钱人数已改为%s人。"],
-                    BG.GetFBinfo(FB, "shortName"), num))
-            end
-            BG.PlaySound("qingkong")
-        end
-
-        local function EnsureAutoClear()
-            if StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"] then return end
-            StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"] = {
-                text = "%s",
-                button1 = L["清空表格"],
-                button2 = L["取消"],
-                OnAccept = function(self, data)
-                    local pending = data
-                    if not pending then return end
-                    local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                    local hasContent = StillHasContent(pending)
-                    local currentInstanceID = select(8, GetInstanceInfo())
-                    local decision = Guard and Guard.accept(pending, hasContent, currentInstanceID) or "skip"
-                    if decision == "clear" then
-                        DoAutoClear(pending.fb, pending.clearType, pending.startB, pending.endB, pending.teamText)
-                    end
-                end,
-                OnCancel = function(self, data)
-                    local pending = data
-                    local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                    if Guard and pending then
-                        Guard.refuse(pending)
-                    end
-                end,
-                OnAlt = function(self, data)
-                    local pending = data
-                    if not pending or pending.clearType ~= 1 or not pending.canClearWholeTable then return end
-                    local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                    local hasContent = StillHasAnyContent(pending)
-                    local currentInstanceID = select(8, GetInstanceInfo())
-                    local decision = Guard and Guard.accept(pending, hasContent, currentInstanceID) or "skip"
-                    if decision == "clear" then
-                        DoAutoClear(pending.fb, pending.hasMultipleInstanceRanges and 3 or 4,
-                            pending.startB, pending.endB, pending.teamText)
-                    end
-                end,
-                timeout = 0,
-                whileDead = true,
-                hideOnEscape = true,
-                showAlert = true,
-            }
-        end
-
-        -- Instead of clearing directly, asks the user first. The request is
-        -- memory-only; nothing is cleared on refuse, Esc or cancel.
-        local function ShowAutoClearConfirm(FB, clearType, startB, endB, teamText, instanceID)
-            local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-            if not Guard then
-                -- Guard failed to load: fail closed. Never auto-clear without
-                -- the confirmation gate; warn and leave the table and settlement intact.
-                BG.SendSystemMessage(L["自动清空保护模块未加载，已跳过自动清空以避免误删；如需清空请手动操作。"])
-                return
-            end
-            local pending = Guard.createPending(FB, clearType, {
-                instanceID = instanceID,
-                startB = startB,
-                endB = endB,
-            })
-            if not pending then return end
-            pending.teamText = teamText
-            pending.canClearWholeTable = clearType == 1
-            pending.hasMultipleInstanceRanges = HasMultipleInstanceRanges(FB)
-            local shortName = BG.GetFBinfo(FB, "shortName")
-            local phase = BG.GetFBinfo(FB, "phase") or shortName
-            local message
-            if clearType == 1 then
-                if pending.hasMultipleInstanceRanges then
-                    message = format(L["检测到新副本进度，表格< %s >的当前副本区间（Boss %s-%s）仍有内容。只清当前副本时，其他副本、杂项、罚款、支出和当前团结算记录会保留；如需开始整个新阶段，请选择“清理所有%s副本”。"],
-                        shortName, startB, endB, phase)
-                else
-                    message = format(L["检测到新副本进度，表格< %s >的当前副本区间（Boss %s-%s）仍有内容。只清当前副本会保留杂项、罚款、支出和当前团结算记录；选择“清空表格”可同时清除这些记录，支出按现有清表设置处理。"],
-                        shortName, startB, endB)
-                end
+        local function show(c, scope)
+            if pending or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
+            c.scope, c.generation = scope, N.DB.billResetGeneration or 0
+            c.scopeKey = tostring(c.generation) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)
+            c.preview, c.roster = copy(BiaoGe[c.fb]), roster()
+            pending = c
+            local text = format(L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s）会保留其他区间和共享结算；清空整表会清除共享结算，支出按设置保留。"], BG.GetFBinfo(c.fb, "shortName"), c.first, c.last)
+            if BG.IsForever then
+                UI.show({ message = text, clearLabel = L["只清当前副本"],
+                    onClear = function() answer(c, true, false) end,
+                    onWhole = function() answer(c, true, true) end,
+                    onKeep = function() answer(c, false) end })
             else
-                message = format(L["检测到新副本进度，表格< %s >仍有未结算内容，清空将同时清除表格内容与当前团的结算记录。是否清空？"], shortName)
-            end
-            EnsureAutoClear()
-            local dialogInfo = StaticPopupDialogs["AUTO_QINGKONG_CONFIRM"]
-            if dialogInfo then
-                dialogInfo.button1 = clearType == 1 and L["只清当前副本"] or L["清空表格"]
-                dialogInfo.button3 = pending.canClearWholeTable and
-                    (pending.hasMultipleInstanceRanges and format(L["清理所有%s副本"], phase) or L["清空表格"]) or nil
-            end
-            StaticPopup_Show("AUTO_QINGKONG_CONFIRM", message, nil, pending)
-        end
-
-        local notCheckMaxPlayer = BG.verOver4
-        local notCheckDiff = not BG.IsRetail
-        -- Forever only: the lockout popup above is replaced by an addon-owned
-        -- "clear the previous bill?" question (BillResetPrompt/BillResetPromptUI).
-        -- It only asks; clearing reuses DoAutoClear -> BG.ClearBiaoGe after the
-        -- guard re-checks the table. Other clients never reach this code.
-        local function ForeverPromptEnabled()
-            local value = BiaoGe.options["foreverBillResetPrompt"]
-            if value == nil then
-                -- Not chosen yet: inherit the old switch, defaulting to on.
-                return BiaoGe.options["autoQingKong"] ~= 0
-            end
-            return value == 1
-        end
-
-        local promptState
-        local function GetPrompt()
-            local N = BG.BGNext
-            local root = N and N.DB
-            if N and N.BillResetPrompt and N.BillResetPromptUI and type(root) == "table" then
-                promptState = promptState or N.BillResetPrompt.newState()
-                return N.BillResetPrompt, N.BillResetPromptUI, root, promptState
-            end
-        end
-
-        local function FindLastBillFB()
-            local ids = {}
-            for _, raid in ipairs(BG.ForeverRaids or {}) do ids[#ids + 1] = raid.id end
-            if #ids == 0 then ids = BG.FBtable or {} end
-            local best, bestTime
-            for _, fb in ipairs(ids) do
-                local t = BiaoGe[fb] and BiaoGe[fb].raidRoster and BiaoGe[fb].raidRoster.time
-                if type(t) == "number" and (not bestTime or t > bestTime) and BG.BiaoGeHavedItem(fb, "onlyboss") then
-                    best, bestTime = fb, t
+                if not StaticPopupDialogs.AUTO_QINGKONG_CONFIRM then
+                    StaticPopupDialogs.AUTO_QINGKONG_CONFIRM = {
+                        text = "%s", button1 = L["只清当前副本"], button2 = L["保留"], button3 = L["清空表格"],
+                        OnAccept = function(_, data) answer(data, true, false) end,
+                        OnCancel = function(_, data) answer(data, false) end,
+                        OnAlt = function(_, data) answer(data, true, true) end,
+                        OnHide = function() if pending then answer(pending, false) end end,
+                        timeout = 0, whileDead = false, hideOnEscape = true, enterClicksFirstButton = false, preferredIndex = 3,
+                    }
                 end
+                StaticPopup_Show("AUTO_QINGKONG_CONFIRM", text, nil, c)
             end
-            if not best and BG.FB1 and BiaoGe[BG.FB1] and BG.BiaoGeHavedItem(BG.FB1, "onlyboss") then
-                best = BG.FB1
-            end
-            return best
-        end
-
-        -- Existing timestamps only; never player data.
-        local function BillStamp(fb)
-            local t = BiaoGe[fb].raidRoster and BiaoGe[fb].raidRoster.time
-            if type(t) ~= "number" then
-                local m = BiaoGe.clearBiaoGeMoney and BiaoGe.clearBiaoGeMoney[fb]
-                t = m and m.time
-            end
-            return type(t) == "number" and t or 0
-        end
-
-        local function EvaluateBillPrompt(spec)
-            local P, UI, root, state = GetPrompt()
-            if not P or not ForeverPromptEnabled() then return end
-            if InCombatLockdown() then
-                P.defer(state, spec)
-                return
-            end
-            local ok = pcall(function()
-                local lastBill = FindLastBillFB()
-                local fb = spec.kind == "reset" and spec.fb or lastBill
-                if not fb or not BiaoGe[fb] then return end
-                -- The new-team question belongs to the last bill only. A reset
-                -- of another raid's table asks about the reset alone, so the
-                -- two answers never overwrite each other.
-                local c = {
-                    forever = true,
-                    enabled = true,
-                    fb = fb,
-                    hasContent = BG.BiaoGeHavedItem(fb, "onlyboss") and true or false,
-                    billStamp = BillStamp(fb),
-                    newTeam = (fb == lastBill and IsInRaid(1) and type(BG.raidRosterInfo) == "table"
-                        and #BG.raidRosterInfo > 0 and IsNotSameTeam(fb)) and true or false,
-                }
-                if spec.kind == "reset" then
-                    c.reset = { instanceID = spec.instanceID, locked = spec.locked, lockoutId = spec.lockoutId }
-                end
-                local req, observe = P.shouldAsk(c, root.billResetPrompt)
-                if observe then P.observe(root, c, observe, GetServerTime()) end
-                if not req then return end
-                local Guard = BG.BGNext.AutoClearGuard
-                if not Guard or not P.begin(state, req) then return end
-                local function answered()
-                    P.finish(state)
-                    P.markAsked(root, req, GetServerTime())
-                end
-                local shown = UI.show({
-                    fbName = BG.GetFBinfo(fb, "shortName"),
-                    newTeam = req.newTeam,
-                    reset = req.reset,
-                    onClear = function()
-                        answered()
-                        local pending = Guard.createPending(fb, 4)
-                        if Guard.accept(pending, StillHasAnyContent(pending), nil) == "clear" then
-                            DoAutoClear(fb, 4)
-                        end
-                    end,
-                    onKeep = answered,
-                })
-                if not shown then P.finish(state) end
-            end)
-            if not ok and not UI.isShown() then P.finish(state) end
-        end
-
-        local function SpecStillValid(spec)
-            if spec.kind == "reset" then
-                return IsInInstance() and select(8, GetInstanceInfo()) == spec.instanceID
-            end
-            return IsInRaid(1) and true or false
-        end
-
-        local notCheckMaxPlayerF, notCheckDiffF = BG.verOver4, not BG.IsRetail
-        local function ForeverCheckCD()
-            -- Every game call is guarded: a missing or odd API means no prompt.
-            local ok, spec = pcall(function()
-                local _, _, diffID, _, maxPlayers, _, _, instanceID = GetInstanceInfo()
-                local FB = BG.FBIDtable[instanceID]
-                if not (FB and IsInInstance()) then return nil end
-                if BG.ForeverRaidActive and not BG.ForeverRaidActive(FB, IsInRaid()) then return nil end
-                local locked, lockoutId = false, nil
-                local rows, rowsWithId = GetNumSavedInstances(), 0
-                for i = 1, rows do
-                    local _, _lockId, _, _diffID, _locked, _, _, _, _maxPlayers, _, _, _, _, _instanceID = GetSavedInstanceInfo(i)
-                    if type(_instanceID) == "number" then rowsWithId = rowsWithId + 1 end
-                    if _locked and instanceID == _instanceID
-                        and (notCheckMaxPlayerF or maxPlayers == _maxPlayers)
-                        and (notCheckDiffF or diffID == _diffID)
-                    then
-                        locked, lockoutId = true, _lockId
-                        break
-                    end
-                end
-                -- Rows without a numeric instance id (unverified Forever return
-                -- layout) cannot tell locked from unlocked: fail closed.
-                if rows > 0 and rowsWithId == 0 then return nil end
-                if not locked then BG.ClickFBbutton(FB) end
-                return { kind = "reset", fb = FB, instanceID = instanceID, locked = locked,
-                    lockoutId = type(lockoutId) == "number" and lockoutId or nil }
-            end)
-            if ok and spec then EvaluateBillPrompt(spec) end
-        end
-
-        if BG.IsForever then
-            local wasInRaid, lastCount, debounce = false, 0, 0
-            local function QueueTeamCheck()
-                debounce = debounce + 1
-                local mine = debounce
-                BG.After(3, function()
-                    if mine == debounce then EvaluateBillPrompt({ kind = "team" }) end
-                end)
-            end
-            BG.RegisterEvent("GROUP_ROSTER_UPDATE", function()
-                local inRaid = IsInRaid(1) and true or false
-                local count = inRaid and (GetNumGroupMembers() or 0) or 0
-                local joined = inRaid and (not wasInRaid or math.abs(count - lastCount) >= 5)
-                wasInRaid, lastCount = inRaid, count
-                if joined and ForeverPromptEnabled() then QueueTeamCheck() end
-            end)
-            BG.RegisterEvent("GROUP_LEFT", function()
-                wasInRaid, lastCount = false, 0
-                local P, _, root, state = GetPrompt()
-                if P then
-                    P.onGroupLeft(root)
-                    P.clearDeferred(state)
+            local elapsed = 0
+            monitor:SetScript("OnUpdate", function(_, delta)
+                elapsed = elapsed + delta
+                if elapsed >= 0.25 then
+                    elapsed = 0
+                    if pending and not valid(pending) then cancel() end
                 end
             end)
-            BG.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-                wasInRaid = IsInRaid(1) and true or false
-                lastCount = wasInRaid and (GetNumGroupMembers() or 0) or 0
-                -- Leaving while offline or logging in another character never
-                -- fires GROUP_LEFT: arriving outside any group ends the party.
-                local grouped = wasInRaid or (type(IsInGroup) == "function" and IsInGroup()) or false
-                if not grouped then
-                    local P, _, root = GetPrompt()
-                    if P then P.onGroupLeft(root) end
-                end
-                if wasInRaid and ForeverPromptEnabled() then QueueTeamCheck() end
-            end)
-            BG.RegisterEvent("PLAYER_REGEN_ENABLED", function()
-                local P, _, _, state = GetPrompt()
-                local spec = P and P.takeDeferred(state)
-                if spec and SpecStillValid(spec) then EvaluateBillPrompt(spec) end
-            end)
         end
-
-        local needCheck
-        local function CheckCD()
-            if BG.IsForever then
-                BG.After(3, ForeverCheckCD)
-                return
+        local function hint(c, scope)
+            if not BG.ButtonStartNewBill then
+                local bt = BG.CreateButton(BG.FBMainFrame)
+                bt:SetPoint("LEFT", BG.ButtonQingKong, "RIGHT", 8, 0)
+                bt:SetText(L["账单归属尚未确认：开始新账"])
+                bt:SetSize(math.max(180, bt:GetFontString():GetStringWidth() + 24), 25)
+                BG.ButtonStartNewBill = bt
             end
+            BG.ButtonStartNewBill:SetScript("OnClick", function()
+                local now = context()
+                if now and now.id == c.id and now.diff == c.diff then show(now, scope) end
+            end)
+            BG.ButtonStartNewBill:Show()
+        end
+        local function queue()
+            serial = serial + 1
+            if N.DB and lastGeneration ~= N.DB.billResetGeneration then cancelled = {}; lastGeneration = N.DB.billResetGeneration end
+            local mine = serial
+            local ok, c = pcall(context)
+            if not ok or not c then return end
+            local names = roster()
+            if not names then return end
+            local good, lock = pcall(lockout, c)
+            if not good then return end
             BG.After(3, function()
-                local _, _, diffID, _, maxPlayers, _, _, instanceID = GetInstanceInfo()
-                local FB = BG.FBIDtable[instanceID]
-                SendTips(FB)
-                if BG.IsTBCFB(FB) and not ns.canShowTBC then return end
-                if not (FB and IsInInstance()) then return end
-                local newCD = true
-                for i = 1, GetNumSavedInstances() do
-                    local _, _, _, _diffID, locked, _, _, _, _maxPlayers, _, _, _, _, _instanceID = GetSavedInstanceInfo(i)
-                    if locked and (instanceID == _instanceID)
-                        and (notCheckMaxPlayer or maxPlayers == _maxPlayers)
-                        and (notCheckDiff or diffID == _diffID)
-                    then
-                        newCD = false
-                        break
-                    end
-                end
-                -- 如果是新CD
-                if newCD then
-                    BG.ClickFBbutton(FB)
-                    -- 有这些场景：1 打完NAXX，然后进黑龙（不要清空表格）。2 上CD打过黑龙 这CD进NAXX
-
-                    -- 如果当前副本对应的BOSS格子有东西（除了杂项） 就清空整个表格
-                    -- 如果当前副本对应的BOSS格子没东西但其他格子有东西，且当前团队成员跟当前副本的历史成员名单不同 就清空整个表格
-                    local clearType
-                    local startB = BG.bossPositionStartEnd[instanceID][1]
-                    local endB = BG.bossPositionStartEnd[instanceID][2]
-                    if BG.BiaoGeHavedItem(FB, "autoQingKong", instanceID) then
-                        clearType = 1
-                    end
-                    if not clearType and BG.BiaoGeHavedItem(FB, "onlyboss") and IsNotSameTeam(FB) then
-                        clearType = 2
-                    end
-
-                    if clearType then
-                        local Guard = BG.BGNext and BG.BGNext.AutoClearGuard
-                        local enabled = BiaoGe.options["autoQingKong"] == 1
-                        if not Guard or Guard.needsConfirmation(enabled, newCD, true) then
-                            ShowAutoClearConfirm(FB, clearType, startB, endB, teamText, instanceID)
+                if mine ~= serial then return end
+                local success = pcall(function()
+                    local now = context()
+                    if not now or now.id ~= c.id or now.diff ~= c.diff or not equal(names, roster()) or lock ~= lockout(c) then return end
+                    local diff = different(c.fb, names)
+                    local changed = false
+                    if left and departed and #departed > 0 then
+                        local same = 0
+                        for _, name in ipairs(names) do
+                            for _, old in ipairs(departed) do if name == old then same = same + 1; break end end
                         end
+                        changed = same / math.max(#names, #departed) < 0.6
                     end
-                end
+                    local newTeam = left and changed and diff == true
+                    left, departed, lastSeen = false, nil, names
+                    if newTeam then
+                        -- Replace the one current activity; never append a team history.
+                        N.DB.billResetActivity = nil
+                        cancelled = {}
+                    end
+                    local scope = P.scope(N.DB, c.id, c.diff, GetServerTime())
+                    if not scope then return end
+                    local reset = lock and scope.lockout and lock ~= scope.lockout
+                    if lock then scope.lockout = lock end
+                    if scope.answered or cancelled[tostring(N.DB.billResetGeneration or 0) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)] or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
+                    if diff ~= nil and (newTeam or reset) then show(c, scope)
+                    elseif diff == nil or diff == true then hint(c, scope)
+                    else left = false end
+                end)
+                if not success then cancel() end
             end)
         end
-        BG.RegisterEvent("RAID_INSTANCE_WELCOME", function(self, event, ...)
-            if BG.IsForever then
-                if not ForeverPromptEnabled() then return end
-            elseif BiaoGe.options["autoQingKong"] ~= 1 then
-                return
-            end
+        local function invalidate()
+            serial = serial + 1
+            cancel()
+            if BG.ButtonStartNewBill then BG.ButtonStartNewBill:Hide() end
+        end
+        BG.RegisterEvent("GROUP_LEFT", function() left = true; departed = lastSeen; invalidate() end)
+        BG.RegisterEvent("GROUP_ROSTER_UPDATE", function() if pending and not valid(pending) then invalidate() end; queue() end)
+        BG.RegisterEvent("PLAYER_ENTERING_WORLD", function() invalidate(); queue() end)
+        BG.RegisterEvent("PLAYER_LEAVING_WORLD", invalidate)
+        BG.RegisterEvent("PLAYER_DEAD", function() left = false; invalidate() end)
+        BG.RegisterEvent("PLAYER_REGEN_DISABLED", invalidate)
+        BG.RegisterEvent("PLAYER_REGEN_ENABLED", queue)
+        local needCheck
+        BG.RegisterEvent("RAID_INSTANCE_WELCOME", function()
             needCheck = true
-            if BG.IsForever then pcall(RequestRaidInfo) else RequestRaidInfo() end
+            if type(RequestRaidInfo) == "function" then pcall(RequestRaidInfo) end
         end)
-        BG.RegisterEvent("UPDATE_INSTANCE_INFO", function()
-            if needCheck then
-                needCheck = nil
-                CheckCD()
-            end
-        end)
+        BG.RegisterEvent("UPDATE_INSTANCE_INFO", function() if needCheck then needCheck = nil; queue() end end)
     end
 
     -- 清空时记录身上金币

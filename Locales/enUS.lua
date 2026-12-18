@@ -3754,3 +3754,9 @@ L["翁布里诺斯（译名待核实）"] = "Umbrinoth"
 L["翁布里诺斯*"] = "Umbrinoth*"
 
 L["清空旧版深穴账单后将重载界面，创建九首领新账单。确定继续？"] = "Clearing this legacy Barrow Deeps bill will reload the UI and create a new nine-boss bill. Continue?"
+
+-- New-activity bill confirmation
+L["新活动进本后询问清账"] = "Ask to clear the bill on new raid entry"
+L["活着进入团本且确认新活动后询问一次；跑尸和出本不提醒。不确定时保留旧账，可手动开始新账。不会自动清空。"] = "Ask once after entering a raid alive with evidence of a new activity. No reminders on corpse runs or exits. If uncertain, keep the bill and offer a manual new bill. Never clears automatically."
+L["账单归属尚未确认：开始新账"] = "Bill ownership uncertain: Start a new bill"
+L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s）会保留其他区间和共享结算；清空整表会清除共享结算，支出按设置保留。"] = "Table < %s > contains an earlier bill. Clearing this raid (Boss %s-%s) keeps other ranges and shared settlement. Clearing the whole table also removes shared settlement; expense retention follows your settings."

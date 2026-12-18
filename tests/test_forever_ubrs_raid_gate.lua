@@ -68,31 +68,6 @@ return function(test)
     s.tick()
     test.eq(s.BG.FB2, "X", "other clients keep any table that happens to use map 229")
 
-    -- Real Forever reset-check from ClearBiaoGe.lua.
-    local clear = read("Core/Module/ClearBiaoGe.lua")
-    local from = assert(clear:find("local function ForeverCheckCD%(%)"))
-    local _, to = assert(clear:find("if ok and spec then EvaluateBillPrompt%(spec%) end\n%s*end", from))
-    local checkSource = clear:sub(from, to)
-    local function check(instance, inRaid)
-        local r = { prompts = 0, clicks = 0 }
-        local env = setmetatable({
-            BG = { FBIDtable = foreverTable, ClickFBbutton = function() r.clicks = r.clicks + 1 end,
-                ForeverRaidActive = forever.ForeverRaidActive },
-            GetInstanceInfo = function() return "x", "party", 1, nil, 10, nil, nil, instance end,
-            IsInInstance = function() return true end, IsInRaid = function() return inRaid end,
-            GetNumSavedInstances = function() return 0 end,
-            notCheckMaxPlayerF = true, notCheckDiffF = true,
-            EvaluateBillPrompt = function() r.prompts = r.prompts + 1 end,
-        }, { __index = _G })
-        setfenv(assert(loadstring(checkSource .. "\nForeverCheckCD()")), env)()
-        return r
-    end
-    local r = check(229, false)
-    test.eq(r.prompts, 0, "Forever: Blackrock Spire party never asks to clear the bill")
-    test.eq(r.clicks, 0, "Forever: Blackrock Spire party never switches the bill tab on entry")
-    r = check(229, true)
-    test.eq(r.prompts, 1, "Forever: Blackrock Spire raid keeps the reset question")
-    test.eq(r.clicks, 1, "Forever: Blackrock Spire raid keeps the tab switch")
-    r = check(3052, false)
-    test.eq(r.prompts, 1, "Forever: other raids keep the reset question")
+    -- The shared real event path is exercised on both clients in
+    -- test_bill_reset_prompt_wiring.lua; no source-extracted private checker.
 end

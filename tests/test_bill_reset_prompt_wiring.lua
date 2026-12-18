@@ -43,14 +43,16 @@ return function(test)
     local saved = {}
     local function setG(k, v) if saved[k] == nil then saved[k] = { _G[k] } end _G[k] = v end
 
-    local env = { events = {}, clearCalls = {}, popups = {}, messages = {}, created = {}, frames = {} }
+    local env = { events = {}, clearCalls = {}, popups = {}, messages = {}, created = {}, frames = {}, widgets = {} }
     setG("UIParent", {})
     setG("UISpecialFrames", {})
     setG("StaticPopupDialogs", {})
     setG("StaticPopup_Show", function(which) env.popups[#env.popups + 1] = which end)
     setG("CreateFrame", function(kind, name, parent, template)
         env.created[#env.created + 1] = name or kind
-        return newWidget(kind, name, env.frames)
+        local w = newWidget(kind, name, env.frames)
+        env.widgets[#env.widgets + 1] = w
+        return w
     end)
 
     local oldBG = BG
@@ -100,6 +102,7 @@ return function(test)
 
     local inCombat, inRaid, inInstance, members = false, true, true, 25
     local currentInstanceID = 1234
+    setG("UnitIsDeadOrGhost", function() return false end)
     setG("GetRealmID", function() return 1 end)
     setG("GetMoney", function() return 10000 end)
     setG("GetServerTime", function() return 1000 end)
@@ -109,7 +112,7 @@ return function(test)
     setG("min", math.min); setG("max", math.max); setG("format", string.format)
     setG("floor", math.floor); setG("date", os.date); setG("tinsert", table.insert)
     setG("GameTooltip_Hide", function() end)
-    setG("GetInstanceInfo", function() return nil, nil, 14, nil, 25, nil, nil, currentInstanceID end)
+    setG("GetInstanceInfo", function() return nil, "raid", 14, nil, 25, nil, nil, currentInstanceID end)
     setG("GetNumSavedInstances", function() return 0 end)
     setG("RequestRaidInfo", function() end)
     setG("IsInInstance", function() return inInstance end)
@@ -121,6 +124,7 @@ return function(test)
     chunk("BGLite", { L = L, SetClassCFF = function() end, AddTexture = function() end, Maxb = Maxb,
         HopeMaxn = {}, HopeMaxi = {}, canShowTBC = true })
     BG.ClearBiaoGeUI()
+    test.eq(type(BG.IsNotSameTeam), "function", "settlement team guard remains available")
 
     -- Forever must not register a Blizzard dialog, including during startup.
     test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, nil, "no startup legacy auto-clear registration")
@@ -146,306 +150,174 @@ return function(test)
         env.clearCalls, env.popups, env.messages = {}, {}, {}
     end
 
-    -- Lazy creation: nothing is built before the first prompt.
-    local createdBefore = #env.created
-    BiaoGe.options.foreverBillResetPrompt = 1
-    inCombat = false
-    -- 9. Forever: the legacy StaticPopup stays silent, the own frame prompts.
-    test.eq(frame(), nil, "no prompt frame before the first prompt")
-    fireCycle()
-    test.eq(#env.popups, 0, "Forever never shows AUTO_QINGKONG_CONFIRM")
-    test.eq(frame() ~= nil and frame().shown, true, "addon-owned prompt frame is shown")
-    test.eq(#env.created > createdBefore, true, "frame was created on demand")
-    test.eq(frame().message.text:find("新团队", 1, true) ~= nil and frame().message.text:find("进度已重置", 1, true) ~= nil,
-        true, "both reasons are named")
-    test.eq(frame().message.text:find("Name-MC", 1, true) ~= nil, true, "table name is shown")
-    test.eq(frame().clearButton.text, "清空上次账单", "clear button label")
-    test.eq(frame().keepButton.text, "保留", "keep button label")
-    local escCount = 0
-    for _, n in ipairs(UISpecialFrames) do if n == "BGNextBillResetPromptFrame" then escCount = escCount + 1 end end
-    test.eq(escCount, 1, "registered with UISpecialFrames exactly once")
-
-    -- 11. Repeated events and clicks never double clear or double prompt.
-    fireCycle()
-    test.eq(#env.created > 0, true, "second event is tolerated")
-    local clearBtn = frame().clearButton
-    clearBtn:Click(); clearBtn:Click()
-    test.eq(#env.clearCalls, 1, "clear runs exactly once")
-    test.eq(env.clearCalls[1], "MC", "clear targets the prompted table")
-    test.eq(frame().shown, false, "prompt closes after clear")
-    test.eq(#env.popups, 0, "still no StaticPopup")
-    test.eq(BG.BGNext.DB.billResetPrompt ~= nil, true, "answer recorded (real clear removes it)")
-
-    -- 10. Keep, Esc and hide never clear and are not asked again.
-    closeAndForget()
-    fireCycle()
-    frame().keepButton:Click()
-    test.eq(#env.clearCalls, 0, "keep never clears")
-    local marker = BG.BGNext.DB.billResetPrompt
-    test.eq(marker.fb, "MC", "marker names the table only")
-    fireCycle()
-    test.eq(frame().shown, false, "answered question is not asked again")
-    closeAndForget()
-    fireCycle()
-    esc()
-    test.eq(#env.clearCalls, 0, "Esc never clears")
-    test.eq(frame().shown, false, "Esc closes the prompt")
-    fireCycle()
-    test.eq(frame().shown, false, "Esc counts as keep")
-    closeAndForget()
-    fireCycle()
-    frame():Hide()
-    test.eq(#env.clearCalls, 0, "hide never clears")
-    closeAndForget()
-
-    -- Guard accept re-checks content: an emptied table is not cleared.
-    fireCycle()
-    hasContent.MC = false
-    frame().clearButton:Click()
-    test.eq(#env.clearCalls, 0, "emptied table is not cleared")
-    hasContent.MC = true
-    closeAndForget()
-
-    -- Option gating and migration from the legacy switch.
-    BiaoGe.options.foreverBillResetPrompt = 0
-    fireCycle()
-    test.eq(frame().shown, false, "disabled switch never prompts")
-    BiaoGe.options.foreverBillResetPrompt = nil
-    BiaoGe.options.autoQingKong = 0
-    fireCycle()
-    test.eq(frame().shown, false, "legacy switch off migrates to off")
-    BiaoGe.options.autoQingKong = nil
-    fireCycle()
-    test.eq(frame().shown, true, "no stored choice defaults to on")
-    closeAndForget()
-    BiaoGe.options.foreverBillResetPrompt = 1
-    BiaoGe.options.autoQingKong = 0
-    fireCycle()
-    test.eq(frame().shown, true, "new switch wins over the legacy one")
-    closeAndForget()
-    BiaoGe.options.autoQingKong = nil
-
-    -- 7. Combat: never shown, re-evaluated after combat.
-    inCombat = true
-    fireCycle()
-    test.eq(frame().shown, false, "no prompt in combat")
-    inCombat = false
-    env.events["PLAYER_REGEN_ENABLED"]()
-    test.eq(frame().shown, true, "prompt appears after combat")
-    closeAndForget()
-    inCombat = true
-    fireCycle()
-    hasContent.MC = false
-    inCombat = false
-    env.events["PLAYER_REGEN_ENABLED"]()
-    test.eq(frame().shown, false, "table cleared during combat drops the request")
-    hasContent.MC = true
-    inCombat = true
-    fireCycle()
-    inInstance = false
-    inCombat = false
-    env.events["PLAYER_REGEN_ENABLED"]()
-    test.eq(frame().shown, false, "leaving the instance during combat drops the request")
-    inInstance = true
-    inCombat = true
-    fireCycle()
-    currentInstanceID = 5678
-    inCombat = false
-    env.events["PLAYER_REGEN_ENABLED"]()
-    test.eq(frame().shown, false, "changing instance during combat drops the request")
-    currentInstanceID = 1234
-    -- Already visible when combat starts: it stays.
-    fireCycle()
-    inCombat = true
-    test.eq(frame().shown, true, "a visible prompt survives combat")
-    inCombat = false
-    closeAndForget()
-
-    -- Team trigger: entering a raid without entering an instance.
-    inRaid, members = false, 0
-    env.events["GROUP_LEFT"]()
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, false, "not in a raid: nothing")
-    inRaid, members = true, 25
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, true, "joining a new raid prompts")
-    test.eq(frame().message.text:find("进度已重置", 1, true), nil, "team prompt does not claim a reset")
-    frame().keepButton:Click()
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, false, "one prompt per party")
-    members = 26
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, false, "small roster churn does not re-ask")
-    inRaid = false
-    env.events["GROUP_LEFT"]()
-    inRaid = true
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, true, "leaving and joining another raid asks again")
-    closeAndForget()
-    -- Same team (high overlap, fresh roster) never asks.
-    BiaoGe.MC.raidRoster = { time = 990, realm = "R", roster = { "A", "B", "C" } }
-    inRaid = false
-    env.events["GROUP_LEFT"]()
-    inRaid = true
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, false, "same team does not ask")
-    -- PLAYER_ENTERING_WORLD while grouped evaluates too (marker de-duplicates).
-    BiaoGe.MC.raidRoster = { time = 500, realm = "R", roster = { "X", "Y", "Z" } }
-    env.events["PLAYER_ENTERING_WORLD"]()
-    test.eq(frame().shown, true, "reload inside a raid evaluates once")
-    frame().keepButton:Click()
-    env.events["PLAYER_ENTERING_WORLD"]()
-    test.eq(frame().shown, false, "reload does not re-ask after an answer")
-    closeAndForget()
-
-    -- Review fix: a reset prompt for another table (ZUG) must not wipe the
-    -- new-team answer for the last bill (MC); a reload must stay silent.
-    BiaoGe.ZUG = { raidRoster = { time = 100, realm = "R", roster = { "X", "Y", "Z" } } }
-    hasContent.ZUG = true
-    inRaid = false
-    env.events["GROUP_LEFT"]()
-    inRaid = true
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, true, "joining a new raid asks about the last bill")
-    test.eq(frame().message.text:find("Name-MC", 1, true) ~= nil, true, "team prompt names the last bill")
-    frame().keepButton:Click()
-    currentInstanceID = 5678
-    fireCycle()
-    test.eq(frame().shown, true, "a reset of another raid's table asks")
-    test.eq(frame().message.text:find("Name-ZUG", 1, true) ~= nil, true, "reset prompt names the instance table")
-    test.eq(frame().message.text:find("新团队", 1, true), nil,
-        "the instance table is not the last bill, so it does not repeat the new-team reason")
-    frame().keepButton:Click()
-    env.events["PLAYER_ENTERING_WORLD"]()
-    test.eq(frame().shown, false, "reload after both answers does not re-ask the last bill")
-    fireCycle()
-    test.eq(frame().shown, false, "reload after both answers does not re-ask the reset")
-    currentInstanceID = 1234
-    hasContent.ZUG = false
-    BiaoGe.ZUG = {}
-    closeAndForget()
-
-    -- Review fix: leaving the group while offline (or logging another
-    -- character in) never fires GROUP_LEFT. Arriving in the world outside any
-    -- group ends the previous party, so the next raid is asked again.
-    setG("IsInGroup", function() return inRaid end)
-    inRaid = false
-    env.events["GROUP_LEFT"]()
-    inRaid = true
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, true, "new raid asks")
-    frame().keepButton:Click()
-    inRaid = false
-    env.events["PLAYER_ENTERING_WORLD"]()
-    test.eq(BG.BGNext.DB.billResetPrompt.newTeamAsked, nil, "entering the world ungrouped ends the party answer")
-    inRaid = true
-    env.events["GROUP_ROSTER_UPDATE"]()
-    test.eq(frame().shown, true, "a raid joined after an offline leave asks again")
-    closeAndForget()
-
-    -- Review fix: saved-instance rows without the instance id (14th return)
-    -- cannot prove anything; the reset check must fail closed, not treat
-    -- every entry as a fresh lockout.
-    BiaoGe.MC.raidRoster = { time = 990, realm = "R", roster = { "A", "B", "C" } } -- same team
-    setG("GetNumSavedInstances", function() return 1 end)
+    local dead = false
+    setG("UnitIsDeadOrGhost", function() return dead end)
+    local lock = nil
+    setG("GetNumSavedInstances", function() return lock and 1 or 0 end)
     setG("GetSavedInstanceInfo", function()
-        return "MC", 900, 0, 14, true, false, false, false, 25
+        return "Synthetic", lock, 0, 14, true, false, false, false, 25, nil, nil, nil, nil, currentInstanceID
     end)
-    fireCycle()
-    test.eq(frame().shown, false, "saved instances without an instance id never claim a reset")
-    setG("GetNumSavedInstances", function() return 0 end)
-    BiaoGe.MC.raidRoster = { time = 500, realm = "R", roster = { "X", "Y", "Z" } }
-    closeAndForget()
-
-    -- Locked-on-entry: a changed lockout id is a reset, the first lock is a baseline.
-    local lockId = 900
-    setG("GetNumSavedInstances", function() return 1 end)
-    setG("GetSavedInstanceInfo", function()
-        return "MC", lockId, 0, 14, true, false, false, false, 25, nil, nil, nil, nil, 1234
-    end)
-    BiaoGe.MC.raidRoster = { time = 990, realm = "R", roster = { "A", "B", "C" } } -- same team
-    fireCycle()
-    test.eq(frame().shown, false, "first locked entry only records a baseline")
-    fireCycle()
-    test.eq(frame().shown, false, "same lockout id does not ask")
-    lockId = 901
-    fireCycle()
-    test.eq(frame().shown, true, "a new lockout id asks")
-    test.eq(frame().message.text:find("进度已重置", 1, true) ~= nil, true, "reset reason named")
-    closeAndForget()
-    setG("GetNumSavedInstances", function() return 0 end)
-
-    -- Fail closed on API errors.
-    setG("GetSavedInstanceInfo", nil)
-    setG("GetNumSavedInstances", function() return 1 end)
-    BiaoGe.MC.raidRoster = { time = 500, realm = "R", roster = { "X", "Y", "Z" } }
-    local okCall = pcall(fireCycle)
-    test.eq(okCall, true, "missing saved-instance API never raises")
-    test.eq(frame().shown, false, "missing saved-instance API never prompts")
-    setG("GetNumSavedInstances", function() return 0 end)
-    closeAndForget()
-
-    -- Other clients keep the original path and see no new prompt.
-    test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, nil, "Forever never registered the legacy popup")
-    BG.IsForever = false
-    local legacyRegistrations = 0
-    setmetatable(StaticPopupDialogs, { __newindex = function(t, k, v)
-        test.eq(k, "AUTO_QINGKONG_CONFIRM", "only the requested legacy dialog is registered")
-        legacyRegistrations = legacyRegistrations + 1
-        rawset(t, k, v)
-    end })
-    BiaoGe.options.autoQingKong = 1
-    fireCycle()
-    test.eq(#env.popups, 1, "non-Forever still uses the original StaticPopup")
-    test.eq(env.popups[1], "AUTO_QINGKONG_CONFIRM", "original dialog key")
-    test.eq(frame().shown, false, "non-Forever never shows the new frame")
-    local legacyDialog = StaticPopupDialogs.AUTO_QINGKONG_CONFIRM
-    fireCycle()
-    test.eq(StaticPopupDialogs.AUTO_QINGKONG_CONFIRM, legacyDialog, "legacy dialog is reused")
-    test.eq(legacyRegistrations, 1, "legacy registration happens once at first use")
-    BiaoGe.options.autoQingKong = 0
-    env.popups = {}
-    fireCycle()
-    test.eq(#env.popups, 0, "legacy switch still disables the original path")
-    BiaoGe.options.autoQingKong = nil
-    BG.IsForever = true
-
-    -- Real clear removes the scoped marker.
-    BG.ClearBiaoGe = realClear
-    BG.Maxi, BG.playerClass = 0, {}
-    BG.IsTitan = true
-    BG.Frame.TINY = { boss1 = {}, boss2 = { jine4 = newWidget("Frame") } }
-    BG.DuiZhangFrame = { TINY = {} }
-    BG.UpdateAuctionLogFrame = function() end
-    BG.auctionLogFrame = { changeFrame = newWidget("Frame") }
-    BG.GetMaxi = function() return 0 end
-    BiaoGe.TINY = { tradeTbl = { "old" }, raidRoster = {}, boss2 = {} }
-    BiaoGe.clearBiaoGeMoney = nil
-    BG.BGNext.DB.billResetPrompt = { fb = "MC", billStamp = 1, newTeamAsked = true, at = 1000 }
-    BG.ClearBiaoGe("biaoge", "TINY")
-    test.eq(BG.BGNext.DB.billResetPrompt ~= nil, true, "clearing another table keeps the marker")
-    BG.BGNext.DB.billResetPrompt = { fb = "TINY", billStamp = 1, newTeamAsked = true, at = 1000 }
-    BG.ClearBiaoGe("biaoge", "TINY")
-    test.eq(BG.BGNext.DB.billResetPrompt, nil, "real ClearBiaoGe deletes the scoped marker")
-
-    -- 12. Static guards on the new files.
-    for _, path in ipairs({ "Core/BGNext/BillResetPrompt.lua", "Core/BGNext/BillResetPromptUI.lua" }) do
-        local source = readFile(path)
-        for _, pattern in ipairs({ "StaticPopupDialogs", "StaticPopup_", "hooksecurefunc", "ContainerFrameUtil_",
-            "_G%[.-%]%s*=", "raidRoster%.roster", "EnableKeyboard", "SetPropagateKeyboardInput", "securecall",
-            "UnitGUID", "UnitName", "GetRaidRosterInfo" }) do
-            test.eq(source:find(pattern), nil, path .. " must not contain " .. pattern)
+    local popup
+    setmetatable(StaticPopupDialogs, nil)
+    setG("StaticPopup_Show", function(key, text, _, data) popup = data end)
+    setG("StaticPopup_Hide", function() popup = nil end)
+    local ranges = 0
+    BG.ClearBiaoGeRange = function() ranges = ranges + 1; return true end
+    local function shown() return popup ~= nil or BG.BGNext.BillResetPromptUI.isShown() end
+    local function choose(clear)
+        if BG.IsForever then
+            local f = frame()
+            if clear then f.clearButton:Click() else f.keepButton:Click() end
+        else
+            local data = popup
+            local dialog = StaticPopupDialogs.AUTO_QINGKONG_CONFIRM
+            if clear then dialog.OnAccept(nil, data) else dialog.OnCancel(nil, data) end
+            popup = nil
         end
-        test.eq(source:find('SetFrameStrata%("DIALOG"') == nil and source:find('SetFrameStrata%("FULLSCREEN') == nil,
-            true, path .. " stays below dialog strata")
     end
-    local toc = readFile("BGLite.toc")
-    local guardAt = toc:find("Core\\BGNext\\AutoClearGuard.lua", 1, true)
-    local logicAt = toc:find("Core\\BGNext\\BillResetPrompt.lua", 1, true)
-    local uiAt = toc:find("Core\\BGNext\\BillResetPromptUI.lua", 1, true)
-    test.eq(guardAt ~= nil and logicAt ~= nil and uiAt ~= nil and guardAt < logicAt and logicAt < uiAt, true,
-        "TOC loads both prompt files after AutoClearGuard")
-
+    local function fresh()
+        env.events.PLAYER_LEAVING_WORLD()
+        BG.BGNext.BillResetPrompt.newBill(BG.BGNext.DB)
+        dead, inCombat, inRaid, inInstance, lock = false, false, true, true, nil
+        currentInstanceID = 1234
+        BiaoGe.MC = { boss1 = { zhuangbei1 = "synthetic" }, raidRoster = { time = 990, realm = "R", roster = { "X", "Y", "Z" } } }
+        hasContent.MC = true
+        BG.raidRosterInfo = { { name = "A" }, { name = "B" }, { name = "C" } }
+        -- consume any earlier leave observation with a known same roster
+        local previous = BiaoGe.MC.raidRoster.roster
+        BiaoGe.MC.raidRoster.roster = { "A", "B", "C" }
+        fireCycle()
+        BiaoGe.MC.raidRoster.roster = previous
+    end
+    local function joinDifferent()
+        env.events.GROUP_LEFT()
+        BG.raidRosterInfo = { { name = "D" }, { name = "E" }, { name = "F" } }
+    end
+    for _, forever in ipairs({true, false}) do
+        BG.IsForever = forever
+        BiaoGe.options.autoQingKong = 1
+        fresh()
+        fireCycle()
+        test.eq(shown(), false, "reload cannot establish a new team")
+        test.eq(BG.ButtonStartNewBill ~= nil, true, "unknown continuity offers manual entry")
+        env.events.GROUP_LEFT()
+        env.events.GROUP_ROSTER_UPDATE()
+        test.eq(shown(), false, "same observed team rejoining is not a new activity even with unrelated old bill")
+        joinDifferent()
+        env.events.GROUP_ROSTER_UPDATE()
+        test.eq(shown(), true, "observed leave and stable different team asks")
+        local earlierPopup = popup
+        -- Other feature entry points may sanitize the shared DB while visible.
+        local DL = dofile("Core/BGNext/DataLifecycle.lua")
+        DL.ensureRoot({ BGNext = BG.BGNext.DB })
+        choose(false)
+        for i = 1, 3 do
+            BiaoGe.MC.raidRoster.time = 990 + i
+            lock = 900 + i
+            fireCycle()
+            test.eq(shown(), false, "keep merges team and late progress reasons despite boss timestamps")
+        end
+        env.events.GROUP_LEFT()
+        BG.raidRosterInfo = { { name = "G" }, { name = "H" }, { name = "I" } }
+        env.events.GROUP_ROSTER_UPDATE()
+        test.eq(shown(), true, "a later demonstrably different activity starts its own answer period")
+        choose(false)
+        for _, outside in ipairs({true, false}) do
+            dead = true; inInstance = not outside
+            env.events.PLAYER_DEAD(); env.events.PLAYER_ENTERING_WORLD(); fireCycle()
+            test.eq(shown(), false, "repeated corpse runs stay silent")
+            inInstance = true; fireCycle()
+            dead = false; fireCycle()
+            test.eq(shown(), false, "resurrection does not replay corpse candidate")
+        end
+        fresh()
+        inInstance = false
+        joinDifferent(); env.events.GROUP_ROSTER_UPDATE(); fireCycle()
+        test.eq(shown(), false, "city settlement never asks")
+        inInstance = true; fireCycle()
+        test.eq(shown(), true, "alive entry after actual team change asks")
+        if not forever then
+            StaticPopupDialogs.AUTO_QINGKONG_CONFIRM.OnAccept(nil, earlierPopup)
+            test.eq(shown(), true, "stale dialog callback cannot cancel a newer request")
+        end
+        dead = true; env.events.PLAYER_DEAD()
+        test.eq(shown(), false, "death actively cancels")
+        dead = false; fireCycle()
+        test.eq(shown(), false, "cancel is not a refusal and does not regenerate the team reason")
+        fresh()
+        joinDifferent(); fireCycle()
+        inInstance = false; env.events.PLAYER_ENTERING_WORLD()
+        test.eq(shown(), false, "exit actively cancels")
+        inInstance = true; fireCycle()
+        test.eq(shown(), false, "returning to same activity stays silent")
+        fresh()
+        joinDifferent(); fireCycle()
+        BiaoGe.MC.boss1.zhuangbei2 = "new entry"
+        choose(true)
+        test.eq(ranges, 0, "changed bill invalidates clear on click")
+        fresh()
+        BiaoGe.MC.raidRoster = nil
+        joinDifferent(); fireCycle()
+        test.eq(shown(), false, "missing roster is unknown")
+        BiaoGe.MC.raidRoster = { time = -90000, realm = "R", roster = { "X" } }
+        fireCycle()
+        test.eq(shown(), false, "expired roster is unknown")
+        fresh()
+        BiaoGe.MC.raidRoster.roster = { "A", "B", "C" }
+        local sameRoster = {}
+        for i = 1, 25 do sameRoster[i] = "Synthetic" .. i end
+        BiaoGe.MC.raidRoster.roster = sameRoster
+        for _, count in ipairs({1, 5, 0}) do
+            BG.raidRosterInfo = {}
+            for i = 1, 25 do
+                BG.raidRosterInfo[i] = { name = i <= count and "Replacement" .. i or sameRoster[i] }
+            end
+            members = 25
+            env.events.GROUP_ROSTER_UPDATE(); fireCycle()
+            test.eq(shown(), false, "same team membership and leader churn never asks")
+        end
+        env.events.GROUP_LEFT(); fireCycle()
+        test.eq(shown(), false, "same team regroup never asks")
+        lock = 800; fireCycle()
+        test.eq(shown(), false, "first reliable lock is only a baseline")
+        lock = nil; fireCycle()
+        test.eq(shown(), false, "missing lock does not fabricate a reset")
+        lock = 800; fireCycle()
+        test.eq(shown(), false, "late unchanged lock does not ask")
+        lock = 801; fireCycle()
+        test.eq(shown(), true, "known lockout changed at same difficulty asks")
+        choose(false)
+        lock = 802; fireCycle()
+        test.eq(shown(), false, "keep suppresses later reasons in same scope")
+        -- Delay harness proves both roster and progress must remain stable.
+        fresh()
+        local delayed = {}
+        BG.After = function(_, cb) delayed[#delayed + 1] = cb end
+        joinDifferent(); fireCycle()
+        BG.raidRosterInfo[1].name = "replacement"
+        for _, cb in ipairs(delayed) do cb() end
+        test.eq(shown(), false, "unstable roster aborts the delayed request")
+        BG.After = function(_, cb) cb() end
+        fresh()
+        joinDifferent(); fireCycle()
+        BiaoGe.MC.boss1.zhuangbei2 = "new entry"
+        -- The visible-only monitor also withdraws without a click.
+        for _, w in ipairs(env.widgets) do
+            if w.scripts.OnUpdate then w.scripts.OnUpdate(w, 0.3) end
+        end
+        test.eq(shown(), false, "visible bill modification actively withdraws prompt")
+        fresh()
+        BiaoGe.options.autoQingKong = 0
+        BiaoGe.options.foreverBillResetPrompt = 0
+        joinDifferent(); fireCycle()
+        test.eq(shown(), false, "disabled remains disabled")
+        BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 1, 1
+        inCombat = true; fireCycle()
+        test.eq(shown(), false, "combat never asks")
+        inCombat = false; env.events.PLAYER_REGEN_ENABLED()
+        test.eq(shown(), true, "fresh evidence rechecked after combat")
+        choose(false)
+    end
     BG = oldBG
     for k, v in pairs(saved) do _G[k] = v[1] end
 end
