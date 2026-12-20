@@ -277,8 +277,8 @@ function BG.ClearBiaoGeUI()
         local P, UI = N.BillResetPrompt, N.BillResetPromptUI
         local serial, left, pending = 0, false, nil
         local lastSeen, departed
-        local lastGeneration
-        local cancelled = {} -- memory-only invalidated scopes
+        local lastGeneration, lastActivityAt
+        local eligible = {} -- memory-only unanswered activity evidence
         local function context()
             local option = BiaoGe.options.foreverBillResetPrompt
             local enabled = BG.IsForever and (option == 1 or (option == nil and BiaoGe.options.autoQingKong ~= 0))
@@ -330,7 +330,8 @@ function BG.ClearBiaoGeUI()
             if type(GetNumSavedInstances) ~= "function" or type(GetSavedInstanceInfo) ~= "function" then return end
             for i = 1, GetNumSavedInstances() do
                 local _, lock, _, diff, locked, _, _, _, _, _, _, _, _, id = GetSavedInstanceInfo(i)
-                if locked and id == c.id and diff == c.diff and type(lock) == "number" then return lock end
+                if locked and id == c.id and diff == c.diff and type(lock) == "number"
+                    and lock > 0 and lock < math.huge and lock % 1 == 0 then return lock end
             end
         end
         local monitor = CreateFrame("Frame")
@@ -339,7 +340,6 @@ function BG.ClearBiaoGeUI()
             pending = nil
             monitor:SetScript("OnUpdate", nil)
             if old then
-                cancelled[old.scopeKey] = true
                 old.preview, old.roster = nil, nil
                 UI.cancel()
                 if not BG.IsForever and type(StaticPopup_Hide) == "function" then StaticPopup_Hide("AUTO_QINGKONG_CONFIRM") end
@@ -349,6 +349,7 @@ function BG.ClearBiaoGeUI()
             local c = context()
             return req and c and c.fb == req.fb and c.id == req.id and c.diff == req.diff
                 and req.generation == (N.DB.billResetGeneration or 0)
+                and req.lock == lockout(c)
                 and equal(req.preview, BiaoGe[req.fb]) and equal(req.roster, roster())
                 and BG.BiaoGeHavedItem(req.fb, "onlyboss")
         end
@@ -358,6 +359,7 @@ function BG.ClearBiaoGeUI()
             local scope = P.scope(N.DB, req.id, req.diff, GetServerTime())
             if not scope then cancel(); return end
             scope.answered = true
+            eligible[req.scopeKey] = nil
             req.preview, req.roster = nil, nil
             pending = nil
             monitor:SetScript("OnUpdate", nil)
@@ -370,7 +372,7 @@ function BG.ClearBiaoGeUI()
             if pending or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
             c.scope, c.generation = scope, N.DB.billResetGeneration or 0
             c.scopeKey = tostring(c.generation) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)
-            c.preview, c.roster = copy(BiaoGe[c.fb]), roster()
+            c.preview, c.roster, c.lock = copy(BiaoGe[c.fb]), roster(), lockout(c)
             pending = c
             local text = format(L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s）会保留其他区间和共享结算；清空整表会清除共享结算，支出按设置保留。"], BG.GetFBinfo(c.fb, "shortName"), c.first, c.last)
             if BG.IsForever then
@@ -414,50 +416,74 @@ function BG.ClearBiaoGeUI()
             end)
             BG.ButtonStartNewBill:Show()
         end
+        local queued = false
         local function queue()
-            serial = serial + 1
-            if N.DB and lastGeneration ~= N.DB.billResetGeneration then cancelled = {}; lastGeneration = N.DB.billResetGeneration end
-            local mine = serial
+            if N.DB and lastGeneration ~= N.DB.billResetGeneration then
+                serial = serial + 1; queued = false
+                eligible = {}; lastGeneration = N.DB.billResetGeneration
+            end
+            if queued then return end
             local ok, c = pcall(context)
             if not ok or not c then return end
-            local names = roster()
-            if not names then return end
-            local good, lock = pcall(lockout, c)
-            if not good then return end
-            BG.After(3, function()
-                if mine ~= serial then return end
-                local success = pcall(function()
-                    local now = context()
-                    if not now or now.id ~= c.id or now.diff ~= c.diff or not equal(names, roster()) or lock ~= lockout(c) then return end
-                    local diff = different(c.fb, names)
-                    local changed = false
-                    if left and departed and #departed > 0 then
-                        local same = 0
-                        for _, name in ipairs(names) do
-                            for _, old in ipairs(departed) do if name == old then same = same + 1; break end end
+            local mine, attempts = serial, 0
+            queued = true
+            local function sample()
+                attempts = attempts + 1
+                local names = roster()
+                local good, lock = pcall(lockout, c)
+                BG.After(3, function()
+                    if mine ~= serial then return end
+                    local success = pcall(function()
+                        local now = context()
+                        if not now or now.id ~= c.id or now.diff ~= c.diff then queued = false; return end
+                        if not names or not good or not equal(names, roster()) or lock ~= lockout(c) then
+                            if attempts < 4 then sample()
+                            else
+                                queued = false
+                                if BG.BiaoGeHavedItem(c.fb, "onlyboss") then hint(c, nil) end
+                            end
+                            return
                         end
-                        changed = same / math.max(#names, #departed) < 0.6
-                    end
-                    local newTeam = left and changed and diff == true
-                    left, departed, lastSeen = false, nil, names
-                    if newTeam then
-                        -- Replace the one current activity; never append a team history.
-                        N.DB.billResetActivity = nil
-                        cancelled = {}
-                    end
-                    local scope = P.scope(N.DB, c.id, c.diff, GetServerTime())
-                    if not scope then return end
-                    local reset = lock and scope.lockout and lock ~= scope.lockout
-                    if lock then scope.lockout = lock end
-                    if scope.answered or cancelled[tostring(N.DB.billResetGeneration or 0) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)] or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
-                    if diff ~= nil and (newTeam or reset) then show(c, scope)
-                    elseif diff == nil or diff == true then hint(c, scope)
-                    else left = false end
+                        queued = false
+                        local diff = different(c.fb, names)
+                        local changed = false
+                        if left and departed and #departed > 0 then
+                            local same = 0
+                            for _, name in ipairs(names) do
+                                for _, old in ipairs(departed) do if name == old then same = same + 1; break end end
+                            end
+                            changed = same / math.max(#names, #departed) < 0.6
+                        end
+                        local newTeam = left and changed and diff == true
+                        left, departed, lastSeen = false, nil, names
+                        if newTeam then
+                            -- Replace the one current activity; never append a team history.
+                            N.DB.billResetActivity = nil
+                            eligible = {}
+                        end
+                        local scope = P.scope(N.DB, c.id, c.diff, GetServerTime())
+                        if not scope then return end
+                        if lastActivityAt ~= N.DB.billResetActivity.at then
+                            eligible = {}
+                            lastActivityAt = N.DB.billResetActivity.at
+                        end
+                        local reset = lock and scope.lockout and lock ~= scope.lockout
+                        if reset then scope.answered = nil end
+                        if lock then scope.lockout = lock end
+                        local key = tostring(N.DB.billResetGeneration or 0) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)
+                        if newTeam or reset then eligible[key] = true end
+                        if scope.answered or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
+                        if eligible[key] then show(c, scope)
+                        elseif diff == nil or diff == true then hint(c, scope)
+                        else left = false end
+                    end)
+                    if not success then queued = false; cancel() end
                 end)
-                if not success then cancel() end
-            end)
+            end
+            sample()
         end
         local function invalidate()
+            queued = false
             serial = serial + 1
             cancel()
             if BG.ButtonStartNewBill then BG.ButtonStartNewBill:Hide() end
@@ -466,9 +492,11 @@ function BG.ClearBiaoGeUI()
         BG.RegisterEvent("GROUP_ROSTER_UPDATE", function() if pending and not valid(pending) then invalidate() end; queue() end)
         BG.RegisterEvent("PLAYER_ENTERING_WORLD", function() invalidate(); queue() end)
         BG.RegisterEvent("PLAYER_LEAVING_WORLD", invalidate)
-        BG.RegisterEvent("PLAYER_DEAD", function() left = false; invalidate() end)
+        BG.RegisterEvent("PLAYER_DEAD", invalidate)
         BG.RegisterEvent("PLAYER_REGEN_DISABLED", invalidate)
         BG.RegisterEvent("PLAYER_REGEN_ENABLED", queue)
+        BG.RegisterEvent("PLAYER_ALIVE", queue)
+        BG.RegisterEvent("PLAYER_UNGHOST", queue)
         local needCheck
         BG.RegisterEvent("RAID_INSTANCE_WELCOME", function()
             needCheck = true

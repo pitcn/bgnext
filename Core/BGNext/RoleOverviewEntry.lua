@@ -147,6 +147,7 @@ end
 -- ticker for visible windows. Fall back to one direct redraw only when runtime
 -- wiring is unavailable (for example during a partial load), never both.
 function M.syncVisibility(runtime, ui, visible)
+    if visible ~= true and ui and ui.HideEquipment then ui.HideEquipment() end
     if runtime and type(runtime.setVisible) == "function" then
         runtime.setVisible(nil, visible == true)
         return "runtime"
@@ -416,6 +417,7 @@ local function ensureWindow()
         ui.SetFrame(window)
         ui.SetProvider(provider)
         ui.SetRowHandler(M.onRowRightClick)
+        if ui.SetRowLeftHandler then ui.SetRowLeftHandler(M.onRowLeftClick) end
         ui.SetSettingsHandler(function(section)
             local settings = BG.BGNext.RoleOverviewSettings
             if settings and type(settings.Open) == "function" then settings.Open(section) end
@@ -574,9 +576,23 @@ function M.hidePreview()
     end
 end
 
--- Right-clicking a row asks for the exact character's delete and, after the
--- built-in confirmation dialog is accepted, removes that one row and re-reads
--- the current character. Nothing else is scanned or sent.
+-- Left-click resolves an existing own-character snapshot; it never collects.
+function M.onRowLeftClick(section, row)
+    if type(section) ~= "string" or type(row) ~= "table" then return end
+    local N = BG.BGNext
+    local family = N.OwnCharactersAdapters and N.OwnCharactersAdapters.detect(BG)
+    local snapshot = family and Model and Model.get(N.DB, family, row.realmId, row.player)
+    if snapshot and N.OwnCharactersUI and N.OwnCharactersUI.ShowEquipment then
+        local realmId, player = row.realmId, row.player
+        N.OwnCharactersUI.SetEquipmentProvider(function()
+            if N.OwnCharactersAdapters.detect(BG) ~= family then return nil end
+            return Model.get(N.DB, family, realmId, player)
+        end)
+        N.OwnCharactersUI.ShowEquipment(snapshot)
+    end
+end
+
+-- Right-click keeps the exact-character deletion confirmation.
 function M.onRowRightClick(section, row)
     if type(section) ~= "string" or type(row) ~= "table" then return end
     local family = BG.BGNext.OwnCharactersAdapters and BG.BGNext.OwnCharactersAdapters.detect(BG)

@@ -36,6 +36,36 @@ return function(T)
     api.C_Spell.GetSpellCooldown = function() return {startTime = 0, duration = 0} end
     T.eq(Adapters.readResources(api, 'forever', columns).professionCooldowns.diligentStudy.ready, true)
 
+    -- A pure spell cooldown change must reach collection without bag/profession events.
+    local Collector = dofile("Core/BGNext/OwnCharactersCollector.lua")
+    local handler, timers, writes, observed = nil, {}, 0, nil
+    local registered = {}
+    local frame = {
+        RegisterEvent = function(_, event) registered[event] = true end,
+        SetScript = function(_, _, fn) handler = fn end,
+    }
+    api.UnitName = function() return "Local" end
+    api.GetRealmID = function() return 1 end
+    local env = Adapters.readers("forever", api, {}, columns)
+    env.family, env.frame, env.after = "forever", frame, function(_, fn) timers[#timers + 1] = fn end
+    Collector.installEvents(env, function(sections)
+        writes = writes + 1
+        T.eq(sections.professionCooldowns, true, "spell changes refresh only declared cooldowns")
+        T.eq(sections.full, nil, "spell burst avoids full character scan")
+        observed = Collector.collect(env, sections)
+    end)
+    api.C_Spell.GetSpellCooldown = function() return {startTime = 900, duration = 82800} end
+    for _, event in ipairs({ "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELLS_CHANGED",
+        "PLAYER_TALENT_UPDATE", "TRADE_SKILL_LIST_UPDATE", "NEW_RECIPE_LEARNED" }) do
+        T.eq(registered[event], true, event .. " has an independent refresh entry")
+        for _ = 1, 100 do handler(frame, event) end
+    end
+    T.eq(#timers, 1, "six hundred spell/recipe events schedule one bounded refresh")
+    timers[1]()
+    T.eq(writes, 1, "spell/recipe event burst writes once")
+    T.eq(observed.professionCooldowns.diligentStudy.endsAt, 92700, "pure spell change updates displayed cooldown snapshot")
+    api.C_Spell.GetSpellCooldown = function() return {startTime = 0, duration = 0} end
+
     -- Ordinary recipes keep the modern API's negative result authoritative.
     T.eq(Adapters.isProfessionRecipeKnown(api, SPELL), false)
     local function talent()

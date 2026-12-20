@@ -40,7 +40,7 @@ local TEXTURE_TYPES = { string = true, number = true }
 
 local EQUIPMENT_FIELDS = {
     itemId = "number", itemLevel = "number", quality = "number",
-    icon = TEXTURE_TYPES, count = "number", link = "string",
+    icon = TEXTURE_TYPES, count = "number", link = "string", empty = "boolean",
 }
 
 local RAID_STATE_FIELDS = {
@@ -267,6 +267,15 @@ local function sanitizeRaidStates(source)
     return copy
 end
 
+local function sanitizeEquipment(equipment)
+    local clean = copyRecordMap(equipment, EQUIPMENT_FIELDS)
+    for slot, item in pairs(clean or {}) do
+        if item.empty == true then clean[slot] = { empty = true }
+        else item.empty = nil end
+    end
+    return clean
+end
+
 local function sanitize(snapshot)
     if type(snapshot) ~= "table" then return nil end
     if not isKey(snapshot.realmId) then return nil end
@@ -280,7 +289,7 @@ local function sanitize(snapshot)
         end
     end
 
-    clean.equipment = copyRecordMap(snapshot.equipment, EQUIPMENT_FIELDS)
+    clean.equipment = sanitizeEquipment(snapshot.equipment)
     clean.raidStates = sanitizeRaidStates(snapshot.raidStates)
     clean.professions = copyRecordMap(snapshot.professions, PROFESSION_FIELDS)
     clean.currencies = copyCurrencyMap(snapshot.currencies)
@@ -328,8 +337,8 @@ end
 -- Keep unobserved slots and cached fields of the SAME item. A changed link is
 -- a new observation and must not inherit the previous item's icon or level.
 local function mergeEquipment(previous, observed)
-    local merged = copyRecordMap(previous, EQUIPMENT_FIELDS) or {}
-    for slot, item in pairs(copyRecordMap(observed, EQUIPMENT_FIELDS) or {}) do
+    local merged = sanitizeEquipment(previous) or {}
+    for slot, item in pairs(sanitizeEquipment(observed) or {}) do
         local old = merged[slot]
         if old and type(item.link) == "string" and old.link == item.link then
             for key, value in pairs(item) do old[key] = value end

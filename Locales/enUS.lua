@@ -3763,3 +3763,12 @@ L["新活动进本后询问清账"] = "Ask to clear the bill on new raid entry"
 L["活着进入团本且确认新活动后询问一次；跑尸和出本不提醒。不确定时保留旧账，可手动开始新账。不会自动清空。"] = "Ask once after entering a raid alive with evidence of a new activity. No reminders on corpse runs or exits. If uncertain, keep the bill and offer a manual new bill. Never clears automatically."
 L["账单归属尚未确认：开始新账"] = "Bill ownership uncertain: Start a new bill"
 L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s）会保留其他区间和共享结算；清空整表会清除共享结算，支出按设置保留。"] = "Table < %s > contains an earlier bill. Clearing this raid (Boss %s-%s) keeps other ranges and shared settlement. Clearing the whole table also removes shared settlement; expense retention follows your settings."
+
+-- Local own-character equipment details
+L["%s 的本地装备（装等：%s）"] = "%s: Local equipment (item level: %s)"
+L["尚无本地装备快照，请登录该角色后刷新。"] = "No local equipment snapshot. Log in to this character and refresh."
+L["尚未读取"] = "Not observed"
+L["空槽"] = "Empty slot"
+L["衬衣"] = "Shirt"
+L["战袍"] = "Tabard"
+L["主手"] = "Main hand"

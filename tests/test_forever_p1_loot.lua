@@ -21,6 +21,9 @@ return function(test)
     end
 
     local bg = loadDB({ IsForever = true })
+    local buriza = 0
+    for _, id in ipairs(bg.Loot.BDforever.N.boss8) do if id == 278957 then buriza = buriza + 1 end end
+    test.eq(buriza, 1, "Buriza-Do Kyanon occurs exactly once in Sonya boss8")
     local included, total = {}, 0
 
     -- (1) every included item sits in its boss pool and maps to that boss index
@@ -46,7 +49,7 @@ return function(test)
             end
         end
     end
-    test.eq(total, 110 + 231 + 25, "all 366 source boss/item associations")
+    test.eq(total, 111 + 231 + 25, "all 367 source boss/item associations")
     -- Duplicate source assignments remain visible in both reference pools.
     -- The single-target recorder retains its established first-boss choice.
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
