@@ -293,11 +293,16 @@ L["尚待游戏内验收：实际掉落、旧账清空与支出保留、格满�
 L["无限服深穴杂项扩至15行并补充10件参考掉落；当前团交易金额列加宽并增加完整提示。"] = "Forever: 15 miscellaneous rows in Barrow Deeps and 10 added reference drops; wider current-raid trade amounts with full tooltips."
 L["清账提醒仅在确认新团队或新进度时询问；未知旧账可手动开始新账，支持只清当前副本或清空整表。"] = "Bill reminders ask only after a confirmed new team or lockout. Start a new bill manually when ownership is unknown; clear this instance or the whole table."
 L["尚待游戏内验收：新增掉落、深穴布局、交易提示及跑尸、回城、换团、重连时的清账提醒。"] = "Pending in-game acceptance: new drops, Barrow Deeps layout, trade tooltips, and reminders during corpse runs, town returns, team changes and reconnects."
+L["修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。"] = "Fixed bill-reminder timing and state; recheck unanswered reminders after recovery and ask again for a new lockout."
+L["角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。"] = "Updated modern equipment APIs and confirmed empty slots; left-click an own character for 19-slot local equipment details."
+L["修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。"] = "Fixed spell and recipe cooldown refresh; added Sonya reference drop 278957 in Barrow Deeps."
+L["尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。"] = "Pending in-game acceptance: raid entry and resurrection reminders, empty slots and detail layout, cooldown refresh and actual drops."
     ns.updateText_now = {
-        "BGNext 0.8.40",
-        L["无限服深穴杂项扩至15行并补充10件参考掉落；当前团交易金额列加宽并增加完整提示。"],
-        L["清账提醒仅在确认新团队或新进度时询问；未知旧账可手动开始新账，支持只清当前副本或清空整表。"],
-        L["尚待游戏内验收：新增掉落、深穴布局、交易提示及跑尸、回城、换团、重连时的清账提醒。"],
+        "BGNext 0.8.41",
+        L["修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。"],
+        L["角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。"],
+        L["修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。"],
+        L["尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。"],
     }
 end
 

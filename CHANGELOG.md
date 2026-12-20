@@ -2,6 +2,20 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.41 - 2026-12-20
+
+- 修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。
+- 角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。
+- 修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。
+- 尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。
+
+### English
+
+- Fixed bill-reminder timing and state; recheck unanswered reminders after recovery and ask again for a new lockout.
+- Updated modern equipment APIs and confirmed empty slots; left-click an own character for 19-slot local equipment details.
+- Fixed spell and recipe cooldown refresh; added Sonya reference drop 278957 in Barrow Deeps.
+- Pending in-game acceptance: raid entry and resurrection reminders, empty slots and detail layout, cooldown refresh and actual drops.
+
 ## 0.8.40 - 2026-12-18
 
 - 无限服：黑暗深穴杂项栏位由 10 行扩至 15 行；补充黑暗深穴隐藏首领 8 件、索尼娅 1 件（任务链武器）及黑石塔上层比斯巨兽 1 件参考掉落。
