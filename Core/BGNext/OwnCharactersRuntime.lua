@@ -309,7 +309,7 @@ function M.collectAndStore(deps, sections, equipmentRetry)
         local observed = snapshot.equipment or {}
         local incomplete = next(observed) == nil
         for _, item in pairs(observed) do
-            if not item.icon or not item.itemLevel or not item.quality then incomplete = true end
+            if not item.empty and (not item.icon or not item.itemLevel or not item.quality) then incomplete = true end
         end
         for slot in pairs(stored and stored.equipment or {}) do
             if not observed[slot] then incomplete = true end

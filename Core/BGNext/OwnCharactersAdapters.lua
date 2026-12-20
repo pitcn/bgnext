@@ -557,19 +557,29 @@ function M.readNow(api)
     return now
 end
 
+local function itemAPI(api, name)
+    if type(api) ~= "table" then return nil end
+    if type(api[name]) == "function" then return api[name] end
+    local modern = api.C_Item
+    if name == "GetItemIcon" and type(modern) == "table" and type(modern.GetItemIconByID) == "function" then
+        return modern.GetItemIconByID
+    end
+    return type(modern) == "table" and type(modern[name]) == "function" and modern[name] or nil
+end
+
 -- Reads the currently equipped items into a slot-keyed table. Each entry is
 -- only the plain data the whitelist allows; nothing else reaches storage.
 function M.readEquipment(api)
     local getLink = api and api.GetInventoryItemLink
     if type(getLink) ~= "function" then return nil end
-    local getInstant = api and api.GetItemInfoInstant
-    local getInfo = api and api.GetItemInfo
-    local getIcon = api and api.GetItemIcon
+    local getInstant = itemAPI(api, "GetItemInfoInstant")
+    local getInfo = itemAPI(api, "GetItemInfo")
+    local getIcon = itemAPI(api, "GetItemIcon")
 
     local slots = {}
     for slot = 1, 19 do
-        local link = M.safeCall(getLink, "player", slot)
-        if type(link) == "string" and link ~= "" then
+        local readable, link = callAll(getLink, "player", slot)
+        if readable and type(link) == "string" and link ~= "" then
             local itemId
             if type(getInstant) == "function" then
                 local id = M.safeCall(getInstant, link)
@@ -610,6 +620,11 @@ function M.readEquipment(api)
                     link = link,
                 }
             end
+        elseif readable and link == nil and type(api.GetInventoryItemID) == "function" then
+            -- Two successful inventory reads distinguish unequipped from a
+            -- missing link for an existing, uncached item. Errors stay unknown.
+            local idReadable, id = callAll(api.GetInventoryItemID, "player", slot)
+            if idReadable and id == nil then slots[slot] = { empty = true } end
         end
     end
     if next(slots) == nil then return nil end
@@ -1580,8 +1595,8 @@ function M.canReadColumn(family, api, column)
     if source.kind == "money" then return type(api.GetMoney) == "function" end
     if source.kind == "equipment" then
         return type(api.GetInventoryItemLink) == "function"
-            and (type(api.GetItemInfoInstant) == "function"
-                or type(api.GetItemInfo) == "function" or type(api.GetItemIcon) == "function")
+            and (itemAPI(api, "GetItemInfoInstant") ~= nil
+                or itemAPI(api, "GetItemInfo") ~= nil or itemAPI(api, "GetItemIcon") ~= nil)
     end
     if source.kind == "profession" or source.kind == "profession-summary"
         or source.kind == "secondary-skill" then

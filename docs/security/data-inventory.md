@@ -19,13 +19,19 @@ none. Controls: reminder checkbox, explicit answer, existing table/data clear.
 Sanitization rebuilds every field, bounds scope count and rejects malformed or
 future-dated metadata. No roster copy, name hash, team signature, bill snapshot,
 message or history is persisted. Exact bill previews, current roster comparison,
-observed group-leave evidence and cancelled requests are memory-only. Preview
+observed group-leave evidence and unanswered activity candidates are memory-only. Preview
 checks run only while a confirmation is visible and stop on close.
 
 The older `billResetPrompt` marker below is retained only as legacy sanitized
 metadata and is no longer consulted by runtime entry decisions. Missing old
-rosters or missing lockout IDs are unknown; no modal prompt or automatic clear
-is authorized. Existing single-settlement seven-day lifecycle remains in force.
+rosters or missing lockout IDs are unknown. A reliable changed numeric lockout
+is independent evidence even when the old roster is unknown; unknown evidence
+alone never authorizes a modal prompt. Clearing always requires confirmation.
+An answer applies to the current numeric lockout; a later different lockout
+replaces that scalar baseline and resets the answer, without recording history.
+Environment cancellation never stores a refusal. Stable sampling uses one
+memory-only task with at most four three-second attempts; event bursts do not
+restart its window. Existing single-settlement seven-day lifecycle remains in force.
 Risk: fewer reminders when evidence is absent; the player can explicitly open
 a confirmation from the non-modal new-bill entry. Live API/UI behavior remains
 unverified on both client families.
@@ -237,16 +243,34 @@ the migration risk is discarding an invalid first-name record, never assigning
 its potentially mixed observations to a valid character. This narrow cleanup
 supersedes r2's retention of ambiguous Forever single-name rows only.
 
-An observed equipment link survives a cold item cache. Each slot keeps its last
-observation until a new link replaces it or the user clears the character;
-missing cache fields are filled from the same link only. A temporarily missing
-slot cannot erase an existing observation; an empty slot cannot currently be
-distinguished from an unavailable inventory response and may remain last-seen.
+An observed equipment link survives a cold item cache. Missing cache fields are
+filled from the same link only. A temporarily missing or unreadable slot cannot
+erase an existing observation. `equipment[slot].empty = true` is the sole new
+equipment field (2026-12-20): a boolean for the logged-in own character, sourced
+only when both `GetInventoryItemLink("player", slot)` and
+`GetInventoryItemID("player", slot)` succeed and return nil. It replaces that
+slot's old item fields, distinguishing a confirmed empty slot from an unknown
+read. A present ID with a missing link, absent API, exception or abnormal result
+keeps the last observation. Empty markers follow existing local latest-snapshot
+retention and character/family/all clear controls, have no recipients, and are
+replaced on the next observation; no equipment history is added. Risk: incorrect
+client inventory responses; real-client semantics remain unverified. Old
+snapshots need no migration and remain unknown until reliably observed.
 `GET_ITEM_INFO_RECEIVED` requests an equipment-only scan. Incomplete scans also
 get at most three delayed retries (2/4/8 seconds), using `C_Timer.After` or a
 temporary frame `OnUpdate` callback. Retry counters/tokens exist in memory only,
 do not restore cleared characters, and stop after disabling or identity change.
 All data remains local with the existing per-character/family/all clear controls.
+
+The manually opened local equipment detail window reads only an exact existing
+family/realm/player snapshot through the model. Links, slot labels and the
+unknown/empty distinction are rendered locally, never inspected or transmitted.
+Its provider identity and render references are memory-only, released on close;
+deletion/family changes refresh or close it, and hiding the overview closes it.
+Spell cooldown/charges, learned-spell/talent and recipe-list events use the
+existing one-second coalesced current-character cooldown refresh and catalog
+whitelist. They add no persistent field, raw event payload, recipient or scan of
+offline characters.
 
 Titan weeklies add `activityStates.raidWeekly` and `activityStates.zgWeekly` to the existing own-character snapshot, each allowing only `status`, `observedAt`, and the official weekly `resetsAt`. The source is the logged-in player's quest completion flags and `C_DateAndTime.GetSecondsUntilWeeklyReset`; fixed public quest identifiers are declared in source and independently checked against Blizzard QuestV2 data, with the primary-data evidence in docs/maintenance/titan-weekly-data.json. They are not saved in per-character records. No task title, quest log, other-player state, new raw payload or recipient is stored. Missing/abnormal completion or reset evidence remains unknown. Current-character events and the existing visible maintenance ticker perform scoped activity refreshes; offline rows expire without being queried, disabling stops collection, and old snapshots are not migrated. The memory-only Titan activity deadline now covers both profession dailies and weeklies. Existing gold, token counts, daily states, wishes and welcome settings remain intact.
 

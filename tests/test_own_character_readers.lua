@@ -44,6 +44,21 @@ return function(test)
         return base
     end
 
+    local modern = {
+        GetInventoryItemLink = function(_, slot) if slot == 16 then return "item:16" end end,
+        C_Item = {
+            GetItemInfoInstant = function() return 16 end,
+            GetItemInfo = function(link) return "Local", link, 4, 99 end,
+            GetItemIconByID = function() return 123 end,
+        },
+    }
+    local modernEquipment = Adapters.readEquipment(modern)
+    test.eq(modernEquipment[16].itemId, 16, "C_Item-only equipment preserves item id")
+    test.eq(modernEquipment[16].itemLevel, 99, "C_Item-only equipment preserves item level")
+    test.eq(modernEquipment[16].icon, 123, "C_Item-only equipment preserves icon")
+    test.eq(Adapters.canReadColumn("retail", modern, { source = { kind = "equipment" } }), true,
+        "C_Item-only client keeps equipment preference visible")
+
     -- readers() builds the environment the collector consumes.
     local env = Adapters.readers("titan", api(), titanRaidColumns)
     test.eq(type(env), "table", "readers builds an environment")

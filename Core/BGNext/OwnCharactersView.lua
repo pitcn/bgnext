@@ -581,7 +581,7 @@ local function equipmentCell(column, snapshot)
         and snapshot.class ~= HUNTER_CLASS
     for _, slot in ipairs(slots) do
         local item = equipment[slot]
-        if type(item) == "table" and not (hideRanged and slot == RANGED_SLOT) then
+        if type(item) == "table" and not item.empty and not (hideRanged and slot == RANGED_SLOT) then
             cell.items[#cell.items + 1] = {
                 slot = slot,
                 itemId = item.itemId,

@@ -271,6 +271,50 @@ return function(test)
         test.eq(M.get(d.root, "forever", 1, "Hero-RealmA").equipment[16].icon, 16)
         test.eq(scripts.OnUpdate, nil, "frame fallback stops after completion")
     end
+    cases.confirmed_empty_slot = function()
+        local d = build()
+        local equipped, unavailable = true, false
+        d.api.GetInventoryItemLink = function(_, slot)
+            if unavailable then error("inventory unavailable") end
+            if slot == 16 and equipped then return "item:16" end
+        end
+        d.api.GetInventoryItemID = function(_, slot)
+            if unavailable then error("inventory unavailable") end
+            if slot == 16 and equipped then return 16 end
+        end
+        R.collectAndStore(d)
+        test.eq(M.get(d.root, "forever", 1, "Hero-RealmA").equipment[16].link, "item:16")
+        unavailable = true
+        R.collectAndStore(d, { equipment = true })
+        test.eq(M.get(d.root, "forever", 1, "Hero-RealmA").equipment[16].link, "item:16",
+            "unavailable inventory preserves last observation")
+        unavailable, equipped = false, false
+        R.collectAndStore(d, { equipment = true })
+        local slot = M.get(d.root, "forever", 1, "Hero-RealmA").equipment[16]
+        test.eq(slot.link, nil, "unequipping removes old item link")
+        test.eq(slot.empty, true, "confirmed empty slot remains distinguishable locally")
+        d.api.GetInventoryItemLink = function(_, slot) if slot == 16 then return "item:17" end end
+        d.api.GetInventoryItemID = function(_, slot) if slot == 16 then return 17 end end
+        R.collectAndStore(d, { equipment = true })
+        slot = M.get(d.root, "forever", 1, "Hero-RealmA").equipment[16]
+        test.eq(slot.link, "item:17", "cold replacement is kept")
+        test.eq(slot.empty, nil, "equipping removes empty marker")
+    end
+    cases.empty_marker_whitelist = function()
+        local root = {}
+        M.upsert(root, "titan", { realmId = 1, player = "Local", equipment = { [16] = { link = "item:16" } } })
+        local stored = M.mergeSections(root, "titan", {
+            realmId = 1, player = "Local", equipment = { [16] = { empty = false } },
+        }, { equipment = true })
+        test.eq(stored.equipment[16].link, "item:16", "a false empty marker cannot erase a known item")
+        stored = M.mergeSections(root, "titan", {
+            realmId = 1, player = "Local", equipment = { [16] = { empty = true, link = "item:16", icon = 123, extra = "discard" } },
+        }, { equipment = true })
+        local fields = 0
+        for _ in pairs(stored.equipment[16]) do fields = fields + 1 end
+        test.eq(fields, 1, "confirmed empty stores only its boolean and discards stale item fields")
+        test.eq(stored.equipment[16].empty, true)
+    end
     local failures = {}
     for name, run in pairs(cases) do
         local ok, err = pcall(run)

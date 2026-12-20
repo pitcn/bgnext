@@ -105,7 +105,8 @@ return function(test)
     setG("UnitIsDeadOrGhost", function() return false end)
     setG("GetRealmID", function() return 1 end)
     setG("GetMoney", function() return 10000 end)
-    setG("GetServerTime", function() return 1000 end)
+    local serverTime = 1000
+    setG("GetServerTime", function() return serverTime end)
     setG("IsAddOnLoaded", function() end)
     setG("GetLootMethod", function() end)
     setG("BIAOGE_TEXT_FONT", "Font")
@@ -176,6 +177,7 @@ return function(test)
         end
     end
     local function fresh()
+        serverTime = 1000
         env.events.PLAYER_LEAVING_WORLD()
         BG.BGNext.BillResetPrompt.newBill(BG.BGNext.DB)
         dead, inCombat, inRaid, inInstance, lock = false, false, true, true, nil
@@ -215,7 +217,8 @@ return function(test)
             BiaoGe.MC.raidRoster.time = 990 + i
             lock = 900 + i
             fireCycle()
-            test.eq(shown(), false, "keep merges team and late progress reasons despite boss timestamps")
+            test.eq(shown(), i > 1, "keep accepts first late baseline but asks for a different known lockout")
+            if shown() then choose(false) end
         end
         env.events.GROUP_LEFT()
         BG.raidRosterInfo = { { name = "G" }, { name = "H" }, { name = "I" } }
@@ -242,19 +245,30 @@ return function(test)
         end
         dead = true; env.events.PLAYER_DEAD()
         test.eq(shown(), false, "death actively cancels")
-        dead = false; fireCycle()
-        test.eq(shown(), false, "cancel is not a refusal and does not regenerate the team reason")
+        dead = false; (env.events.PLAYER_ALIVE or function() end)()
+        test.eq(shown(), true, "resurrection reevaluates environmentally cancelled prompt")
+        choose(false)
         fresh()
         joinDifferent(); fireCycle()
         inInstance = false; env.events.PLAYER_ENTERING_WORLD()
         test.eq(shown(), false, "exit actively cancels")
         inInstance = true; fireCycle()
-        test.eq(shown(), false, "returning to same activity stays silent")
+        test.eq(shown(), true, "returning restores unanswered environmentally cancelled activity")
+        choose(false)
         fresh()
         joinDifferent(); fireCycle()
         BiaoGe.MC.boss1.zhuangbei2 = "new entry"
         choose(true)
         test.eq(ranges, 0, "changed bill invalidates clear on click")
+        fresh()
+        lock = 50; fireCycle()
+        lock = 51; fireCycle()
+        test.eq(shown(), true, "lockout prompt before combat")
+        inCombat = true; env.events.PLAYER_REGEN_DISABLED()
+        test.eq(shown(), false, "combat withdraws prompt")
+        inCombat = false; env.events.PLAYER_REGEN_ENABLED()
+        test.eq(shown(), true, "combat recovery retries unanswered lockout")
+        choose(false)
         fresh()
         BiaoGe.MC.raidRoster = nil
         joinDifferent(); fireCycle()
@@ -284,19 +298,87 @@ return function(test)
         test.eq(shown(), false, "missing lock does not fabricate a reset")
         lock = 800; fireCycle()
         test.eq(shown(), false, "late unchanged lock does not ask")
+        for _, invalid in ipairs({ -1, math.huge, 0.5 }) do
+            lock = invalid; fireCycle()
+            test.eq(shown(), false, "invalid numeric lockout cannot prove a reset")
+        end
         lock = 801; fireCycle()
         test.eq(shown(), true, "known lockout changed at same difficulty asks")
         choose(false)
         lock = 802; fireCycle()
-        test.eq(shown(), false, "keep suppresses later reasons in same scope")
+        test.eq(shown(), true, "keep does not suppress another numeric lockout")
+        choose(false)
+        fireCycle()
+        test.eq(shown(), false, "answered lockout does not repeat")
+        BiaoGe.MC.raidRoster.time = -90000
+        lock = 803; fireCycle()
+        test.eq(shown(), true, "expired roster cannot veto known lockout change")
+        choose(false)
+        fresh()
+        lock = 70; fireCycle()
+        lock = 71; fireCycle()
+        inCombat = true; env.events.PLAYER_REGEN_DISABLED()
+        serverTime = serverTime + 7 * 86400 + 1
+        inCombat = false; env.events.PLAYER_REGEN_ENABLED()
+        test.eq(shown(), false, "expired activity cannot recover a stale memory-only prompt reason")
         -- Delay harness proves both roster and progress must remain stable.
         fresh()
         local delayed = {}
         BG.After = function(_, cb) delayed[#delayed + 1] = cb end
         joinDifferent(); fireCycle()
         BG.raidRosterInfo[1].name = "replacement"
-        for _, cb in ipairs(delayed) do cb() end
+        local initial = #delayed
+        for i = 1, initial do delayed[i]() end
         test.eq(shown(), false, "unstable roster aborts the delayed request")
+        BG.After = function(_, cb) cb() end
+        fresh()
+        -- Virtual timer exercises the real event/cache ordering, not an immediate mock.
+        local clock, timers = 0, {}
+        BG.After = function(delay, cb) timers[#timers + 1] = { at = clock + delay, cb = cb } end
+        local function advance(seconds)
+            local target = clock + seconds
+            while true do
+                local index, at
+                for i, timer in ipairs(timers) do
+                    if timer.at <= target and (not at or timer.at < at) then index, at = i, timer.at end
+                end
+                if not index then break end
+                local timer = table.remove(timers, index)
+                clock = timer.at; timer.cb()
+            end
+            clock = target
+        end
+        joinDifferent()
+        BG.raidRosterInfo = {}
+        fireCycle()
+        BG.After(0.5, function() BG.raidRosterInfo = { { name = "D" }, { name = "E" }, { name = "F" } } end)
+        advance(7)
+        test.eq(shown(), true, "empty roster followed by delayed cache update retries")
+        choose(false)
+        env.events.GROUP_LEFT()
+        BG.raidRosterInfo = { { name = "G" }, { name = "H" }, { name = "I" } }
+        env.events.GROUP_ROSTER_UPDATE()
+        BG.After(0.5, function() BG.raidRosterInfo[1].name = "J" end)
+        advance(7)
+        test.eq(shown(), true, "roster cache mismatch retries without another event")
+        choose(false)
+        -- Repeated identical events cannot postpone a stable lockout indefinitely.
+        lock = 80; fireCycle(); advance(3)
+        lock = 81; fireCycle()
+        for i = 1, 5 do advance(0.5); env.events.GROUP_ROSTER_UPDATE() end
+        advance(0.5)
+        test.eq(shown(), true, "event storm cannot restart stable sampling window")
+        choose(false)
+        lock = 82; fireCycle()
+        for i = 1, 23 do
+            advance(0.5)
+            BG.raidRosterInfo[1].name = "churn" .. i
+            env.events.GROUP_ROSTER_UPDATE()
+        end
+        advance(1)
+        test.eq(shown(), false, "continuous membership churn never prompts from unstable evidence")
+        test.eq(#timers, 0, "membership retries stop within bounded twelve-second window")
+        test.eq(BG.ButtonStartNewBill.shown, true, "bounded retry exhaustion leaves manual entry")
         BG.After = function(_, cb) cb() end
         fresh()
         joinDifferent(); fireCycle()

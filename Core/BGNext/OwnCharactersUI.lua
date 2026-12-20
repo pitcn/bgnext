@@ -5,8 +5,8 @@
 -- reaches into storage, so client differences and retention rules stay out of
 -- the drawing code.
 --
--- There is deliberately no per-character card and no vertical equipment wall:
--- the layout below is row-per-character, column-per-category.
+-- The main table is row-per-character, column-per-category. A manual local
+-- equipment detail window is separate from that table's layout and pools.
 
 local AddonName, ns = ...
 local L = ns and ns.L or setmetatable({}, { __index = function(_, key) return tostring(key) end })
@@ -632,6 +632,8 @@ local frame
 local drawRevision = 0
 local provider
 local rowHandler
+local rowLeftHandler
+local equipmentProvider
 local settingsHandler
 local renderMode = "pinned"
 local pool = {
@@ -649,6 +651,25 @@ end
 -- Stored as a callback so this renderer never learns how deletion works.
 function M.SetRowHandler(fn)
     rowHandler = type(fn) == "function" and fn or nil
+end
+
+function M.SetRowLeftHandler(fn)
+    rowLeftHandler = type(fn) == "function" and fn or nil
+end
+
+function M.SetEquipmentProvider(fn)
+    equipmentProvider = type(fn) == "function" and fn or nil
+end
+
+function M.HideEquipment()
+    local detail = M.GetEquipmentFrame and M.GetEquipmentFrame()
+    if detail then detail:Hide() end
+    equipmentProvider = nil
+end
+
+local function rowMouseDown(self, button)
+    if button == "RightButton" and rowHandler then rowHandler(self.__section, self.__row)
+    elseif button == "LeftButton" and rowLeftHandler then rowLeftHandler(self.__section, self.__row) end
 end
 
 function M.SetSettingsHandler(fn)
@@ -730,15 +751,11 @@ local function acquireRowButton(parent, index)
     local item = pool.buttons[index]
     if not item then
         item = CreateFrame("Button", nil, parent)
-        item:RegisterForClicks("RightButtonUp")
+        item:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         item:SetScript("OnEnter", (withRowHover()))
         local _, leave = withRowHover()
         item:SetScript("OnLeave", leave)
-        item:SetScript("OnMouseDown", function(self, mouseButton)
-            if mouseButton == "RightButton" and rowHandler then
-                rowHandler(self.__section, self.__row)
-            end
-        end)
+        item:SetScript("OnMouseDown", rowMouseDown)
         pool.buttons[index] = item
     end
     item:ClearAllPoints()
@@ -891,11 +908,7 @@ local function acquireItemButton(parent, index)
         local enter, leave = withRowHover(showItemTooltip, hideItemTooltip)
         item:SetScript("OnEnter", enter)
         item:SetScript("OnLeave", leave)
-        item:SetScript("OnMouseDown", function(self, mouseButton)
-            if mouseButton == "RightButton" and rowHandler then
-                rowHandler(self.__section, self.__row)
-            end
-        end)
+        item:SetScript("OnMouseDown", rowMouseDown)
         pool.itemButtons[index] = item
     end
     item:ClearAllPoints()
@@ -950,11 +963,7 @@ local function acquireNameButton(parent, index)
         local enter, leave = withRowHover(showNameTooltip, hideItemTooltip)
         item:SetScript("OnEnter", enter)
         item:SetScript("OnLeave", leave)
-        item:SetScript("OnMouseDown", function(self, mouseButton)
-            if mouseButton == "RightButton" and rowHandler then
-                rowHandler(self.__section, self.__row)
-            end
-        end)
+        item:SetScript("OnMouseDown", rowMouseDown)
         pool.nameButtons[index] = item
     end
     item:ClearAllPoints()
@@ -970,11 +979,7 @@ local function acquireValueButton(parent, index)
         local enter, leave = withRowHover(showValueTooltip, hideItemTooltip)
         item:SetScript("OnEnter", enter)
         item:SetScript("OnLeave", leave)
-        item:SetScript("OnMouseDown", function(self, mouseButton)
-            if mouseButton == "RightButton" and rowHandler then
-                rowHandler(self.__section, self.__row)
-            end
-        end)
+        item:SetScript("OnMouseDown", rowMouseDown)
         pool.valueButtons[index] = item
     end
     item:ClearAllPoints()
@@ -1420,10 +1425,130 @@ end
 -- Rebuilds from the current provider. Safe to call after a settings change,
 -- a Shift toggle, a refresh click or a new snapshot.
 function M.Refresh()
+    local detail = M.GetEquipmentFrame and M.GetEquipmentFrame()
+    if detail and detail:IsShown() and equipmentProvider then
+        local snapshot = equipmentProvider()
+        if snapshot then M.ShowEquipment(snapshot) else M.HideEquipment() end
+    end
     if not frame or not provider then return end
     local projection = provider()
     local layout = M.layout(projection)
     if layout then M.Draw(layout) end
+end
+
+-- A manually opened view of one already-collected local snapshot. No unit,
+-- inventory, inspect, name lookup or cross-character collection occurs here.
+local equipmentFrame
+function M.equipmentDetails(snapshot)
+    snapshot = type(snapshot) == "table" and snapshot or {}
+    local names = { L["头部"], L["颈部"], L["肩部"], L["衬衣"], L["胸部"], L["腰部"],
+        L["腿部"], L["脚部"], L["腕部"], L["手部"], L["手指"] .. " 1", L["手指"] .. " 2",
+        L["饰品"] .. " 1", L["饰品"] .. " 2", L["背部"], L["主手"], L["副手"], L["远程"], L["战袍"] }
+    local result = {
+        title = string.format(L["%s 的本地装备（装等：%s）"], snapshot.player or "?",
+            type(snapshot.itemLevel) == "number" and string.format("%.1f", snapshot.itemLevel) or "?"),
+        slots = {},
+    }
+    local equipment = snapshot.equipment
+    if type(equipment) ~= "table" or next(equipment) == nil then
+        result.message = L["尚无本地装备快照，请登录该角色后刷新。"]
+    end
+    for slot = 1, 19 do
+        local item = type(equipment) == "table" and equipment[slot] or nil
+        local text = L["尚未读取"]
+        if type(item) == "table" then
+            if item.empty then text = L["空槽"]
+            elseif item.link then text = item.link
+            elseif item.itemId then text = "item:" .. tostring(item.itemId) end
+        end
+        result.slots[slot] = { name = names[slot], text = text, item = item }
+    end
+    return result
+end
+
+function M.GetEquipmentFrame() return equipmentFrame end
+
+function M.ShowEquipment(snapshot)
+    local detail = M.equipmentDetails(snapshot)
+    if not equipmentFrame then
+        local w = CreateFrame("Frame", "BGNextOwnEquipmentFrame", UIParent, "BackdropTemplate")
+        equipmentFrame = w
+        w:SetPoint("CENTER")
+        w:SetFrameStrata("DIALOG")
+        w:SetClampedToScreen(true)
+        w:SetMovable(true)
+        w:EnableMouse(true)
+        w:RegisterForDrag("LeftButton")
+        w:SetScript("OnDragStart", function(self) self:StartMoving() end)
+        w:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+        BG.BGNext.ClientCompat.registerEscClose("BGNextOwnEquipmentFrame")
+        w.title = w:CreateFontString(nil, "OVERLAY")
+        w.title:SetFont(BIAOGE_TEXT_FONT, 14)
+        w.title:SetPoint("TOPLEFT", 12, -12)
+        w.title:SetJustifyH("LEFT")
+        w.title:SetWordWrap(false)
+        w.message = w:CreateFontString(nil, "OVERLAY")
+        w.message:SetFont(BIAOGE_TEXT_FONT, 13)
+        w.message:SetPoint("TOPLEFT", 12, -45)
+        w.message:SetJustifyH("LEFT")
+        w.message:SetWordWrap(true)
+        w.close = CreateFrame("Button", nil, w)
+        w.close:SetNormalFontObject(BG.FontWhite15)
+        w.close:SetText(L["关闭"])
+        w.close:SetSize(80, 24)
+        w.close:SetPoint("TOPRIGHT", -8, -6)
+        w.close:SetScript("OnClick", function() w:Hide() end)
+        w.slots = {}
+        for slot = 1, 19 do
+            local bt = CreateFrame("Button", nil, w)
+            bt:SetPoint("TOPLEFT", 12, -40 - (slot - 1) * 23)
+            bt.label = bt:CreateFontString(nil, "OVERLAY")
+            bt.label:SetFont(BIAOGE_TEXT_FONT, 13)
+            bt.label:SetPoint("LEFT")
+            bt.label:SetJustifyH("LEFT")
+            bt.label:SetWordWrap(false)
+            bt:SetScript("OnEnter", function(self)
+                if not GameTooltip or not self.__item then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                if M.showItemTooltip(GameTooltip, self.__item) then GameTooltip:Show() end
+            end)
+            bt:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+            w.slots[slot] = bt
+        end
+        w:SetScript("OnHide", function()
+            equipmentProvider = nil
+            for _, bt in ipairs(w.slots) do bt.__item = nil; bt.label:SetText("") end
+            w.title:SetText(""); w.message:SetText("")
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+    end
+    local w = equipmentFrame
+    w:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    w:SetBackdropColor(0, 0, 0, 0.95)
+    w:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
+    local Style = BG.BGNext.UIStyle
+    if Style and Style.applyPanel then Style.applyPanel(w, { surface = "window", alphaRole = "window" }) end
+    w.title:SetWidth(0)
+    w.title:SetText(detail.title)
+    local width = math.max(520, w.title:GetStringWidth() + 110)
+    for slot, row in ipairs(detail.slots) do
+        local bt = w.slots[slot]
+        bt.__item = row.item
+        bt.label:SetWidth(0)
+        bt.label:SetText(row.name .. "  " .. row.text)
+        width = math.max(width, bt.label:GetStringWidth() + 24)
+        if detail.message then bt:Hide() else bt:Show() end
+    end
+    width = math.min(width, math.max(260, UIParent:GetWidth() - 32))
+    local height = detail.message and 110 or 490
+    w:SetSize(width, height)
+    w:SetScale(math.min(1, (UIParent:GetHeight() - 32) / height))
+    w.title:SetSize(width - 110, 24)
+    w.message:SetSize(width - 24, 58)
+    w.message:SetText(detail.message or "")
+    for _, bt in ipairs(w.slots) do bt:SetSize(width - 24, 23); bt.label:SetSize(width - 24, 23) end
+    w:Show()
+    return w
 end
 
 -- A live theme switch repaints the window ground; redraw the contents too, but
