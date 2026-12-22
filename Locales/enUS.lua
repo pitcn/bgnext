@@ -6,6 +6,15 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
+L["客户端报告邮寄失败"] = "The client reported a mail failure"
+L["邮箱已关闭"] = "The mailbox was closed"
+L["正在离开世界"] = "Leaving the world"
+L["客户端报告错误"] = "The client reported an error"
+L["邮寄调用失败"] = "The mail call failed"
+L["邮寄已中断"] = "Mail sending was interrupted"
+L["金币不足"] = "Not enough gold"
+L["队列已锁定。请核对寄金结果后重载界面，勿重复寄金。"] = "Queue locked. Check the payment result before reloading the UI. Do not send gold twice."
 L["每次加价幅度"] = "Bid increment"
 L["默认%d金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复%d，Esc取消。"] = "Default: %d gold. Changes the +/- step and minimum raise only in the 100–1999 gold tier; other tiers stay unchanged. Enter a positive whole number and press Enter to save. Invalid input resets to %d; Esc cancels."
 L["无限服专精默认方案待验证，沿用当前方案"] = "Forever specialization defaults are unverified; keeping the current profile"

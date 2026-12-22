@@ -1,5 +1,29 @@
 # BGNext data inventory
 
+## Batch-mail result handling and Forever ordering (2026-12-21)
+
+The existing explicitly confirmed batch-mail queue sends to the same selected
+recipients and freezes one recipient and copper amount per attempt. Friend-list
+queries, additions, removals and system-message suppression are removed. A native
+`MAIL_SEND_SUCCESS` consumes the attempt once; only a client that rejects this
+event registration uses the legacy `ERR_MAIL_SENT` info message. `MAIL_FAILED`,
+pending-request UI errors, ten-second result timeout, mailbox/UI close and world
+leave stop the queue without retry. A reason and blocked flag remain in memory
+until reload; clearing attempts cannot unlock them. Local UI/system notices ask
+the owner to reconcile the result before reloading. These are not stored failure
+records. No new SavedVariables or message fields, recipient, history, mailbox read,
+mail-body retention, social mutation or external transmission is introduced.
+Existing current-settlement attribution and seven-day clearing remain unchanged.
+Risk: an unrelated UI error may conservatively stop a pending send; an unknown
+result must be checked manually. Event delivery and hardware restrictions are
+automatically simulated, not verified in game.
+
+Forever now uses the existing `roleOverviewCharacterOrder.forever` list of
+`realmId`/full own-character name for explicit up/down ordering, under the same
+controls and retention as other enabled families. No new field shape, migration,
+other-player collection or history is added. Preview host/union-hover state and
+screen-space placement are memory-only and have no recipients.
+
 ## New-activity bill reminder (2026-12-18)
 
 `BiaoGe.BGNext.billResetGeneration` is a nonnegative local integer incremented
