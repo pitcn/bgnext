@@ -2,6 +2,20 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.42 - 2026-12-21
+
+- 无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。
+- 批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。
+- 无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。
+- 尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。
+
+### English
+
+- Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews.
+- Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading.
+- Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles.
+- Pending in-game acceptance: character ordering and hover previews, actual mail results and nine-class presets.
+
 ## 0.8.41 - 2026-12-20
 
 - 修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。

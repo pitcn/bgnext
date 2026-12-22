@@ -39,3 +39,5 @@ callbacks and the actual batch-queue block with synthetic frames/events. Tests
 cover nonfriends, single flight, duplicate result channels, success advance,
 failure/timeout/close/world-leave interruption, late success and restart rejection,
 plus legacy event fallback. Real-client checks remain outstanding.
+
+Release decision (2026-12-21 19:55 CT): owner-waived pre-release game acceptance after disclosure of needs_game_validation; release 0.8.42 approved with automated gates required and in-game validation still outstanding. This is not a game-test PASS.
