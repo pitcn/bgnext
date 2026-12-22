@@ -176,7 +176,7 @@ function M.getRuleCatalog(client)
         supportsTank = not client or client.supportsTank ~= false,
     })
     local family = client and client.family
-    local visible = family and affixVisibility[family]
+    local visible = family and affixVisibility[family == "forever" and "vanilla" or family]
     if visible then
         local allowed = {}
         for _, key in ipairs(visible) do allowed[key] = true end

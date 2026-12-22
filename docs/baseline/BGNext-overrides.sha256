@@ -1,6 +1,6 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-d3e774f4b9b8562a5c943df39056396c79466e2f6f5d52930747f4fa1e6d168b  BGLite.toc
+ba73c41c2784f2fc05d213d87a814bfebf03b9be60a80ad75dff3a919b4a4f59  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
 44e8c2517ccef3201eec54381c22e38b0845c9921d7a2540ae27f39f3e439347  Core/BiaoGe.lua
@@ -38,7 +38,7 @@ dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/It
 # 2026-12-12: defer and deduplicate ESC registration
 6a1ca2bf5141e0e2446bb2d1a17a5ab73076dcf9a0df0e0b3ed6008587c74495  Core/Module/QuickAccounting.lua
 # 2026-12-13: build the batch-mail tab on first mailbox open (login gamepad taint)
-01d67861fe9483c084a242fff7c4ca98833ff0f8879d4a092a415fd2f480e971  Core/Module/SendMail.lua
+4c7ee0b11a48ce8ad3497a883d68b653729dd9cdf037b3d4170d2097ca594b83  Core/Module/SendMail.lua
 # 2026-12-12: defer remaining startup popups until first use
 # 2026-12-12: addon-owned copy-money option; no popup parenting or field writes
 d58ec3b26c4332218f77e9c3170d5d5d8079ff6d9f6dd42940168609643f0313  Core/Module/Trade.lua
@@ -51,9 +51,9 @@ c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/L
 fe1c25533575333ef9934022382659bc0b470cef1fbb69ef0d45a9a52d2e9455  Libs/LibCustomGlow-1.0/LICENSE
 1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf  Libs/LibDataBroker-1.1/README.textile
 c780c7948b6d5b32cbafc6e44a1bd39c67a1896e67a315b795f019b44b0c7d62  Libs/UTF8/utf8data.lua
-26372bdbf9673191891dd5e42926d1d414ea05afc14c9fa583aa61f33d01836c  Locales/enUS.lua
-60d6e11f58210c3bd90f889b5bf83d524ac23391b223e848af0ea0d55910defa  Locales/zhCN.lua
-128edaa3cdc4050f12d9be7de1ecc4b9a829ced8a0fe7c38b0d7aaa35c1d9103  Locales/zhTW.lua
+fd50439c48d02141bebd7c047d2e793e4c2988cc16cc9acc807d5fe5a913e25d  Locales/enUS.lua
+04dbe5cb11ad1d6adf6ecb10c7461ba53628b8a9a0a0da93ab84cae1fca71295  Locales/zhCN.lua
+fc60ecdc7ddd4fad27e90d8787ae7dedc252343f34bff04e28f32d42395aca62  Locales/zhTW.lua
 cc805549f61f1667a5859c112d26f9920d84e2bc2cdd80661f0188187c87cdc7  Media/icon/icon.tga
 d549c75f9eeb3637866429913c30e839a95cc773f8718a484c64185605572501  Core/DB/DB_Loot_BlackWhiteList.lua
 1b5b0ed42703e87638c242ba5a702048ef0f3443695d8d6c7e379125c34617dc  Core/DB/DB_Loot_CTM.lua

@@ -129,3 +129,22 @@ equipmentFilters[realmId][player] = {
 - 从历史 BiaoGe 存档导入过滤方案；
 - 复制 BGLite/BiaoGe 的源码、数据表、UI 文案、图标素材或导入格式；
 - 在本次改动中实现 Issue #28 的小地图悬停角色总览。
+
+## Forever product decision (2026-12-21)
+
+The maintainer-approved product baseline for Forever equipment-filter presets is
+Vanilla. This supersedes the earlier decision to leave presets empty because
+Forever has no independent ItemSpec policy. It is a product choice, not a claim
+that Blizzard static tables establish the policy or that the client is verified.
+Forever keeps separate profile identities and uses Vanilla rules for all nine
+classes and their three talent trees. Class-level spec IDs are not tree IDs:
+compare current-character pointsSpent per tree, falling back to classic talent
+APIs. Zero points, ties and unavailable APIs remain unknown. All presets remain
+available manually; first use can choose the conservative class fallback, while
+later unresolved observations preserve the selected profile. Existing characters
+gain only missing Forever presets; saved rules and manual choices are retained.
+No talent history, persistent field or message is added.
+
+Status: automatically simulated, pending Forever 1.60.1 in-game validation of
+login, talent changes, follow/manual selection, reload and representative items.
+Refine the baseline later using live observations and player feedback.

@@ -175,6 +175,15 @@ function M.ensureCharacter(root, realmId, player, defaults, spec)
         -- Keep pre-existing content and explicit choices intact. The #22
         -- migration only fills a field that is genuinely absent; an empty or
         -- customized primary-stat table remains authoritative.
+        -- Add newly approved Forever presets without replacing any saved rule
+        -- or selection. Other families retain their existing upgrade behavior.
+        for _, def in ipairs(defaults or {}) do
+            local key = def.builtInKey
+            if type(key) == "string" and key:match("^forever:") and not state.profiles[key] then
+                state.profiles[key] = normalizeProfile(def, key)
+                state.order[#state.order + 1] = key
+            end
+        end
         backfillMissingBuiltInPrimaryStats(state, defaults)
         upgradeStaleBuiltIns(state, defaults)
         if state.selectionMode == nil then

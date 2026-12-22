@@ -45,7 +45,6 @@ local function RoadSendMail()
     local MAXLETTER2 = 450
     local sendStartTime = BG.IsTitan and 1.5 or .5
     local sendCD = sendStartTime + .5
-    local sendTimeOutCD = sendCD + 1
     local mailResultTimeOutCD = 10
 
     -- TAB按钮
@@ -1381,10 +1380,8 @@ local function RoadSendMail()
         -- 开始批量邮寄
         do
             local updateFrame = CreateFrame("Frame")
-            local lastSend = {}
             local mailAttempt = MailSendAttempt.new()
             local success = 0
-            local addFriend = {}
             local SendTbl = {}
             local sendIndex = 1
             local sendCount = 0
@@ -1396,6 +1393,7 @@ local function RoadSendMail()
                     button1 = L["是"],
                     button2 = L["否"],
                     OnAccept = function()
+                        if mainFrame.isSending or mailAttempt:isBlocked() then return end
                         LibBG.CloseDropDownMenus()
                         if mainFrame.lastFocus then
                             mainFrame.lastFocus:ClearFocus()
@@ -1421,8 +1419,6 @@ local function RoadSendMail()
                         mainFrame.topText.count = sendCount
                         local topText = mainFrame.topText
                         topText.send = 0
-                        wipe(addFriend)
-                        wipe(lastSend)
                         success = 0
                         mainFrame.isSending = true
                         mainFrame.disFrame:Show()
@@ -1436,13 +1432,13 @@ local function RoadSendMail()
                         updateFrame.awaitingElapsed = nil
                         updateFrame:SetScript("OnUpdate", function(_, elapsed)
                             if not mainFrame:IsVisible() then
-                                mainFrame.EndSend()
+                                mainFrame.EndSend("interrupted")
                                 return
                             end
                             if mailAttempt:isPending() then
                                 updateFrame.awaitingElapsed = (updateFrame.awaitingElapsed or 0) + elapsed
                                 if updateFrame.awaitingElapsed >= mailResultTimeOutCD then
-                                    mainFrame.EndSend()
+                                    mainFrame.EndSend("timeout")
                                 end
                                 return
                             end
@@ -1457,26 +1453,12 @@ local function RoadSendMail()
                                     local fullName = SendTbl[sendIndex].fullName
                                     local name = SendTbl[sendIndex].name
                                     local colorName = SendTbl[sendIndex].colorName
-                                    local isFriend = C_FriendList.GetFriendInfo(name)
-                                    if isFriend then -- 如果是好友，直接邮寄
-                                        if not mainFrame.Send(fullName, name, colorName, money) then
-                                            mainFrame.EndSend()
-                                            return
-                                        end
-                                        topText.send = topText.send + 1
-                                        topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
-                                    elseif not addFriend[fullName] then -- 不是朋友，先加好友
-                                        addFriend[fullName] = true
-                                        C_FriendList.AddFriend(fullName)
-                                        After(0, function()
-                                            C_FriendList.ShowFriends()
-                                        end)
-                                    elseif updateFrame.elapsed >= sendTimeOutCD then -- 如果超过x秒还没添加为好友，则邮寄下一个玩家
-                                        updateFrame.elapsed = sendStartTime
-                                        topText.send = topText.send + 1
-                                        topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
-                                        sendIndex = sendIndex + 1
+                                    if not mainFrame.Send(fullName, name, colorName, money) then
+                                        mainFrame.EndSend()
+                                        return
                                     end
+                                    topText.send = topText.send + 1
+                                    topText:SetText(format(L["正在批量邮寄：%s/%s"], topText.send, topText.count))
                                 end
                             else
                                 mainFrame.EndSend("success")
@@ -1550,6 +1532,11 @@ local function RoadSendMail()
             end)
 
             function mainFrame.EndSend(type)
+                if not mainFrame.isSending then return end
+                if type ~= "success" then
+                    mainFrame.mailFailureReason = type or "interrupted"
+                    mailAttempt:abort(mainFrame.mailFailureReason)
+                end
                 local maxPlayer = mainFrame.topText.count
                 updateFrame:SetScript("OnUpdate", nil)
                 updateFrame.awaitingElapsed = nil
@@ -1559,11 +1546,6 @@ local function RoadSendMail()
                 end
                 mainFrame.isSending = nil
                 After(1, function()
-                    if lastSend.fullName and addFriend[lastSend.fullName] then
-                        C_FriendList.RemoveFriend(lastSend.name)
-                    end
-                    wipe(addFriend)
-                    wipe(lastSend)
                     mainFrame.disFrame:Hide()
                     mainFrame.startButton:SetText(mainFrame.startButton.text1)
                     local msg
@@ -1580,6 +1562,21 @@ local function RoadSendMail()
                             maxPlayer, success, maxPlayer - success)
                         SendSystemMessage(msg:gsub("\n", ""))
                     end
+                    if mainFrame.mailFailureReason then
+                        local reasons = {
+                            timeout = L["等待邮寄结果超时"],
+                            MAIL_FAILED = L["客户端报告邮寄失败"],
+                            MAIL_CLOSED = L["邮箱已关闭"],
+                            PLAYER_LEAVING_WORLD = L["正在离开世界"],
+                            UI_ERROR_MESSAGE = L["客户端报告错误"],
+                            ["send-error"] = L["邮寄调用失败"],
+                            interrupted = L["邮寄已中断"],
+                            noMoney = L["金币不足"],
+                        }
+                        msg = msg .. "\n" .. (reasons[mainFrame.mailFailureReason] or L["邮寄已中断"])
+                            .. "\n" .. L["队列已锁定。请核对寄金结果后重载界面，勿重复寄金。"]
+                        SendSystemMessage(msg:gsub("\n", " "))
+                    end
                     mainFrame.topText:SetText(msg)
                     for _, bt in ipairs(BG.SendMailMemberFrame.buttons) do
                         if bt.ischoose and bt.name and not bt.tex:GetTexture() then
@@ -1591,26 +1588,29 @@ local function RoadSendMail()
             end
 
             function mainFrame.Send(fullName, name, colorName, money)
-                lastSend = mailAttempt:begin({
+                local attempt = mailAttempt:begin({
                     fullName = fullName,
                     name = name,
                     colorName = colorName,
                     money = money,
                 })
-                if not lastSend then
+                if not attempt then
                     return false
                 end
-                ClearSendMail()
-                SetSendMailMoney(money)
-                lastName = BG.GSN(fullName)
+                local lastName = BG.GSN(fullName)
                 if BG.BGNext and BG.BGNext.CurrentSettlementRuntime then
                     BG.BGNext.CurrentSettlementRuntime.notifyMailAttempt(
                         lastName, money / 10000, BiaoGe.sendMail.member)
                 end
-                SendMail(lastName, SwitchVar(mainFrame.Edit1:GetText()), SwitchVar(mainFrame.Edit2:GetText()))
+                local ok = pcall(function()
+                    ClearSendMail()
+                    SetSendMailMoney(money)
+                    SendMail(lastName, SwitchVar(mainFrame.Edit1:GetText()), SwitchVar(mainFrame.Edit2:GetText()))
+                end)
                 lastName = nil
-                if addFriend[fullName] then
-                    C_FriendList.RemoveFriend(name)
+                if not ok then
+                    mainFrame.EndSend("send-error")
+                    return false
                 end
                 updateFrame.elapsed = 0
                 updateFrame.awaitingElapsed = 0
@@ -1619,15 +1619,33 @@ local function RoadSendMail()
 
             -- 邮寄成功/失败事件
             local f = CreateFrame("Frame")
-            f:RegisterEvent("UI_INFO_MESSAGE")
+            -- Unsupported events are rejected by some client families.
+            -- Use legacy text only when the native success event is unavailable.
+            local nativeSuccess = pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
+            for _, event in ipairs({ "MAIL_FAILED", "MAIL_CLOSED", "PLAYER_LEAVING_WORLD", "UI_ERROR_MESSAGE" }) do
+                pcall(f.RegisterEvent, f, event)
+            end
+            if not nativeSuccess then f:RegisterEvent("UI_INFO_MESSAGE") end
+            mainFrame:HookScript("OnHide", function()
+                if mainFrame.isSending then mainFrame.EndSend("interrupted") end
+            end)
             f:SetScript("OnEvent", function(self, event, _, message)
                 if not mainFrame.isSending then return end
-                local confirmed = mailAttempt:consume(message, ERR_MAIL_SENT)
+                if event == "MAIL_CLOSED" or event == "PLAYER_LEAVING_WORLD"
+                    or (mailAttempt:isPending() and (event == "MAIL_FAILED" or event == "UI_ERROR_MESSAGE")) then
+                    mainFrame.EndSend(event)
+                    return
+                end
+                local confirmed
+                if event == "MAIL_SEND_SUCCESS" then
+                    confirmed = mailAttempt:consume(event, "MAIL_SEND_SUCCESS")
+                elseif not nativeSuccess and event == "UI_INFO_MESSAGE" then
+                    confirmed = mailAttempt:consume(message, ERR_MAIL_SENT)
+                end
                 if not (confirmed and confirmed.colorName) then return end
                 updateFrame.awaitingElapsed = nil
                 updateFrame.elapsed = sendStartTime
                 sendIndex = sendIndex + 1
-                lastSend = confirmed
                 local money = tonumber(confirmed.money) or 0
                 success = success + 1
                 SendSystemMessage(format(L["已邮寄%s%s金。"], confirmed.colorName, ToGold(money)))
@@ -1648,18 +1666,6 @@ local function RoadSendMail()
                 end
             end)
 
-            -- 屏蔽XX已添加为好友的系统消息
-            local function Filter(self, event, msg, player, l, cs, t, flag, channelId, ...)
-                local fullName = msg:match(ERR_FRIEND_ADDED_S:gsub("%%s", "(.+)")) or
-                    msg:match(ERR_FRIEND_ALREADY_S:gsub("%%s", "(.+)")) or
-                    msg:match(ERR_FRIEND_ONLINE_SS:gsub("%%s", "(.+)"):gsub("%[", "%%["):gsub("%]", "%%]"))
-                if fullName then
-                    if addFriend[fullName] then
-                        return true
-                    end
-                end
-            end
-            ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", Filter)
         end
 
         -- 刷新框架

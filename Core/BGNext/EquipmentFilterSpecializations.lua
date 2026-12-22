@@ -118,6 +118,8 @@ local modernSpecs = buildModern(MODERN_RAW)
 local retailSpecs = mergeSpecs(modernSpecs, buildModern(RETAIL_EXTRA))
 
 local FAMILIES = {
+    -- Product-approved Vanilla baseline; keep Forever profile identities isolated.
+    forever = { order = TREE_CLASS_ORDER, specs = treeSpecs },
     vanilla = { order = TREE_CLASS_ORDER, specs = treeSpecs },
     tbc = { order = TREE_CLASS_ORDER, specs = treeSpecs },
     titan = { order = TITAN_CLASS_ORDER, specs = titanSpecs },
@@ -259,7 +261,8 @@ end
 
 local function compose(family, classToken, spec)
     local Profiles = profilesModule()
-    local base = Profiles and Profiles.getClassBase(family, classToken)
+    local ruleFamily = family == "forever" and "vanilla" or family
+    local base = Profiles and Profiles.getClassBase(ruleFamily, classToken)
     if not base then return nil end
     local role = ROLES[spec.role]
     if not role then return nil end
@@ -268,9 +271,9 @@ local function compose(family, classToken, spec)
     base.builtInKey = builtInKey
     base.name = spec.name
     base.primaryStat = clone(role.primaryStat)
-    base.affix = defaultAffix(family, spec.role)
+    base.affix = defaultAffix(ruleFamily, spec.role)
     base.tankOnly = role.tankOnly and (family == "titan" or family == "mop")
-    applyEquipmentOverrides(family, classToken, spec, base)
+    applyEquipmentOverrides(ruleFamily, classToken, spec, base)
     return base
 end
 

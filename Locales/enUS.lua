@@ -6,6 +6,20 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"] = "Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews."
+L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"] = "Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading."
+L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"] = "Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles."
+L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"] = "Pending in-game acceptance: character ordering and hover previews, actual mail results and nine-class presets."
+
+L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
+L["客户端报告邮寄失败"] = "The client reported a mail failure"
+L["邮箱已关闭"] = "The mailbox was closed"
+L["正在离开世界"] = "Leaving the world"
+L["客户端报告错误"] = "The client reported an error"
+L["邮寄调用失败"] = "The mail call failed"
+L["邮寄已中断"] = "Mail sending was interrupted"
+L["金币不足"] = "Not enough gold"
+L["队列已锁定。请核对寄金结果后重载界面，勿重复寄金。"] = "Queue locked. Check the payment result before reloading the UI. Do not send gold twice."
 L["每次加价幅度"] = "Bid increment"
 L["默认%d金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复%d，Esc取消。"] = "Default: %d gold. Changes the +/- step and minimum raise only in the 100–1999 gold tier; other tiers stay unchanged. Enter a positive whole number and press Enter to save. Invalid input resets to %d; Esc cancels."
 L["无限服专精默认方案待验证，沿用当前方案"] = "Forever specialization defaults are unverified; keeping the current profile"
@@ -298,11 +312,11 @@ L["角色总览适配现代装备接口并清理确认空槽；左键查看自�
 L["修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。"] = "Fixed spell and recipe cooldown refresh; added Sonya reference drop 278957 in Barrow Deeps."
 L["尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。"] = "Pending in-game acceptance: raid entry and resurrection reminders, empty slots and detail layout, cooldown refresh and actual drops."
     ns.updateText_now = {
-        "BGNext 0.8.41",
-        L["修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。"],
-        L["角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。"],
-        L["修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。"],
-        L["尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。"],
+        "BGNext 0.8.42",
+        L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"],
+        L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"],
+        L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"],
+        L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"],
     }
 end
 

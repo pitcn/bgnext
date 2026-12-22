@@ -546,7 +546,7 @@ end
 
 -- Matches the catalog families whose role overview is enabled or pending
 -- verification; unverified Wrath/Cataclysm never receive order storage.
-local ORDER_FAMILIES = { vanilla = true, tbc = true, titan = true, mop = true, retail = true }
+local ORDER_FAMILIES = { vanilla = true, forever = true, tbc = true, titan = true, mop = true, retail = true }
 local function supportsCharacterOrder(clientFamily)
     return ORDER_FAMILIES[clientFamily] == true
 end

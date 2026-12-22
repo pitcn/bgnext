@@ -30,8 +30,8 @@ local FAMILY_ORDER = {
     { flag = "IsVanilla", family = "vanilla" },
 }
 
-local MODERN_FAMILIES = { forever = true, mop = true, retail = true, cata = true }
-local TREE_FAMILIES = { vanilla = true, tbc = true, wrath = true, titan = true }
+local MODERN_FAMILIES = { mop = true, retail = true, cata = true }
+local TREE_FAMILIES = { forever = true, vanilla = true, tbc = true, wrath = true, titan = true }
 
 function M.familyFromFlags(flags)
     if type(flags) ~= "table" then return nil end
@@ -144,6 +144,30 @@ local function resolveModern(family, api, classToken, result)
     return result
 end
 
+-- Forever's class-level spec IDs are not talent identities. Read each tree's
+-- committed points instead; the Vanilla compatibility API is a fallback when
+-- the namespaced API cannot provide a complete set of tree observations.
+local function foreverTreeAPI(api)
+    local namespace = api and api.C_SpecializationInfo
+    local getInfo = type(namespace) == "table" and namespace.GetSpecializationInfo
+    local rows = {}
+    if type(getInfo) == "function" then
+        for index = 1, 3 do
+            local ok, _, name, _, icon, _, _, points = pcall(getInfo, index)
+            if not ok or type(points) ~= "number" or points < 0 or points ~= points
+                or points == math.huge then return api end
+            rows[index] = { name = name, icon = icon, points = points }
+        end
+        return { GetTalentTabInfo = function(index)
+            local row = rows[index]
+            -- Class-labelled metadata cannot name an individual talent tree.
+            -- Keep the approved catalog name/icon fallback.
+            return nil, nil, row.points
+        end }
+    end
+    return api
+end
+
 local function resolveTrees(family, api, classToken, result)
     local getInfo = api and api.GetTalentTabInfo
     if type(getInfo) ~= "function" then
@@ -190,6 +214,7 @@ local function resolveTrees(family, api, classToken, result)
 end
 
 function M.getMetadata(family, api, classToken, specKey)
+    if family == "forever" then api = foreverTreeAPI(api) end
     if type(specKey) ~= "string" then return nil end
     if MODERN_FAMILIES[family] then
         local wanted = tonumber(specKey:match("^spec:(%d+)$"))
@@ -214,6 +239,7 @@ end
 
 function M.resolve(family, api, classToken)
     local result = { family = family, classToken = classToken, specKey = nil, reason = nil }
+    if family == "forever" then api = foreverTreeAPI(api) end
     if MODERN_FAMILIES[family] then
         return resolveModern(family, api, classToken, result)
     elseif TREE_FAMILIES[family] then
