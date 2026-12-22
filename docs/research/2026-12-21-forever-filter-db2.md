@@ -1,6 +1,8 @@
 # Forever equipment-filter evidence, 2026-12-21
 
-Status: blocked for automatic presets; existing manual custom profiles retained.
+Status at time of study: blocked for automatic presets. Superseded by the
+2026-12-21 product decision in the specialization equipment-filter design:
+Forever now uses the product-approved Vanilla baseline, pending in-game validation.
 No preset, specialization mapping or runtime fallback is changed by this study.
 No third-party addon code/data, WTF, SavedVariables or player data was read.
 

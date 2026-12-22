@@ -396,3 +396,15 @@ retention lifecycle. Recipients: none. Controls: full clear creates a new bill;
 partial clear and reading never upgrade. Risk: coordinate confusion, addressed
 by one resolver before widget creation and a full UI reload at v1-to-v2 clear.
 No player identifiers, history, protocol or export fields are introduced.
+
+## Forever equipment-filter Vanilla baseline (2026-12-21)
+
+The approved Vanilla presets use existing local equipmentFilters profile fields,
+with Forever-scoped builtInKey values. Missing presets are appended for existing
+characters without replacing their rules or selection. No new field/schema,
+recipient, export, collection subject or retention rule is introduced. Only the
+logged-in character's transient talent points are compared; class-level spec IDs
+and labels do not identify a tree. No points or talent history are retained.
+Controls remain manual selection, follow-spec, reset and feature/data clear.
+Compatibility is automatically simulated; Forever 1.60.1 live validation remains
+outstanding. No third-party addon material, send path or baseline file changes.
