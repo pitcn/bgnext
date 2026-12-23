@@ -574,7 +574,7 @@ function BG.DuiZhangUI()
             local context = CopyContext(FB)
             local accepted = false
             StaticPopupDialogs["BGNEXT_CONFIRM_LEDGER_COPY"] = {
-                text = L["复制将覆盖当前表格中匹配装备的金额；BGLite账单还会覆盖买家。是否继续？"],
+                text = L["复制会按对方账单覆盖当前账单；对方没有的装备，本地已填金额也可能被清空。BGLite账单还会覆盖买家。是否继续？"],
                 button1 = ACCEPT, button2 = CANCEL, timeout = 0,
                 whileDead = true, hideOnEscape = true,
                 OnAccept = function()

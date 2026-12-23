@@ -674,12 +674,14 @@ function M.BuildPanel(parent)
 
         layoutLowerControls = function(layout)
             showNonMaxCheck:ClearAllPoints(); showNonMaxCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY)
-            enabledCheck:ClearAllPoints(); enabledCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 40)
-            clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
-            clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 110)
-            parent:SetSize(400, layout.height + 40)
+            raidCheck:ClearAllPoints(); raidCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 40)
+            enabledCheck:ClearAllPoints(); enabledCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
+            clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 120)
+            clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 150)
+            parent:SetSize(400, layout.height + 80)
             if Style then
                 Style.applyToggle(showNonMaxCheck, {keepCenter = true, reanchored = true})
+                Style.applyToggle(raidCheck, {keepCenter = true, reanchored = true})
                 Style.applyToggle(enabledCheck, {keepCenter = true, reanchored = true})
             end
         end

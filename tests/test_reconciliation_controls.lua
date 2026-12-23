@@ -3,6 +3,7 @@ return function(test)
     for key, value in pairs(_G) do globals[key] = value end
     local ok, err = pcall(function()
     local now, timers, events, messages, popup = 0, {}, {}, {}, nil
+    local itemRefHook
     local function frame()
         local f = { scripts = {} }
         function f:SetScript(k, fn) self.scripts[k] = fn end
@@ -29,7 +30,9 @@ return function(test)
     UnitClass = function() return "Mage", "MAGE" end
     date = function() return "date" end
     wipe = function(t) for k in pairs(t) do t[k] = nil end end
-    hooksecurefunc = function() end
+    hooksecurefunc = function(target, fn)
+        if target == "SetItemRef" then itemRefHook = fn end
+    end
     StaticPopupDialogs = {}
     StaticPopup_Show = function(name) popup = StaticPopupDialogs[name]; return frame() end
     ACCEPT, CANCEL = "Accept", "Cancel"
@@ -38,7 +41,7 @@ return function(test)
     BG.BGNext.PlayerIdentity = dofile("Core/BGNext/PlayerIdentity.lua")
     BG.BGNext.LedgerCapture = dofile("Core/BGNext/LedgerCapture.lua")
     local sizes = { X = 1 }
-    assert(loadfile("Core/Module/DuiZhang.lua"))("test", { L = L, LibBG = lib, Maxb = sizes })
+    assert(loadfile("Core/Module/DuiZhang.lua"))("test", { L = L, LibBG = lib, Maxb = sizes, RR = "|r" })
     BG.DuiZhangUI()
     BG.DuiZhang0, BG.DuiZhangList = function() end, function() end
     local copied = 0
@@ -108,6 +111,52 @@ return function(test)
     popup.OnAccept()
     test.eq(price.text, "999", "editing destination item invalidates pending copy")
     test.eq(copied, 1, "edited ledger cannot execute stale confirmation")
+    -- Exercise the actual confirmation with each shipped translation, then
+    -- retain the old unmatched-row result: wording changes, copying does not.
+    item:SetText("Item A"); BiaoGe.X.boss1.zhuangbei1 = "Item A"
+    BG.sessionDuizhang[1].time, BG.sessionDuizhang[1].player = "date", "Partner"
+    BG.sessionDuizhang[1].sumjine = 100
+    BG.FormatNumber = tostring
+    local cases = {
+        { "zhCN", "按对方账单覆盖当前账单", "对方没有的装备", "本地已填金额也可能被清空" },
+        { "zhTW", "依對方帳單覆蓋目前帳單", "對方沒有的裝備", "本地已填金額也可能被清空" },
+        { "enUS", "overwrite the current bill with the other bill", "Items absent from the other bill", "may also have their locally entered amounts cleared" },
+    }
+    for _, case in ipairs(cases) do
+        GetLocale = function() return case[1] end
+        GetBuildInfo = function() return nil, nil, nil, 11508 end
+        local ns = {}
+        for _, path in ipairs({ "Locales/zhCN.lua", "Locales/zhTW.lua", "Locales/enUS.lua" }) do
+            assert(loadfile(path))("test", ns)
+        end
+        setmetatable(L, { __index = ns.L })
+        price:SetText("999"); mine:SetText("999"); BiaoGe.X.boss1.jine1 = "999"
+        other:SetText("") -- comparison leaves an unmatched item blank
+        copy.scripts.OnClick(copy)
+        for index = 2, #case do
+            test.eq(popup.text:find(case[index], 1, true) ~= nil, true,
+                case[1] .. " confirmation explains full overwrite and clearing")
+        end
+        test.eq(price:GetText(), "999", "button confirmation waits before writing")
+        local buttonText = popup.text
+        -- The Alt-click shortcut must use the very same confirmation.
+        strsplit = function()
+            return "BG", "BiaoGeDuiZhangCopy", "1", "X"
+        end
+        IsAltKeyDown = function() return true end
+        BG.ClickTabButton = function() end
+        itemRefHook("synthetic-copy-link")
+        test.eq(popup.text, buttonText, "shortcut and button show identical warning")
+        test.eq(price:GetText(), "999", "shortcut also waits before writing")
+        popup.OnAccept()
+        test.eq(price:GetText(), "", "unmatched displayed amount still clears")
+        test.eq(mine:GetText(), "", "comparison amount still clears")
+        test.eq(BiaoGe.X.boss1.jine1, nil, "unmatched saved amount still clears")
+        other:SetText("100")
+        copy:Copy(); popup.OnAccept()
+        test.eq(price:GetText(), "100", "matched amount still copies")
+        test.eq(BiaoGe.X.boss1.jine1, "100", "matched saved amount still copies")
+    end
     end)
     for key in pairs(_G) do if globals[key] == nil then _G[key] = nil end end
     for key, value in pairs(globals) do _G[key] = value end
