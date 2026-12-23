@@ -1718,10 +1718,15 @@ if runtimeReady() then
                     confirm:SetScript("OnClick", function()
                         local p = batchPanel.preview
                         local currentRoot, currentFamily = context(pageState.raidId)
-                        if not p or not M.isFeatureEnabled() or pageState.mode ~= "leader" or currentRoot ~= batchPanel.root
-                            or currentFamily ~= p.family or pageState.raidId ~= p.raidId
-                            or not Store.commitLeaderBatch(currentRoot, p) then
+                        local applied, count
+                        if p and M.isFeatureEnabled() and pageState.mode == "leader" and currentRoot == batchPanel.root
+                            and currentFamily == p.family and pageState.raidId == p.raidId then
+                            applied, count = Store.commitLeaderBatch(currentRoot, p)
+                        end
+                        if not applied then
                             localMessage(L["预览已失效，请重新操作。"])
+                        elseif count == 0 then
+                            localMessage(L["没有可修改的装备：这些装备都已单独设过价，已全部跳过。"])
                         end
                         batchPanel:Hide()
                         invalidateFilter()
@@ -1737,11 +1742,16 @@ if runtimeReady() then
                         self.edit:ClearFocus()
                     end)
                 end
-                local lines = { string.format(L["将修改 %d 件装备的预设价："], #preview.items),
+                local lines = { string.format(L["将修改 %d 件装备，跳过 %d 件已单独设过价的装备。"], preview.changeCount, preview.skipCount),
                     tostring(raidId) .. " / " .. tostring(preview.preset.name), "" }
                 for _, item in ipairs(preview.items) do
-                    lines[#lines + 1] = string.format("%s [%d]: %s G → %s G",
-                        names[item.itemId], item.itemId, tostring(item.before), tostring(preview.money))
+                    if item.skip then
+                        lines[#lines + 1] = string.format(L["跳过：%s [%d]，已单独设价，保留 %s G"],
+                            names[item.itemId], item.itemId, tostring(item.before))
+                    else
+                        lines[#lines + 1] = string.format(L["修改：%s [%d]，%s G → %s G"],
+                            names[item.itemId], item.itemId, tostring(item.before), tostring(preview.money))
+                    end
                 end
                 batchPanel.preview = preview
                 batchPanel.root = root

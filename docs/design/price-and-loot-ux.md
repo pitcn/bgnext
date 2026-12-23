@@ -4,13 +4,19 @@ Base: BGNext v0.8.42, c9699305ec05d5447b2a908c815ef0f5e5a662ef.
 
 Scope: three additive local UI improvements requested by the maintainer.
 
-- The leader price page can set one price for all current filtered results,
+- The leader price page can set one price for inherited-price items among current filtered results,
   including results outside the viewport. A separate scrollable review lists
   the raid, scheme, item IDs, names, old prices and new prices before writing.
   Cancel and page close discard the memory-only review. Confirmation rechecks
   the active scheme, scheme identity, base price, affected overrides, valid
   prices and the existing 500-item capacity before writing any item. It uses
   existing item-price fields; it does not alter base prices or other schemes.
+  Items with any saved individual price are listed as skipped and never written,
+  including explicit zero and prices equal to the base. The existing store keeps
+  equal-to-base values as individual records; no history inference is needed.
+  The review counts changes and skips separately; confirming an entirely skipped
+  scope is a no-op with a local explanation. Concurrent per-item changes reject
+  the whole preview before any writes.
 - The equipment expiry panel retains its twelve existing rows, order, tooltip,
   highlight and clearing behavior. A footer reports the number omitted.
 - The loot auction button tooltip lists eligible loot links, quantities and
