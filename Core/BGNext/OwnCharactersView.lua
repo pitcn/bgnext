@@ -984,11 +984,13 @@ function M.project(input)
     for index, entry in ipairs(entries) do
         local snapshot = entry.snapshot
 
-        local raidRow = baseRow(entry, family, index)
-        for _, column in ipairs(raidColumns) do
-            raidRow.cells[#raidRow.cells + 1] = raidCell(column, snapshot, now)
+        if levelVisible(snapshot, input.maxLevel, input.raidMaxLevelOnly ~= false) then
+            local raidRow = baseRow(entry, family, #raidRows + 1)
+            for _, column in ipairs(raidColumns) do
+                raidRow.cells[#raidRow.cells + 1] = raidCell(column, snapshot, now)
+            end
+            raidRows[#raidRows + 1] = raidRow
         end
-        raidRows[#raidRows + 1] = raidRow
 
         local resourceRow = baseRow(entry, family, index)
         for position, column in ipairs(resourceColumns) do
@@ -1041,7 +1043,9 @@ function M.project(input)
     local width = math.max(raidWidth, resourceWidth)
 
     local metrics = M.metrics
-    local raidHeight = metrics.sectionTitleHeight + metrics.headerHeight + count * metrics.rowHeight
+    local raidCount = #raidRows
+    local raidHeight = metrics.sectionTitleHeight + metrics.headerHeight + raidCount * metrics.rowHeight
+    if raidCount == 0 then raidHeight = raidHeight + metrics.rowHeight * 2 end
     local resourceHeight = metrics.sectionTitleHeight + metrics.headerHeight
         + count * metrics.rowHeight + metrics.totalsRowHeight
     local height = raidHeight + resourceHeight + metrics.sectionGap + metrics.padding * 2
@@ -1057,8 +1061,10 @@ function M.project(input)
             title = M.titles.raid,
             hint = M.hints.raid,
             resetCountdown = resetCountdown,
-            nameHeader = string.format("%d个角色（装等）", count),
-            characterCount = count,
+            nameHeader = string.format("%d个角色（装等）", raidCount),
+            characterCount = raidCount,
+            isEmpty = raidCount == 0,
+            hiddenByLevelCount = count - raidCount,
             columns = raidColumns,
             rows = raidRows,
             width = raidWidth,
@@ -1068,6 +1074,7 @@ function M.project(input)
             hint = M.hints.resource,
             nameHeader = string.format("%d个角色（等级）", count),
             characterCount = count,
+            isEmpty = count == 0,
             columns = resourceColumns,
             rows = resourceRows,
             totals = totals,

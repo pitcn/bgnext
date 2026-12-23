@@ -162,6 +162,28 @@ function M.setMaxLevelOnly(root, value)
     root.settings.roleOverviewMaxLevelOnly = value
 end
 
+-- Whole-row filtering is retained only for a prior explicit user choice.
+function M.explicitMaxLevelOnly(root)
+    local s = type(root) == "table" and root.settings
+    if type(s) == "table" and (type(s.roleOverviewMaxLevelOnly) == "boolean"
+        or type(s.roleOverviewShowNonMaxLevel) == "boolean") then return M.maxLevelOnly(root) end
+    return false
+end
+
+function M.raidMaxLevelOnly(root)
+    local s = type(root) == "table" and root.settings
+    if type(s) == "table" and type(s.roleOverviewRaidMaxLevelOnly) == "boolean" then
+        return s.roleOverviewRaidMaxLevelOnly
+    end
+    return true
+end
+
+function M.setRaidMaxLevelOnly(root, value)
+    if type(root) ~= "table" or type(value) ~= "boolean" then return end
+    root.settings = type(root.settings) == "table" and root.settings or {}
+    root.settings.roleOverviewRaidMaxLevelOnly = value
+end
+
 local function normalizeScale(value)
     if type(value) ~= "number" or value ~= value or value <= 0 or value == math.huge then return nil end
     return math.floor(math.max(0.5, math.min(1.5, value)) * 100 + 0.5) / 100
@@ -577,12 +599,12 @@ function M.BuildPanel(parent)
         showNonMaxCheck:SetSize(30, 30)
         showNonMaxCheck:SetPoint("TOPLEFT", parent, 20, y)
         showNonMaxCheck.Text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
-        showNonMaxCheck.Text:SetText(L["只看满级角色"])
+        showNonMaxCheck.Text:SetText(L["只看满级角色（两个区域）"])
         showNonMaxCheck.Text:SetWordWrap(false)
-        showNonMaxCheck.Text:SetWidth(180)
+        showNonMaxCheck.Text:SetWidth(math.max(180, showNonMaxCheck.Text:GetStringWidth() + 8))
         showNonMaxCheck:SetHitRectInsets(0, -showNonMaxCheck.Text:GetWidth(), 0, 0)
         local function updateMaxLevelOnly()
-            showNonMaxCheck:SetChecked(M.maxLevelOnly(root))
+            showNonMaxCheck:SetChecked(M.explicitMaxLevelOnly(root))
         end
         updateMaxLevelOnly()
         showNonMaxCheck:SetScript("OnClick", function(self)
@@ -590,6 +612,22 @@ function M.BuildPanel(parent)
             refresh()
         end)
         showNonMaxCheck:SetScript("OnShow", updateMaxLevelOnly)
+        y = y - 40
+
+        local raidCheck = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
+        raidCheck:SetPoint("TOPLEFT", parent, 20, y)
+        raidCheck.Text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
+        raidCheck.Text:SetText(L["团本区显示未满级角色"])
+        raidCheck.Text:SetWordWrap(false)
+        raidCheck.Text:SetWidth(math.max(260, raidCheck.Text:GetStringWidth() + 8))
+        raidCheck:SetHitRectInsets(0, -raidCheck.Text:GetWidth(), 0, 0)
+        local function updateRaidCheck() raidCheck:SetChecked(not M.raidMaxLevelOnly(root)) end
+        updateRaidCheck()
+        raidCheck:SetScript("OnShow", updateRaidCheck)
+        raidCheck:SetScript("OnClick", function(self)
+            M.setRaidMaxLevelOnly(root, not self:GetChecked())
+            refresh()
+        end)
         y = y - 40
 
         -- Disabling the module stops collection and refresh; no data is
@@ -636,12 +674,14 @@ function M.BuildPanel(parent)
 
         layoutLowerControls = function(layout)
             showNonMaxCheck:ClearAllPoints(); showNonMaxCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY)
-            enabledCheck:ClearAllPoints(); enabledCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 40)
-            clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
-            clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 110)
-            parent:SetSize(400, layout.height + 40)
+            raidCheck:ClearAllPoints(); raidCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 40)
+            enabledCheck:ClearAllPoints(); enabledCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
+            clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 120)
+            clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 150)
+            parent:SetSize(400, layout.height + 80)
             if Style then
                 Style.applyToggle(showNonMaxCheck, {keepCenter = true, reanchored = true})
+                Style.applyToggle(raidCheck, {keepCenter = true, reanchored = true})
                 Style.applyToggle(enabledCheck, {keepCenter = true, reanchored = true})
             end
         end

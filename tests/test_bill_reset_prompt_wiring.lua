@@ -62,6 +62,8 @@ return function(test)
 
     dofile("Core/BGNext/AutoClearGuard.lua")
     dofile("Core/BGNext/BillResetPrompt.lua")
+    dofile("Core/BGNext/StartingBalance.lua")
+    dofile("Core/BGNext/StartingBalanceRuntime.lua")
     assert(loadfile("Core/BGNext/BillResetPromptUI.lua"))("BGLite", { L = L })
 
     BG.IsForever = true
@@ -400,6 +402,75 @@ return function(test)
         test.eq(shown(), true, "fresh evidence rechecked after combat")
         choose(false)
     end
+    -- C3 uses the same qualification functions, with an independent sampler.
+    BG.IsForever = true
+    fresh()
+    local S = BG.BGNext.StartingBalance
+    S.clear(BG.BGNext.DB)
+    BG.BGNext.DB.startingBalanceObservation = nil
+    hasContent.MC = false
+    BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 0, 0
+    fireCycle() -- establish current roster even when clear prompt is disabled
+    joinDifferent(); fireCycle()
+    local p = BG.BGNext.DB.startingBalance and BG.BGNext.DB.startingBalance.pending
+    test.eq(p and p.money, 10000, "C3 empty bill with disabled clear prompt still samples")
+    test.eq(shown(), false, "C3 never opens clear prompt")
+    test.eq(BG.BGNext.DB.startingBalance.confirmed, nil, "clear answers cannot confirm C3")
+    local id = p.id
+    S.confirm(BG.BGNext.DB, id, serverTime)
+    for _, event in ipairs({"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED"}) do
+        env.events[event](); fireCycle()
+        test.eq(BG.BGNext.DB.startingBalance.pending, nil, "corpse/reentry/reconnect cannot resample")
+        test.eq(BG.BGNext.DB.startingBalance.confirmed.id, id, "confirmed value never overwritten by recovery")
+    end
+    lock = 600; fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance.pending, nil, "first lock is only baseline")
+    lock = 601; fireCycle()
+    p = BG.BGNext.DB.startingBalance.pending
+    test.eq(p.id > id, true, "known new progress offers independent candidate")
+    test.eq(BG.BGNext.DB.startingBalance.confirmed.id, id, "D1 old confirmed retained until separate acceptance")
+    local candidate = p.id
+    lock = 602; fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance.pending.id, candidate, "new events cannot replace pending sample")
+    S.confirm(BG.BGNext.DB, candidate, serverTime)
+    test.eq(BG.BGNext.DB.startingBalance.confirmed.id, candidate, "D1 deletes previous amount")
+    S.clear(BG.BGNext.DB)
+    setG("GetMoney", function() error("unavailable") end)
+    lock = 603; fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance, nil, "read failure does not write zero")
+    setG("GetMoney", function() return 777 end)
+    fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance, nil, "recovery cannot backfill failed sample")
+    dead = true; lock = 604; env.events.PLAYER_DEAD(); fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance, nil, "dead player never sampled")
+    dead = false; lock = 603; fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance, nil, "resurrection alone is not proof")
+    BiaoGe.MC.raidRoster = nil
+    joinDifferent(); fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance, nil, "unknown roster never guesses new group")
+    BG.BGNext.DB.settings = { autoStartingBalance = false }
+    lock = 605; fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance, nil, "independent automatic switch stops sampling")
+    BG.BGNext.DB.settings.autoStartingBalance = true
+    lock = 606; fireCycle()
+    test.eq(BG.BGNext.DB.startingBalance.pending.money, 777, "re-enabled sampling waits for actual new evidence")
+    local pendingID = BG.BGNext.DB.startingBalance.pending.id
+    hasContent.MC = true
+    BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 1, 1
+    lock = 607; fireCycle()
+    lock = 608; fireCycle()
+    test.eq(shown(), true, "clear reminder still asks independently")
+    choose(false)
+    test.eq(BG.BGNext.DB.startingBalance.confirmed, nil, "keep answer never confirms balance")
+    lock = 609; fireCycle()
+    test.eq(shown(), true, "partial clear control is exercised")
+    frame().clearButton:Click()
+    test.eq(BG.BGNext.DB.startingBalance.pending.id, pendingID, "partial clear never confirms or changes balance")
+    lock = 610; fireCycle()
+    test.eq(shown(), true, "whole clear control is exercised")
+    frame().wholeButton:Click()
+    test.eq(BG.BGNext.DB.startingBalance.pending.id, pendingID, "whole clear never confirms or changes balance")
+    test.eq(BG.BGNext.DB.startingBalance.confirmed, nil, "all clear choices stay independent")
     BG = oldBG
     for k, v in pairs(saved) do _G[k] = v[1] end
 end

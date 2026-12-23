@@ -2912,6 +2912,16 @@ t:SetText("|cff" .. "00BFFF" .. "BGNext" .. "|r")
                 local f = O.CreateCheckButton(name, L["交易失败时通报"], others, 40, height - h, ontext, true)
                 SetParent(f, "tradeMSG")
             end
+            h = h + 30
+            do
+                local name = "tradeMSG_details"
+                BG.options[name .. "reset"] = 1
+                if BiaoGe.options[name] == nil then BiaoGe.options[name] = 1 end
+                local label = L["密语包含本次交易明细"]
+                local f = O.CreateCheckButton(name, label, others, 40, height - h,
+                    { label, L["仅成功交易的密语附带双方金额和物品；团队频道仍只发结果。明细不可用或过长时仅发结果。"] }, true)
+                SetParent(f, "tradeMSG")
+            end
             h = h + 45
             if BG.BGNext and BG.BGNext.RaidWelcome then
                 BG.BGNext.RaidWelcome.buildPanel(others, height - h)
