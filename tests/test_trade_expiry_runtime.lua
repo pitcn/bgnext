@@ -1,5 +1,24 @@
 return function(test)
     local Expiry = dofile("Core/BGNext/TradeExpiryRuntime.lua")
+    local frame = { buttons = {}, empty = { SetShown = function() end },
+        overflow = { SetText = function(self, text) self.text = text end, SetShown = function(self, value) self.shown = value end },
+        IsShown = function() return true end }
+    for i = 1, 12 do
+        frame.buttons[i] = { text = { SetText = function() end }, timeText = { SetText = function() end },
+            Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end }
+    end
+    local entries = {}
+    for i = 1, 13 do entries[i] = { link = "item:" .. i, itemID = i, time = i } end
+    Expiry.updateFrame(frame, entries)
+    test.eq(frame.overflow.shown, true, "13th entry produces an overflow hint")
+    test.eq(frame.overflow.text:find("1", 1, true) ~= nil, true, "hint contains omitted count")
+    test.eq(#frame.tbl, 13, "full entry model retained")
+    test.eq(frame.buttons[12].itemID, 12, "existing visible order unchanged")
+    table.remove(entries)
+    Expiry.updateFrame(frame, entries)
+    test.eq(frame.overflow.shown, false, "exactly 12 rows have no overflow")
+    Expiry.updateFrame(frame, {})
+    test.eq(frame.buttons[1].shown, false, "clearing keeps existing row hiding")
 
     test.eq(Expiry.parseRemainingSeconds("1小时25分钟"), 5100,
         "Chinese trade time is parsed")

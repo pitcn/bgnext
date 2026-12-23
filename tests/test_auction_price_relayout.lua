@@ -12,7 +12,7 @@ return function(test)
     local watchedGlobals = {
         "BG", "CreateFrame", "BIAOGE_TEXT_FONT", "GetItemInfo", "GetItemQualityColor",
         "BiaoGe", "C_Timer", "GameTooltip", "CANCEL", "YES", "NO",
-        "StaticPopupDialogs", "StaticPopup_Show",
+        "StaticPopupDialogs", "StaticPopup_Show", "OKAY",
     }
     local originals = {}
     for _, name in ipairs(watchedGlobals) do
@@ -139,6 +139,7 @@ return function(test)
             end,
         })
         setGlobal("CANCEL", "取消")
+        setGlobal("OKAY", "确定")
         setGlobal("YES", "是")
         setGlobal("NO", "否")
         setGlobal("StaticPopupDialogs", {})
@@ -378,7 +379,8 @@ return function(test)
             BG.BGNext.DB = {}
             BiaoGe.Auction.money = globalPrice
             BG.PricePresetMainFrame = nil
-            ui = assert(loadfile("Core/BGNext/AuctionPriceUI.lua"))("BGNEXT", { L = {} })
+            ui = assert(loadfile("Core/BGNext/AuctionPriceUI.lua"))("BGNEXT", {
+                L = setmetatable({}, { __index = function(_, key) return key end }) })
             initCallback()
             main = BG.PricePresetMainFrame
             main:Show()
@@ -422,6 +424,43 @@ return function(test)
         test.eq(forever.presets.p3.basePrice, 100, "new Forever scheme is independent of custom global price")
         test.eq(forever.presets.p1.basePrice, 100, "creating a scheme leaves existing 100g untouched")
         test.eq(BiaoGe.Auction.money, 777, "custom global price is preserved")
+
+        -- Drive the new UI through real filtered results and real local storage.
+        local batchRaid = buildPricePage(false, 100)
+        main.itemScroll.height = 288
+        main.scripts.OnSizeChanged(main)
+        local function findButton(parent, label)
+            for _, child in ipairs(parent.children) do
+                if child.text == label and child.scripts.OnClick then return child end
+            end
+            error("missing button: " .. label)
+        end
+        local batch = findButton(main.filterBar, "批量改价")
+        local function previewBatch(price)
+            batch.scripts.OnClick(batch)
+            StaticPopupDialogs.BGNEXT_AUCTION_PRICE_EDIT.OnAccept({
+                EditBox = { GetText = function() return tostring(price) end },
+            })
+            for _, child in ipairs(main.children) do if child.preview then return child end end
+            error("batch preview missing")
+        end
+        local panel = previewBatch(75)
+        test.eq(#panel.preview.items, 60, "batch includes filtered items beyond viewport")
+        test.eq(panel.edit.reviewText:find("1060", 1, true) ~= nil, true, "review lists last filtered item")
+        test.eq(batchRaid.presets.p1.itemPrices[1001], nil, "opening review writes nothing")
+        findButton(panel, "取消").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1001], nil, "cancel writes nothing")
+        panel = previewBatch(75)
+        findButton(panel, "确定").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1060], 75, "confirm writes off-screen filtered item")
+        test.eq(batchRaid.presets.p1.basePrice, 100, "confirm leaves base price unchanged")
+        panel = previewBatch(90)
+        store.setLeaderItemPrice(BG.BGNext.DB, "vanilla", "ICC", "p1", 1001, 80)
+        findButton(panel, "确定").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1060], 75, "stale review applies no partial changes")
+        panel = previewBatch(90)
+        main:Hide()
+        test.eq(panel.preview, nil, "closing page discards review")
     end)
 
     for _, name in ipairs(watchedGlobals) do

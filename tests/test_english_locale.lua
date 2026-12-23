@@ -50,6 +50,7 @@ local function loadLocale(locale)
     assert(loadfile("Locales/zhCN.lua"))("BGNext", ns)
     assert(loadfile("Locales/zhTW.lua"))("BGNext", ns)
     assert(loadfile("Locales/enUS.lua"))("BGNext", ns)
+    assert(loadfile("Core/BGNext/Init.lua"))("BGNext", ns)
     GetLocale, GetBuildInfo = oldGetLocale, oldGetBuildInfo
     return ns
 end
@@ -74,6 +75,13 @@ return function(test)
     local englishSource = read("Locales/enUS.lua")
     local english = englishAssignments(englishSource)
     local traditional = englishAssignments(read("Locales/zhTW.lua"))
+    -- Include BGNext-owned locale extensions loaded after upstream locales.
+    -- rawget keeps fallback keys from satisfying translation coverage.
+    local englishRuntime, traditionalRuntime = loadLocale("enUS"), loadLocale("zhTW")
+    for key in pairs(required) do
+        english[key] = english[key] or rawget(englishRuntime.L, key)
+        traditional[key] = traditional[key] or rawget(traditionalRuntime.L, key)
+    end
     local missing = {}
     local missingTraditional = {}
     for key in pairs(required) do

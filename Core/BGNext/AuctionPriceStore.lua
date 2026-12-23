@@ -243,6 +243,47 @@ function M.setLeaderItemPrice(root, clientFamily, raidId, presetId, itemId, mone
     return true
 end
 
+-- Memory-only review snapshot. No new persisted fields or migration.
+function M.previewLeaderBatch(root, clientFamily, raidId, presetId, itemIds, money)
+    local raid = getRaid(root, clientFamily, raidId, false)
+    local preset = raid and raid.presets and raid.presets[presetId]
+    if not preset or raid.activePresetId ~= presetId or validMoney(money) == nil
+        or type(itemIds) ~= "table" or #itemIds == 0 then return nil end
+    local prices = preset.itemPrices or {}
+    local preview = { family = clientFamily, raidId = raidId, presetId = presetId,
+        preset = preset, basePrice = preset.basePrice, money = money, items = {} }
+    local seen, count = {}, countKeys(prices)
+    for _, itemId in ipairs(itemIds) do
+        if not validItemId(itemId) then return nil end
+        if not seen[itemId] then
+            seen[itemId] = true
+            if prices[itemId] == nil then count = count + 1 end
+            if count > M.MAX_ITEMS then return nil end
+            preview.items[#preview.items + 1] = { itemId = itemId,
+                override = prices[itemId], before = prices[itemId] or preset.basePrice }
+        end
+    end
+    return preview
+end
+
+function M.commitLeaderBatch(root, preview)
+    if type(preview) ~= "table" then return false end
+    local ids = {}
+    for _, item in ipairs(preview.items or {}) do ids[#ids + 1] = item.itemId end
+    local fresh = M.previewLeaderBatch(root, preview.family, preview.raidId,
+        preview.presetId, ids, preview.money)
+    if not fresh or fresh.preset ~= preview.preset or fresh.basePrice ~= preview.basePrice then return false end
+    for i, item in ipairs(fresh.items) do
+        if item.override ~= preview.items[i].override then return false end
+    end
+    -- Validate the entire scope before the first write; capacity failures cannot
+    -- leave a half-applied batch. Retain the existing itemPrices representation.
+    for _, item in ipairs(fresh.items) do
+        M.setLeaderItemPrice(root, preview.family, preview.raidId, preview.presetId, item.itemId, preview.money)
+    end
+    return true
+end
+
 function M.clearLeaderItemPrice(root, clientFamily, raidId, presetId, itemId)
     local raid = getRaid(root, clientFamily, raidId, false)
     if not raid or type(raid.presets) ~= "table" then return false end

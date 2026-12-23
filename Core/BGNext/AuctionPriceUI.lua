@@ -719,6 +719,11 @@ if runtimeReady() then
         local clearFiltersButton = BG.CreateButton(main.filterBar)
         clearFiltersButton:SetPoint("LEFT", stateButton, "RIGHT", 6, 0)
         clearFiltersButton:SetSize(70, 20)
+        local batchButton = BG.CreateButton(main.filterBar)
+        batchButton:SetPoint("LEFT", clearFiltersButton, "RIGHT", 6, 0)
+        batchButton:SetText(L["批量改价"])
+        fitButtonToText(batchButton, 90, 180, 18)
+        batchButton:SetHeight(20)
 
         -- ---- Query helpers ----
         local function hasPriceFor(itemId)
@@ -1218,6 +1223,7 @@ if runtimeReady() then
         end
 
         function refreshFilterBar()
+            batchButton:SetShown(pageState.mode == "leader")
             searchBox._refreshing = true
             searchBox:SetText(pageState.filters.text or "")
             searchBox._refreshing = nil
@@ -1667,6 +1673,84 @@ if runtimeReady() then
         end
 
         -- ---- Wire scripts now that every function is defined ----
+        -- Snapshot every filtered result, including rows outside the viewport.
+        -- The scrollable review holds the exact scope until cancel/confirmation.
+        local batchPanel
+        batchButton:SetScript("OnClick", function()
+            if pageState.mode ~= "leader" or not M.isFeatureEnabled() then return end
+            local root, family = context(pageState.raidId)
+            local raidId, presetId = pageState.raidId, activePresetId(pageState.raidId)
+            local ids, names = {}, {}
+            for _, item in ipairs(filteredItems()) do
+                ids[#ids + 1] = item.itemId
+                names[item.itemId] = item.name or tostring(item.itemId)
+            end
+            showEditPopup(L["批量改价"], "", function(text)
+                if not main:IsShown() or pageState.mode ~= "leader" or pageState.raidId ~= raidId then return end
+                local preview = Store.previewLeaderBatch(root, family, raidId, presetId, ids, tonumber(text))
+                if not preview then localMessage(L["无法预览：请检查价格、筛选范围或方案容量。"]); return end
+                if not batchPanel then
+                    batchPanel = CreateFrame("Frame", nil, main, "BackdropTemplate")
+                    batchPanel:SetSize(560, 420)
+                    batchPanel:SetPoint("CENTER")
+                    batchPanel:SetFrameStrata("DIALOG")
+                    batchPanel:EnableMouse(true)
+                    batchPanel:SetBackdrop({ bgFile = "Interface/ChatFrame/ChatFrameBackground" })
+                    batchPanel:SetBackdropColor(0.03, 0.04, 0.06, 1)
+                    local scroll = CreateFrame("ScrollFrame", nil, batchPanel, "UIPanelScrollFrameTemplate")
+                    scroll:SetPoint("TOPLEFT", 16, -16)
+                    scroll:SetPoint("BOTTOMRIGHT", -32, 50)
+                    local edit = CreateFrame("EditBox", nil, scroll)
+                    edit:SetMultiLine(true)
+                    edit:SetAutoFocus(false)
+                    edit:SetFontObject("GameFontHighlight")
+                    edit:SetWidth(500)
+                    edit:SetScript("OnTextChanged", function(self, user)
+                        if user then self:SetText(self.reviewText or "") end
+                    end)
+                    edit:SetScript("OnEscapePressed", function() batchPanel:Hide() end)
+                    scroll:SetScrollChild(edit)
+                    batchPanel.edit, batchPanel.scroll = edit, scroll
+                    local confirm = BG.CreateButton(batchPanel)
+                    confirm:SetPoint("BOTTOMRIGHT", -16, 12)
+                    confirm:SetText(OKAY)
+                    confirm:SetSize(110, 24)
+                    confirm:SetScript("OnClick", function()
+                        local p = batchPanel.preview
+                        local currentRoot, currentFamily = context(pageState.raidId)
+                        if not p or not M.isFeatureEnabled() or pageState.mode ~= "leader" or currentRoot ~= batchPanel.root
+                            or currentFamily ~= p.family or pageState.raidId ~= p.raidId
+                            or not Store.commitLeaderBatch(currentRoot, p) then
+                            localMessage(L["预览已失效，请重新操作。"])
+                        end
+                        batchPanel:Hide()
+                        invalidateFilter()
+                        refreshAll()
+                    end)
+                    local cancel = BG.CreateButton(batchPanel)
+                    cancel:SetPoint("RIGHT", confirm, "LEFT", -8, 0)
+                    cancel:SetText(CANCEL)
+                    cancel:SetSize(110, 24)
+                    cancel:SetScript("OnClick", function() batchPanel:Hide() end)
+                    batchPanel:SetScript("OnHide", function(self)
+                        self.preview = nil
+                        self.edit:ClearFocus()
+                    end)
+                end
+                local lines = { string.format(L["将修改 %d 件装备的预设价："], #preview.items),
+                    tostring(raidId) .. " / " .. tostring(preview.preset.name), "" }
+                for _, item in ipairs(preview.items) do
+                    lines[#lines + 1] = string.format("%s [%d]: %s G → %s G",
+                        names[item.itemId], item.itemId, tostring(item.before), tostring(preview.money))
+                end
+                batchPanel.preview = preview
+                batchPanel.root = root
+                batchPanel.edit.reviewText = table.concat(lines, "\n")
+                batchPanel.edit:SetText(batchPanel.edit.reviewText)
+                batchPanel.scroll:SetVerticalScroll(0)
+                batchPanel:Show()
+            end)
+        end)
         leaderButton:SetScript("OnClick", function()
             M.setMode(pageState, "leader")
             invalidateFilter()
@@ -1809,6 +1893,7 @@ if runtimeReady() then
             refreshAll()
         end)
         main:SetScript("OnHide", function()
+            if batchPanel then batchPanel:Hide() end
             -- Drop any pending debounced settle: a hidden page must never
             -- re-filter the catalog, even if a size change was still coalescing.
             cancelSettle()

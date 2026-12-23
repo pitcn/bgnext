@@ -33,6 +33,7 @@ return function(test)
     BG.BGNext.AuctionQueueRuntime = {
         isController = function() return true end,
         inCombat = function() return false end,
+        previewPrice = function(itemId) return itemId == 1001 and 125 or nil end,
         add = function(item)
             added[#added + 1] = item
             return #added
@@ -140,6 +141,13 @@ return function(test)
     events.LOOT_OPENED[1]()
     test.eq(button.shown, true, "controller sees the auction button in an instance")
     test.eq(button.enabled, true, "eligible loot enables the auction button")
+    button.scripts.OnEnter(button)
+    local previewText = table.concat(tooltipLines, "\n")
+    test.eq(previewText:find("Boss sword", 1, true) ~= nil, true, "hover lists loot before clicking")
+    test.eq(previewText:find("125 G", 1, true) ~= nil, true, "hover includes starting price")
+    test.eq(previewText:find("×2", 1, true) ~= nil, true, "hover includes stack quantity")
+    test.eq(previewText:find("待输入", 1, true) ~= nil, true, "unresolved price is explicit")
+    test.eq(#added, 0, "preview does not enqueue or send")
     button.scripts.OnClick(button)
     test.eq(#added, 2, "click queues each eligible loot slot")
     test.eq(opened, 1, "click opens the existing pending-auction queue")
