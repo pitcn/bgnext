@@ -1,5 +1,49 @@
 # BGNext data inventory
 
+## C3 local starting amount (2026-12-23)
+
+All fields below live only under `BiaoGe.BGNext`; recipients: the owner's local
+UI only. No game chat, addon message, export, external transmission, player
+profile, roster copy or cross-raid history is added. Source: current logged-in
+character's GetMoney, existing supported-instance context and current server
+time. Automatic sampling is an unconfirmed proposal, never an accounting input.
+
+- `startingBalance`: at most one `confirmed` amount and one `pending` replacement
+  awaiting an explicit ownership decision. Each has only `id` (local sequence),
+  `money` (nonnegative integer copper), `at` (actual sample epoch), `fb` (table),
+  `instance`/`diff` (numeric context, 0 for unknown manual context), `player` and
+  `realm` (owner observed while logged into that character), `source` (`entry`
+  or `manual`). Purpose: separately confirm the actual sampled balance as the
+  raid starting amount, without claiming a pre-raid balance. A new pending
+  proposal preserves the old confirmed value until acceptance (D1); acceptance
+  replaces the whole object, deleting the old amount. No previous field or
+  history. Existing pending is never automatically overwritten. Each record
+  expires seven days after sampling, unaffected by reads/acceptance/reload.
+  Load/access/expiry maintenance enforce the limit. The independent confirmed
+  delete action clears both amounts. Table clear does not confirm or resample.
+- `startingBalanceSequence`: bounded nonnegative local integer, independent of
+  bill generation, incremented for successful samples (including a manual draft
+  later canceled). Contains no amount, time, raid or player identity. Survives
+  amount deletion until BGNext data reset; prevents same-second/stale actions.
+- `startingBalanceObservation`: one current scalar lock baseline, with only
+  `instance`, `diff`, optional positive numeric `lock`, `player`, `realm`, `at`.
+  Source: the current owner's saved-instance API; purpose: known lock change
+  evidence independent of clear-prompt settings/answers. Replaced on a proven
+  new team, scope/owner change or different known lock; expires seven days after
+  baseline creation, reads do not renew it. Never copied to amounts or archived.
+  Missing/expired data merely establishes a baseline. No roster/hash/signature.
+- `settings.autoStartingBalance`: local boolean, absent means enabled without
+  writing a default. The amount window's toggle writes only this setting, until
+  edited/reset; disabling cancels pending sampling, retains prior amounts and
+  does not toggle the clear reminder. Manual recording remains available.
+
+Current/departed roster comparisons, three-second sample tasks (four attempts
+maximum), and review/cancel callbacks stay in memory. UI acceptance revalidates
+owner, realm, table, context, record identity and independent sequence; closing,
+Esc, clear-reminder answers and expiry never confirm an amount. Invalid money
+reads do not write zero or retry late. UI/control flow is automatically simulated;
+real instance APIs, event ordering and layouts remain pending game validation.
+
 ## C1/C2/C4 local feedback changes (2026-12-23)
 
 `BiaoGe.options.tradeMSG_details` is a local 0/1 preference, default 1,

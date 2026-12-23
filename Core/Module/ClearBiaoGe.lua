@@ -279,11 +279,11 @@ function BG.ClearBiaoGeUI()
         local lastSeen, departed
         local lastGeneration, lastActivityAt
         local eligible = {} -- memory-only unanswered activity evidence
-        local function context()
+        local function context(forBalance)
             local option = BiaoGe.options.foreverBillResetPrompt
             local enabled = BG.IsForever and (option == 1 or (option == nil and BiaoGe.options.autoQingKong ~= 0))
                 or (not BG.IsForever and BiaoGe.options.autoQingKong == 1)
-            if not P or not UI or not N.AutoClearGuard or type(N.DB) ~= "table" or not enabled or not IsInRaid() or not IsInInstance()
+            if not P or not UI or not N.AutoClearGuard or type(N.DB) ~= "table" or (not forBalance and not enabled) or not IsInRaid() or not IsInInstance()
                 or InCombatLockdown() or type(UnitIsDeadOrGhost) ~= "function" or UnitIsDeadOrGhost("player") then return end
             local _, kind, diff, _, _, _, _, id = GetInstanceInfo()
             local fb, range = BG.FBIDtable[id], BG.bossPositionStartEnd[id]
@@ -334,6 +334,10 @@ function BG.ClearBiaoGeUI()
                     and lock > 0 and lock < math.huge and lock % 1 == 0 then return lock end
             end
         end
+        local balance = N.StartingBalanceRuntime and N.StartingBalanceRuntime.install({
+            context = function() return context(true) end, roster = roster,
+            different = different, lockout = lockout, equal = equal,
+        })
         local monitor = CreateFrame("Frame")
         local function cancel()
             local old = pending
@@ -418,6 +422,7 @@ function BG.ClearBiaoGeUI()
         end
         local queued = false
         local function queue()
+            if balance then balance.queue() end
             if N.DB and lastGeneration ~= N.DB.billResetGeneration then
                 serial = serial + 1; queued = false
                 eligible = {}; lastGeneration = N.DB.billResetGeneration
@@ -483,12 +488,13 @@ function BG.ClearBiaoGeUI()
             sample()
         end
         local function invalidate()
+            if balance then balance.invalidate() end
             queued = false
             serial = serial + 1
             cancel()
             if BG.ButtonStartNewBill then BG.ButtonStartNewBill:Hide() end
         end
-        BG.RegisterEvent("GROUP_LEFT", function() left = true; departed = lastSeen; invalidate() end)
+        BG.RegisterEvent("GROUP_LEFT", function() if balance then balance.leave() end; left = true; departed = lastSeen; invalidate() end)
         BG.RegisterEvent("GROUP_ROSTER_UPDATE", function() if pending and not valid(pending) then invalidate() end; queue() end)
         BG.RegisterEvent("PLAYER_ENTERING_WORLD", function() invalidate(); queue() end)
         BG.RegisterEvent("PLAYER_LEAVING_WORLD", invalidate)
