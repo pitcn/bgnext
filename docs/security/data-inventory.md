@@ -1,5 +1,37 @@
 # BGNext data inventory
 
+## C1/C2/C4 local feedback changes (2026-12-23)
+
+`BiaoGe.options.tradeMSG_details` is a local 0/1 preference, default 1,
+under the existing trade-announcement master/success/channel switches. It is
+retained until edited/reset/cleared; it contains no player data. Only when
+the user already enabled announcements and selected WHISPER does a confirmed
+successful trade send the current partner both sides' copper-precision money
+and ordinary-slot item names/quantities. Group channels and failures still
+carry only the result. Source: the current trade APIs at mutual acceptance;
+the independent snapshot is memory-only, cleared on a new trade or offer
+change and never written to settlement records. Missing/untrusted/oversized
+details fall back to the result. Maximum one message per window, at most 255
+bytes for detailed messages; no new recipient, addon protocol or external
+transmission. Risk: client acceptance/event ordering, pending game validation.
+
+`settings.roleOverviewRaidMaxLevelOnly` is a local owner display boolean,
+default true on all clients, including Forever. It affects only raid rows;
+resources retain leveling characters unless an explicit preexisting whole-row
+filter says otherwise. No default or migration is written on reads. The new
+checkbox writes only this preference, retained until changed or BGNext data
+is cleared. Recipients: none. Existing whole-row boolean choices and all
+snapshots remain unchanged. Risk: UI/cap API behavior, pending game validation.
+
+Reconciliation now owns one memory-only 50-second request token from start,
+including the wait for a header. Stop/success/restart invalidate old callbacks.
+Timeout clears incomplete capture and restores the button with a local notice;
+completed results still retain their existing leave-group behavior. Copying
+asks for confirmation and rechecks the selected source and destination before
+using the existing copy operation. No new persistent field, captured chat,
+comparison algorithm, retention scope or recipient is added. No C3 starting
+amount or settlement storage/lifecycle changes are included.
+
 ## Batch-mail result handling and Forever ordering (2026-12-21)
 
 The existing explicitly confirmed batch-mail queue sends to the same selected
@@ -326,7 +358,7 @@ Automatic-bidding state is memory-only. Its auction identity, item identity, cur
 
 Auction protocol authorization, version-response limits and team auction readiness are also memory-only. Readiness contains only the current raid roster names and the main-addon/auction-endpoint versions that reply during the current session. BGNext compares each message sender with the live raid roster; it does not retain a sender or readiness history. The cached roster, response tables and cooldown counters are cleared on raid leave, discarded on reload and never written to SavedVariables. Automatic readiness checks are event-driven and sent only by the active raid auction controller; leader/master-looter manual checks are locally rate-limited. Both paths reuse the existing RAID version messages and add no recipients or message fields.
 
-Trade-result announcements are user-enabled in-game chat messages. They are gated by the `tradeMSG` master switch and the `tradeMSG_success`/`tradeMSG_false` sub-switches, and fire only on reliable evidence: `ERR_TRADE_COMPLETE` for a finished trade, or an explicit cancel / bag-full error for a failure — closing the trade window never announces. The single `SendChatMessage` goes only to the configured channel: a whisper to the exact trade target, or the raid channel (party when grouped but not in a raid). The message carries only the trade target's name and the success/failure result; no items, gold amounts, mail, or other-player data are included. The per-trade-window guard is memory-only, so a repeated completion message or a rapid succession of trades cannot double-send or cross-contaminate, and no state is written to SavedVariables. This adds no external recipient, no archive, and no stored field.
+Trade-result announcements are user-enabled in-game chat messages. They are gated by the `tradeMSG` master switch and the `tradeMSG_success`/`tradeMSG_false` sub-switches, and fire only on reliable evidence: `ERR_TRADE_COMPLETE` for a finished trade, or an explicit cancel / bag-full error for a failure — closing the trade window never announces. The single `SendChatMessage` goes only to the configured channel: a whisper to the exact trade target, or the raid channel (party when grouped but not in a raid). Group messages carry only the target and result. Successful whispers may additionally include this trade's accepted money and items under the C1 controls documented above; no mail or unrelated player data are included. Per-trade state is memory-only and guards duplicate completion; no transaction detail is saved or archived. Only the local announcement preferences persist.
 
 Current reconciliation is disabled until the user explicitly starts it. The first recognized bill sender is bound to the capture and must remain in the current raid; later chat and addon-message fragments from any other identity are ignored. The capture keeps fixed counters and only the normalized equipment, buyer and amount needed for immediate comparison. It never stores raw chat, a copied raid roster or multiple historical bills. `BiaoGe.duizhang` is neither read nor written by the active BGNext reconciliation path; old values are left untouched on disk so an upgrade does not silently destroy user data.
 

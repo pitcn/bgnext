@@ -540,6 +540,8 @@ local function layoutSection(source, key, top)
         hint = source.hint,
         countdown = source.resetCountdown,
         nameHeader = source.nameHeader,
+        isEmpty = source.isEmpty,
+        hiddenByLevelCount = source.hiddenByLevelCount,
         titleY = top,
         headerY = top - metrics.sectionTitleHeight,
         columns = {},
@@ -585,6 +587,7 @@ local function layoutSection(source, key, top)
     end
 
     local bottom = rowTop - #section.rows * metrics.rowHeight
+    if source.isEmpty then bottom = bottom - metrics.rowHeight * 2 end
     if key == "resource" then
         section.totalsY = bottom
         section.totals = source.totals
@@ -1230,6 +1233,14 @@ function M.Draw(layout)
             hit.__columnId = column.id
         end
 
+        if section.isEmpty and section.key == "raid" then
+            local empty = nextText()
+            empty:SetPoint("TOPLEFT", frame, M.metrics.padding, section.headerY - M.metrics.headerHeight)
+            empty:SetSize(layout.width - M.metrics.padding * 2, M.metrics.rowHeight * 2)
+            empty:SetWordWrap(true)
+            empty:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
+            empty:SetText(L["暂无团本角色，可在设置中显示小号团本进度。"])
+        end
         for _, row in ipairs(section.rows) do
             local stripe = nextTexture()
             local color = M.colors[row.stripe == "dark" and "stripeDark" or "stripeLight"]

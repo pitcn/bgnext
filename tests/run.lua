@@ -1,5 +1,8 @@
 local T = dofile("tests/testlib.lua")
 local suites = {
+    "tests/test_trade_whisper_details.lua",
+    "tests/test_raid_section_level_filter.lua",
+    "tests/test_reconciliation_controls.lua",
     "tests/test_batch_mail_queue.lua",
     "tests/test_role_preview_hover.lua",
     "tests/test_forever_character_order.lua",
