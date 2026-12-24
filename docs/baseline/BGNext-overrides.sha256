@@ -22,7 +22,7 @@ cc84f533e8be00dfb298a79c0101dd64aecc0efd34b7f5877a0fa98aa79fbf85  Core/DB/Init2.
 # 2026-12-12: defer remaining startup popups until first use
 5bb25b3848633aec168bbd429443578dbb5ca176507d2d087911d7d85be54371  Core/Module/AuctionLog.lua
 3a61682287aa44b218a1c826fc8dd384a08c54382905c3e0335bad337f2044db  Core/Module/AuctionMSG.lua
-43f3f9a9ce17c5f1398a266a83129216c3fa38b9264c3595fb2595ef061cd5dc  Core/Module/AuctionWA.lua
+01cc1d62b6ce746b8ca15337b4338305df21051d435c3998bbaea80cb3309bb6  Core/Module/AuctionWA.lua
 # 2026-12-12: skip secret arguments in independent auction receiver
 73bb257460985c6c363a319f57954a5028c61c33c23c1700ccba8709dfff85c1  Core/Module/AuctionWAEvent.lua
 # 2026-12-12: defer remaining startup popups until first use

@@ -7,7 +7,7 @@ return function(test)
     local watchedGlobals = {
         "BG", "C_Timer", "C_ChatInfo", "SOUNDKIT", "CreateFont", "CreateFrame",
         "BIAOGE_TEXT_FONT", "GetRealmName", "GetTime", "GetTimePreciseSec",
-        "GetUnitName", "IsInRaid", "BiaoGe", "Locale", "strlen", "format",
+        "GetUnitName", "IsInRaid", "BiaoGe", "Locale", "GetLocale", "strlen", "format",
         "strsplit", "tinsert", "tremove", "BGA", "UIParent", "SendChatMessage",
         "GetItemInfo", "GetItemQualityColor", "GetItemCount",
     }
@@ -146,6 +146,7 @@ return function(test)
         setGlobal("IsInRaid", function() return false end)
         setGlobal("BiaoGe", { options = {} })
         setGlobal("Locale", "zhCN")
+        setGlobal("GetLocale", function() return "zhCN" end)
         setGlobal("strlen", string.len)
         setGlobal("format", string.format)
         setGlobal("strsplit", function(delim, subject, maxPieces)
