@@ -73,3 +73,19 @@ npc 3864) is named for both clients; `Shadow Charger` keeps its Forever name, an
 title is still English) and the four Scarlet Monastery wings (no wing name on the page) stay as before.
 Forever world bosses/world drops and Classic PVP/event group keys are not added. This tool run did not
 visit Wowhead again. Real-client display has not been verified in game.
+
+## Maintainer-supplied names (round 4)
+
+On 2026-12-24 the maintainer asked to translate the last nine placeholder rows by hand. These names come
+from the maintainer, not from a client, Wowhead or any local library, and are recorded under
+`maintainerManualNames` in `item-library-names.json`:
+
+- Forever quest 6201 (The Legacy of the Ashbringer) is shown as 「灰烬使者的遗产」.
+- The eight Timewalking world-boss rows (`WorldBosses4ll`, `WorldBosses81`, `WorldBossesBC80`) use the unified
+  place text 「世界首领」 followed by the boss name already carried in the data (艾莫莉丝, 莱索恩, 泰拉尔,
+  伊森德雷, 艾索雷苟斯, 卡扎克, 末日领主卡扎克, 末日行者).
+
+No other name changes; Tor'Rel and Iza'Rel, the Scarlet Monastery wings and English-client text are untouched.
+The Chinese client now shows no placeholder phrase on any source row (the test ceiling is 0 for both clients).
+`tools/prepare-item-library-names.py` does not generate these nine rows, so a regeneration must re-apply
+them. Real-client display has not been verified in game.

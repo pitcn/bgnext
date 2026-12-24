@@ -51,7 +51,7 @@ return function(T)
                 end
             end
         end
-        T.eq(neutral<=(family=='IsForever' and 1 or 9),true,family..' neutral phrases stay at the audited level: '..neutral)
+        T.eq(neutral,0,family..' Chinese client shows no neutral placeholder on any source row: '..neutral)
         T.eq(checked>500,true,family..' audited a real label population')
         print(string.format('[names] %s zh: %d distinct source labels, %d use a neutral phrase',family,checked,neutral))
         -- Simplified/Traditional clients both use the Chinese names; other clients keep English.
@@ -150,7 +150,13 @@ return function(T)
                 questCount=questCount+1
             end
             T.eq(questCount,34,'every verified Forever quest is covered')
-            T.eq(show(fact('quest:6201'),'zhCN'):find('未收录中文名的任务',1,true)~=nil,true,'quest 6201 has no Chinese page title and stays neutral')
+            -- Quest 6201 has no Chinese page title anywhere; the maintainer supplied the name by hand (2026-12-24).
+            local ashbringer=show(fact('quest:6201'),'zhCN')
+            T.eq(ashbringer:find('灰烬使者的遗产',1,true)~=nil,true,'quest 6201 shows the maintainer-supplied name: '..ashbringer)
+            T.eq(ashbringer:find('未收录中文名',1,true),nil,'quest 6201 is no placeholder')
+            T.eq(ashbringer:find('6201',1,true),nil,'quest 6201 hides its number')
+            T.eq(leak(ashbringer),nil,'quest 6201 shows no English or code: '..ashbringer)
+            T.eq(show(fact('quest:6201'),'enUS'):find('The Legacy of the Ashbringer',1,true)~=nil,true,'English client keeps the English quest title')
             T.eq(show(fact('currency:3469'),'zhCN'):find('褪色',1,true)~=nil,true,'currency uses its client name')
             T.eq(show(fact('faction:21 / standing:6'),'zhCN'):find('藏宝海湾 / 尊敬',1,true)~=nil,true,'reputation name and standing')
             T.eq(show(fact('quest:1013'),'zhCN'):find('乌尔之书',1,true)~=nil,true,'quest title from the name facts')
@@ -180,6 +186,24 @@ return function(T)
             T.eq(timewalkSteed:find('未收录中文名的首领',1,true),nil,'Timewalking Shadow Charger is no longer a placeholder')
             T.eq(leak(timewalkSteed),nil,'Timewalking Shadow Charger shows no English or code: '..timewalkSteed)
             T.eq(show(fact('instance:33 / Fel Steed / Shadow Charger'),'enUS'):find('Shadow Charger',1,true)~=nil,true,'English client keeps Shadow Charger')
+            -- Timewalking world bosses: maintainer-supplied unified place name 「世界首领」 (2026-12-24).
+            local worldBosses={
+                {'WorldBosses4ll / Emeriss (npc:14889)','艾莫莉丝','Emeriss'},
+                {'WorldBosses4ll / Lethon (npc:14888)','莱索恩','Lethon'},
+                {'WorldBosses4ll / Taerar (npc:14890)','泰拉尔','Taerar'},
+                {'WorldBosses4ll / Ysondre (npc:14887)','伊森德雷','Ysondre'},
+                {'WorldBosses81 / Azuregos (npc:6109)','艾索雷苟斯','Azuregos'},
+                {'WorldBosses81 / Lord Kazzak (npc:12397)','卡扎克','Lord Kazzak'},
+                {'WorldBossesBC80 / Doom Lord Kazzak (npc:18728)','末日领主卡扎克','Doom Lord Kazzak'},
+                {'WorldBossesBC80 / Doomwalker (npc:17711)','末日行者','Doomwalker'},
+            }
+            for _,entry in ipairs(worldBosses) do
+                local label=show(fact(entry[1]),'zhCN')
+                T.eq(label:find('世界首领 / '..entry[2],1,true)~=nil,true,'world boss row '..entry[3]..' shows the unified place and boss name: '..label)
+                T.eq(label:find('未收录中文名',1,true),nil,entry[3]..' is no placeholder')
+                T.eq(leak(label),nil,entry[3]..' shows no English or code: '..label)
+                T.eq(show(fact(entry[1]),'enUS'):find(entry[3],1,true)~=nil,true,entry[3]..' English client keeps English')
+            end
             T.eq(show(fact('token:19716','exchange'),'zhCN'):find('token',1,true),nil,'exchange hides its internal token code')
             T.eq(show(function(s) return s.tokenId==19716 end,'zhCN'):find('原始哈卡莱护腕',1,true)~=nil,true,'token shows its official item name')
             T.eq(show(function(s) return s.tokenId==19716 end,'enUS'):find('Primal Hakkari Bindings',1,true)~=nil,true,'English client shows the English token name')

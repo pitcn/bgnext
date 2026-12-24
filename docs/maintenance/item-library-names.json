@@ -4,6 +4,25 @@
   "supplementSha256": "427551c3642b01b65e5483ba5d231320b2af19a27130c4c32b9bb4bf68466448",
   "wowheadNamesSha256": "6e3e3cf65209021f6dc6cf3fe62958f91b283aba69de7ab760008843c16c7994",
   "localtermNamesSha256": "7856a60682d1245dad31c2d7319f119b98356b49e43d7814b1597211da8b43eb",
+  "maintainerManualNames": {
+    "note": "Hand-supplied by the maintainer on 2026-12-24 ('forced translation'); not read from any client or page. Applied directly in ItemLibraryNamesData.lua; tools/prepare-item-library-names.py does not produce them, so re-apply after a regeneration. Not verified in game.",
+    "forever": {
+      "quest|quest:6201": ["灰烬使者的遗产", "The Legacy of the Ashbringer"]
+    },
+    "titan": {
+      "placeText": "世界首领",
+      "rows": {
+        "raid|WorldBosses4ll / Emeriss (npc:14889)": "世界首领 / 艾莫莉丝",
+        "raid|WorldBosses4ll / Lethon (npc:14888)": "世界首领 / 莱索恩",
+        "raid|WorldBosses4ll / Taerar (npc:14890)": "世界首领 / 泰拉尔",
+        "raid|WorldBosses4ll / Ysondre (npc:14887)": "世界首领 / 伊森德雷",
+        "raid|WorldBosses81 / Azuregos (npc:6109)": "世界首领 / 艾索雷苟斯",
+        "raid|WorldBosses81 / Lord Kazzak (npc:12397)": "世界首领 / 卡扎克",
+        "raid|WorldBossesBC80 / Doom Lord Kazzak (npc:18728)": "世界首领 / 末日领主卡扎克",
+        "raid|WorldBossesBC80 / Doomwalker (npc:17711)": "世界首领 / 末日行者"
+      }
+    }
+  },
   "queries": {
     "Area": "SELECT ID, AreaName_lang AS n FROM AreaTable",
     "Class": "SELECT ID, Name_lang AS n FROM ChrClasses",
@@ -47,7 +66,7 @@
         "upgrade": 18,
         "skill": 6,
         "rank": 23,
-        "quest": 1
+        "quest": 0
       },
       "carriedChinese": [
         "T0.5 套装",
@@ -80,9 +99,7 @@
         "Scarlet Monastery Graveyard",
         "Scarlet Monastery Library"
       ],
-      "unresolvedQuestIds": [
-        6201
-      ],
+      "unresolvedQuestIds": [],
       "nameOrigins": {
         "official": 251,
         "official-match": 4,
@@ -107,7 +124,7 @@
       "placeholderDetails": {
         "boss": 0,
         "skill": 1564,
-        "place": 8
+        "place": 0
       },
       "carriedChinese": [
         "布甲",
@@ -137,9 +154,6 @@
         "PvPMountsBCC",
         "PvPMountsWrath",
         "TerokkarPvP",
-        "WorldBosses4ll",
-        "WorldBosses81",
-        "WorldBossesBC80",
         "ZangarmarshPvP"
       ],
       "unresolvedQuestIds": [],
