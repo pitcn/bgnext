@@ -3,6 +3,7 @@
   "bundleSha256": "1c9aa646240cca9e0100570ff749cac8438427a8b1cef822b4d0be52b4cace27",
   "supplementSha256": "427551c3642b01b65e5483ba5d231320b2af19a27130c4c32b9bb4bf68466448",
   "wowheadNamesSha256": "c825124e36f973152f35b72a4768245620cf9079786ade70cce2a7bb4f5fecb3",
+  "localtermNamesSha256": "7856a60682d1245dad31c2d7319f119b98356b49e43d7814b1597211da8b43eb",
   "queries": {
     "Area": "SELECT ID, AreaName_lang AS n FROM AreaTable",
     "Class": "SELECT ID, Name_lang AS n FROM ChrClasses",
@@ -44,8 +45,7 @@
       "detailCount": 774,
       "placeholderDetails": {
         "npc": 1,
-        "place": 34,
-        "boss": 10,
+        "boss": 8,
         "upgrade": 18,
         "skill": 6,
         "rank": 23,
@@ -77,12 +77,9 @@
         "Trash"
       ],
       "unresolvedNames": [
-        "Alcaz Prison",
         "Bossman Toof",
-        "Excavation Site",
         "Fel Steed",
         "Gortek the Apprentice",
-        "Iza'Rel",
         "Kroog",
         "Moontouched Wanderer",
         "Mopes",
@@ -91,9 +88,6 @@
         "Scarlet Monastery Cathedral",
         "Scarlet Monastery Graveyard",
         "Scarlet Monastery Library",
-        "Shapers Terrace",
-        "The Drowned City",
-        "Tor'Rel",
         "Tunnelweb Matriarch",
         "npc:227853"
       ],
@@ -140,6 +134,7 @@
         "client-cache": 58,
         "miaoying": 207,
         "wowhead": 71,
+        "localterms": 6,
         "carried-chinese": 13,
         "term": 2
       },
@@ -201,6 +196,7 @@
         "client-cache": 0,
         "miaoying": 129,
         "wowhead": 9,
+        "localterms": 0,
         "carried-chinese": 5,
         "term": 1
       },

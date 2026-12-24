@@ -51,7 +51,7 @@ return function(T)
                 end
             end
         end
-        T.eq(neutral<=(family=='IsForever' and 78 or 9),true,family..' neutral phrases stay at the audited level: '..neutral)
+        T.eq(neutral<=(family=='IsForever' and 44 or 9),true,family..' neutral phrases stay at the audited level: '..neutral)
         T.eq(checked>500,true,family..' audited a real label population')
         print(string.format('[names] %s zh: %d distinct source labels, %d use a neutral phrase',family,checked,neutral))
         -- Simplified/Traditional clients both use the Chinese names; other clients keep English.
@@ -91,8 +91,31 @@ return function(T)
             T.eq(named:find('未收录中文名的首领',1,true),nil,'boss with an authorized Chinese name no longer uses the neutral phrase')
             T.eq(named:find('255702',1,true),nil,'boss hides its internal number')
             T.eq(named:find('Blazeroar',1,true),nil,'boss hides the English name in Chinese')
-            local place=show(fact('Alcaz Prison (map:16620) / Blazeroar'),'zhCN')
-            T.eq(place:find('未收录中文名的地点',1,true)~=nil,true,'place without any name source keeps a neutral phrase')
+            -- Names that already exist in the maintainer's local term library / Chinese-article project.
+            local function placeOf(fragment,expected,why)
+                local label=show(fact(fragment),'zhCN')
+                T.eq(label:find(expected,1,true)~=nil,true,why..': '..label)
+                T.eq(label:find('未收录中文名的地点',1,true),nil,why..' no longer uses the neutral place phrase')
+                T.eq(leak(label),nil,why..' shows no English or code: '..label)
+                T.eq(show(fact(fragment),'enUS'):find(expected,1,true),nil,why..' English client keeps English')
+            end
+            placeOf('Alcaz Prison (map:16620) / Blazeroar','奥卡兹监狱','Alcaz Prison from the local terms')
+            placeOf('Excavation Site (map:16732) / Saltspine','挖掘场：湿地','Excavation Site from the local terms')
+            placeOf('The Drowned City (map:16550) / Zul','沉没之城','The Drowned City from the article project')
+            placeOf('Shapers Terrace (map:16667) / Snowtalon','塑造者之台','Shapers Terrace from the local terms')
+            local duo=show(fact("Tor'Rel & Iza'Rel"),'zhCN')
+            T.eq(duo:find('托雷尔',1,true)~=nil and duo:find('伊扎雷尔',1,true)~=nil,true,'Tor\'Rel and Iza\'Rel from the article project: '..duo)
+            T.eq(duo:find('未收录中文名的首领',1,true),nil,'the duo no longer uses the neutral boss phrase')
+            -- Scarlet Monastery wings have no own Chinese name anywhere locally: they keep the whole-instance name.
+            for _,wing in ipairs({'Armory','Cathedral','Graveyard','Library'}) do
+                local label=show(fact('Scarlet Monastery '..wing..' (instance:189) / Trash'),'zhCN')
+                T.eq(label:find('血色修道院',1,true)~=nil,true,'Scarlet Monastery '..wing..' keeps the instance name: '..label)
+                T.eq(label:find('未收录中文名的地点',1,true),nil,'Scarlet Monastery '..wing..' is not a placeholder')
+            end
+            -- Bosses and quests with no local Chinese name stay neutral rather than guessed.
+            T.eq(show(fact('Bossman Toof (npc:264773)'),'zhCN'):find('未收录中文名的首领',1,true)~=nil,true,'Bossman Toof has no local Chinese name')
+            T.eq(show(fact('npc:227853'),'zhCN'):find('227853',1,true),nil,'unnamed vendor hides its number')
+            T.eq(show(fact('quest:95789'),'zhCN'):find('未收录中文名的任务',1,true)~=nil,true,'custom quest with only an English title stays neutral')
             T.eq(show(fact('currency:3469'),'zhCN'):find('褪色',1,true)~=nil,true,'currency uses its client name')
             T.eq(show(fact('faction:21 / standing:6'),'zhCN'):find('藏宝海湾 / 尊敬',1,true)~=nil,true,'reputation name and standing')
             T.eq(show(fact('quest:1013'),'zhCN'):find('乌尔之书',1,true)~=nil,true,'quest title from the name facts')

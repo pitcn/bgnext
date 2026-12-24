@@ -45,3 +45,17 @@ version page it came from and its address; page text, comments and images are no
 after official data, the client cache and the authorized names. A page that only shows the English
 name in brackets, or no page, leaves the neutral phrase. Names from another game version are kept
 only for the same object and are labelled with that version. Forever world bosses/world drops are not added.
+
+## Local term library and Chinese-article project names (after Wowhead)
+
+`docs/maintenance/item-library-localterm-names.json` lists Chinese names that already exist in the
+maintainer's own local term library (SQLite, opened read-only) and Chinese-article project (files and
+its SQLite, read-only). It ranks last, after Wowhead. Each name records the table row or file it was
+read from and a kind: `library` (a term-library row matching the catalog object), `article` (a name
+the article project already published or confirmed, not claimed as a client name) or
+`article-forced` (a name the article project chose on purpose where no client name exists). Names are
+copied as found; nothing is translated or transliterated. An English name is adopted only when the
+same object is confirmed (an id, the dungeon context or the same boss pair); several different
+Chinese values for one English name, or only a similar-looking different object, leave the neutral
+phrase. Scarlet Monastery wings keep the whole-instance name. Forever world bosses/world drops are not
+added. The file is a maintenance input and is not shipped. Real-client display has not been verified in game.
