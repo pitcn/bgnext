@@ -71,30 +71,15 @@ function M.install()
             end
         end
     end
-    local function detailLabel(source)
-        if source.skillLine then return professions[source.skillLine] or tostring(source.skillLine) end
-        if source.raidId=='miaoying' then return source.detail or '' end
-        if source.category=='currency' then return string.format(L['货币 ID %s'],source.detail or '') end
-        if source.category=='reputation' then return string.format(L['声望 ID / 等级 %s'],source.detail or '') end
-        return source.detail or ''
-    end
-    local function sourceLabel(source)
-        local boss=source.bossIndex and BG.Boss and BG.Boss[source.raidId]
-            and BG.Boss[source.raidId]['boss'..source.bossIndex]
-        local parts={categoryNames[source.category] or source.category,raidNames[source.raidId] or source.raidId}
-        if source.bossIndex then parts[#parts+1]=boss and boss.name2 or ('Boss '..source.bossIndex)
-        else
-            local detail=detailLabel(source);if detail~='' then parts[#parts+1]=L[detail] end
-        end
-        if source.difficulty then parts[#parts+1]=difficultyLabel(source.difficulty) end
-        if source.tokenId then parts[#parts+1]=string.format(L['兑换物 ID %d'],source.tokenId) end
-        if source.count then parts[#parts+1]=string.format(L['数量 %d'],source.count) end
-        if source.otherItemId then
-            parts[#parts+1]=string.format(L['另需物品 %d × %d'],source.otherItemId,source.otherCount or 0)
-        end
-        if source.spellId then parts[#parts+1]=string.format(L['配方技能 ID %d（获取条件待核）'],source.spellId) end
-        return table.concat(parts,' / ')
-    end
+    local Names=BG.BGNext.ItemLibraryNames
+    local labelContext={L=L,categories=categoryNames,raids=raidNames,professions=professions,
+        difficulty=difficultyLabel,
+        boss=function(source)
+            local boss=BG.Boss and BG.Boss[source.raidId] and BG.Boss[source.raidId]['boss'..source.bossIndex]
+            return boss and boss.name2
+        end}
+    local function detailLabel(source) return Names.detail(source,professions) end
+    local function sourceLabel(source) return Names.sourceLabel(source,labelContext) end
     local function render(shown,total,page,pages)
         pageText:SetText(string.format(L['第%d/%d页，共%d件'],page,pages,total))
         pageText:SetWidth(pageText:GetStringWidth()+8)
@@ -175,15 +160,26 @@ function M.install()
                         and (not controller.raidId or source.raidId==controller.raidId) then
                         seen[source.detail]=true
                         local label=source.bossIndex and sourceLabel(source) or detailLabel(source)
-                        result[#result+1]={value=source.detail,label=L[label]}
+                        if label~='' then result[#result+1]={value=source.detail,label=label} end
                     end
                 end
             end
             table.sort(result,function(a,b)
                 if a.value==nil then return b.value~=nil end
                 if b.value==nil then return false end
-                return a.label<b.label
+                if a.label~=b.label then return a.label<b.label end
+                return tostring(a.value)<tostring(b.value)
             end)
+            -- Distinct sources can share one official name (or one neutral phrase): number them.
+            local counts={}
+            for _,choice in ipairs(result) do if choice.value~=nil then counts[choice.label]=(counts[choice.label] or 0)+1 end end
+            local ordinal={}
+            for _,choice in ipairs(result) do
+                if choice.value~=nil and counts[choice.label]>1 then
+                    ordinal[choice.label]=(ordinal[choice.label] or 0)+1
+                    choice.label=string.format(L['%s（%d）'],choice.label,ordinal[choice.label])
+                end
+            end
         else
             result[1]={label=L['所有难度']}
             local seen={}

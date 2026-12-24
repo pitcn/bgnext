@@ -15,6 +15,15 @@ UI only. No export, upload, player profiling, account scan, protocol, automatic
 action or collection is introduced. Wishlist, bill and auction behavior is
 unchanged. Static source-version declarations do not prove live availability.
 
+## Official client names for catalog sources (2026-12-24)
+
+ADR-0009 packages a static table of official client names (places, bosses, factions,
+currencies, holidays, classes, ranks) used only to label existing catalog sources.
+Subject: public game facts, not players. Storage: runtime module memory only; no new
+SavedVariables or message fields. Recipient: local UI only. No export, upload,
+collection or automatic action is introduced; wishlist, bill and auction behavior is
+unchanged.
+
 ## Read-only equipment catalog expansion (2026-12-24)
 
 No persistent field, message field or new player-data subject is introduced.

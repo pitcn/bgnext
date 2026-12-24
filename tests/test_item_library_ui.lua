@@ -67,6 +67,7 @@ return function(T)
             BG.MainFrame=widget()
             if family=='IsForever' then BG.ForeverRaids={{id='A',bosses={'Boss A'}},{id='B',bosses={'Boss B'}}} end
             dofile('Core/BGNext/WishlistBrowse.lua')
+            dofile('Core/BGNext/ItemLibraryNamesData.lua');dofile('Core/BGNext/ItemLibraryNames.lua')
             dofile('Core/BGNext/ItemLibrary.lua')
             local M=assert(loadfile('Core/BGNext/ItemLibraryUI.lua'))('BGNext',ns)
             callbacks[#callbacks]()
@@ -128,6 +129,22 @@ return function(T)
             T.eq(view.controller.rows[1].sources[1].raidId,'miaoying')
             T.eq(view.controller.rows[1].sources[1].detail,'rank:14')
             T.eq(BG.BGNext.DB,nil,'source browsing introduces no personal storage')
+            find('重置目录筛选').scripts.OnClick()
+            local duplicates={{category='quest',detail='quest:9990001',items={4}},
+                {category='quest',detail='quest:9990002',items={4}}}
+            BG.BGNext.ItemLibrarySources={titan=duplicates,forever=duplicates}
+            view:refresh()
+            find('全部来源类型').scripts.OnClick()
+            find('任务奖励').scripts.OnClick()
+            find('全部子分类').scripts.OnClick()
+            local neutral=BG.BGNext.ItemLibraryNames.expand('{other}')
+            local first,second
+            for _,frame in ipairs(frames) do
+                if frame.text==string.format('%s（%d）',neutral,1) then first=frame end
+                if frame.text==string.format('%s（%d）',neutral,2) then second=frame end
+            end
+            T.eq(first~=nil and second~=nil,true,'sources sharing one name stay distinguishable in the selector')
+            T.eq(neutral:find('%d'),nil,'selector label never shows the internal quest number')
             find('重置目录筛选').scripts.OnClick()
             view.levelInput.focused=true;view.levelInput:SetText('123')
             view.frame:Hide()

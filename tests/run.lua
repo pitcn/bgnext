@@ -3,6 +3,7 @@ local suites = {
     "tests/test_item_library.lua",
     "tests/test_item_library_ui.lua",
     "tests/test_item_library_data.lua",
+    "tests/test_item_library_names.lua",
     "tests/test_bulk_price_preview.lua",
     "tests/test_starting_balance.lua",
     "tests/test_starting_balance_ui.lua",
