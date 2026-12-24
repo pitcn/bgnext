@@ -311,12 +311,22 @@ L["修复清账提醒时序与状态，环境恢复后重新检查未答提醒�
 L["角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。"] = "Updated modern equipment APIs and confirmed empty slots; left-click an own character for 19-slot local equipment details."
 L["修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。"] = "Fixed spell and recipe cooldown refresh; added Sonya reference drop 278957 in Barrow Deeps."
 L["尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。"] = "Pending in-game acceptance: raid entry and resurrection reminders, empty slots and detail layout, cooldown refresh and actual drops."
+L["批量改价会跳过已单独定价的装备，保留原价。"] = "Batch price changes skip items with individual prices and preserve those prices."
+L["悬停掉落拍卖入口可预览物品、数量和起拍价；到期装备超过12件时提示未显示数量。"] = "Hover over the loot-auction entry to preview items, quantities and starting prices; expiry lists show how many items exceed the 12 visible rows."
+L["开启交易成功私聊通报后，明细默认包含双方金额和物品，可单独关闭；团队频道仍只通报结果。"] = "When successful-trade whispers are enabled, details include both sides' money and items by default and can be disabled separately; group channels still report only the result."
+L["角色总览的团本区默认隐藏未满级角色，可在设置中恢复显示。"] = "The raid section of character overview hides characters below the level cap by default; restore them in Settings."
+L["新增起始金额窗口：入本后余额须明确确认，也可手动记录或删除；采样金额不代表入本前余额。"] = "Added a starting-amount window: explicitly confirm a balance sampled after entry, or record and delete it manually. A sample does not represent the balance before entry."
+L["对账步骤提示更清楚，接收超时可重新开始；复制前确认覆盖风险，未匹配的本地金额可能清空。"] = "Clearer reconciliation steps and recovery after a receive timeout; confirm overwrite risks before copying, including possible clearing of unmatched local amounts."
+L["尚待游戏内验收：三语布局、真实交易私聊、满级筛选、起始金额采样与对账接收复制。"] = "Pending in-game acceptance: three-language layouts, real trade whispers, level-cap filtering, starting-amount sampling and reconciliation reception/copying."
     ns.updateText_now = {
-        "BGNext 0.8.42",
-        L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"],
-        L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"],
-        L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"],
-        L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"],
+        "BGNext 0.8.43",
+        L["批量改价会跳过已单独定价的装备，保留原价。"],
+        L["悬停掉落拍卖入口可预览物品、数量和起拍价；到期装备超过12件时提示未显示数量。"],
+        L["开启交易成功私聊通报后，明细默认包含双方金额和物品，可单独关闭；团队频道仍只通报结果。"],
+        L["角色总览的团本区默认隐藏未满级角色，可在设置中恢复显示。"],
+        L["新增起始金额窗口：入本后余额须明确确认，也可手动记录或删除；采样金额不代表入本前余额。"],
+        L["对账步骤提示更清楚，接收超时可重新开始；复制前确认覆盖风险，未匹配的本地金额可能清空。"],
+        L["尚待游戏内验收：三语布局、真实交易私聊、满级筛选、起始金额采样与对账接收复制。"],
     }
 end
 
