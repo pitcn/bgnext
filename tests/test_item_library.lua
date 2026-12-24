@@ -9,6 +9,16 @@ return function(T)
         {id='B', difficulties={'N'}, bossLimit=1,loot={N={boss1={100,102}}}},
     }
     local info = function(id) return {name='Item '..id,equipLoc='INVTYPE_HEAD'} end
+    local facts=M.collect({{id='miaoying',facts={
+        {category='dungeon',detail='instance:389 / npc:11520',difficulty='N',items={14149}},
+        {category='exchange',detail='token:123',tokenId=123,items={14149,14150}},
+        {category='quest',detail='quest:5724',questId=5724,items={15452}},
+    }}},info)
+    local factById={};for _,row in ipairs(facts) do factById[row.itemId]=row end
+    T.eq(#facts,3,'normalized source facts are browsable without bill registration')
+    T.eq(#factById[14149].sources,2,'direct and exchange facts remain separate')
+    T.eq(factById[14150].sources[1].category,'exchange','exchange is never a direct drop')
+    T.eq(factById[15452].sources[1].questId,5724,'quest identity survives collection')
     local rows = M.collect(raids,info)
     T.eq(#rows,3,'catalog merges existing direct drops across raids')
     T.eq(rows[1].itemId,100)

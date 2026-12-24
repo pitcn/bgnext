@@ -1,5 +1,20 @@
 # BGNext data inventory
 
+## Authorized static acquisition facts (2026-12-24)
+
+ADR-0008 adds static item/source, quest, faction, rank, recipe and immediate
+exchange facts from the explicitly designated local Miaoying data modules.
+Only item identifiers and acquisition descriptors enter the read-only catalog;
+source hashes and component versions stay in the maintenance inventory. The
+runtime loads BGNext's own static module, never the installed source addon.
+Subject: public game facts, not players. Storage: runtime module and visible
+catalog memory only; no new SavedVariables or message fields. Retention and
+controls: closing the page releases the existing item/cache views, filters are
+memory-only, and the static definitions remain packaged data. Recipient: local
+UI only. No export, upload, player profiling, account scan, protocol, automatic
+action or collection is introduced. Wishlist, bill and auction behavior is
+unchanged. Static source-version declarations do not prove live availability.
+
 ## Read-only equipment catalog expansion (2026-12-24)
 
 No persistent field, message field or new player-data subject is introduced.

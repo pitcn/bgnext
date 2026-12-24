@@ -11,6 +11,8 @@ if localeNS and localeNS.L then
         ["单手武器"] = { "单手武器", "單手武器", "One-handed weapons" },
         ["双手武器"] = { "双手武器", "雙手武器", "Two-handed weapons" },
         ["官方客户端配方"] = { "官方客户端配方", "官方用戶端配方", "Official client recipes" },
+        ["喵影来源记录"] = { "喵影来源记录", "喵影來源記錄", "Miaoying source records" },
+        ["PVP / 军衔"] = { "PVP / 军衔", "PVP / 軍階", "PvP / ranks" },
         ["全部来源资料表"] = { "全部来源资料表", "全部來源資料表", "All source tables" },
         ["全部来源类型"] = { "全部来源类型", "全部來源類型", "All source types" },
         ["全部子分类"] = { "全部子分类", "全部子分類", "All subcategories" },

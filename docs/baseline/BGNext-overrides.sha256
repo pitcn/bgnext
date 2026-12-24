@@ -1,6 +1,6 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-c3f4661e1ce74ae13ce0b16ee1a4adb62e526efd636d0abc1361de20d43da6fe  BGLite.toc
+4bdccc37d6c3329ea7a21dc8b5064b739811864c23f2ebb792c8a76ee0569b3f  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
 44e8c2517ccef3201eec54381c22e38b0845c9921d7a2540ae27f39f3e439347  Core/BiaoGe.lua

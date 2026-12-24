@@ -29,12 +29,14 @@ function M.install()
     local raidNames={}
     for _, raid in ipairs(BG.FBtable2 or {}) do raidNames[raid.FB]=raid.localName or raid.shortName or raid.FB end
     raidNames['client-recipes']=L['官方客户端配方']
+    raidNames.miaoying=L['喵影来源记录']
     local categories={
         {'raid',L['团本掉落']},{'worldboss',L['世界首领']},{'dungeon',L['五人本']},
         {'quest',L['任务奖励']},{'currency',L['货币兑换']},{'reputation',L['声望奖励']},
         {'profession',L['专业制作']},{'world',L['世界掉落']},{'exchange',L['物品兑换']},
         {'related',L['关联奖励（非直接掉落）']},{'vendor',L['商人出售']},
         {'holiday',L['节日奖励']},
+        {'pvp',L['PVP / 军衔']},
     }
     local categoryNames={};for _,entry in ipairs(categories) do categoryNames[entry[1]]=entry[2] end
     local professions={[164]=L['锻造'],[165]=L['制皮'],[171]=L['炼金'],[197]=L['裁缝'],
@@ -71,6 +73,7 @@ function M.install()
     end
     local function detailLabel(source)
         if source.skillLine then return professions[source.skillLine] or tostring(source.skillLine) end
+        if source.raidId=='miaoying' then return source.detail or '' end
         if source.category=='currency' then return string.format(L['货币 ID %s'],source.detail or '') end
         if source.category=='reputation' then return string.format(L['声望 ID / 等级 %s'],source.detail or '') end
         return source.detail or ''

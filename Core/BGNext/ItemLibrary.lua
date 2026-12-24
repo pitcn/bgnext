@@ -50,6 +50,10 @@ function M.sources(bg, maxb)
     if crafts and crafts[family] then
         result[#result+1]={id='client-recipes',recipes=crafts[family]}
     end
+    local facts=bg.BGNext and bg.BGNext.ItemLibrarySources
+    if facts and facts[family] then
+        result[#result+1]={id='miaoying',facts=facts[family]}
+    end
     return result
 end
 
@@ -129,6 +133,11 @@ function M.collect(raids, readInfo)
         for _,recipe in ipairs(raid.recipes or {}) do
             add(recipe[1],{raidId=raid.id,category='profession',detail='skill:'..recipe[2],
                 skillLine=recipe[2],spellId=recipe[3],clientDefinition=true})
+        end
+        for _,fact in ipairs(raid.facts or {}) do
+            local source={raidId=raid.id}
+            for key,value in pairs(fact) do if key~='items' then source[key]=value end end
+            for _,id in ipairs(fact.items or {}) do add(id,source) end
         end
     end
     for _,row in ipairs(rows) do

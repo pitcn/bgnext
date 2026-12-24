@@ -109,6 +109,7 @@ Core\BGNext\LegacyLedgerSkin.lua
 Core\BGNext\EquipmentFilterUI.lua
 Core\BGNext\WishlistBrowse.lua
 Core\BGNext\ItemLibraryData.lua
+Core\BGNext\ItemLibrarySources.lua
 Core\BGNext\ItemLibrary.lua
 Core\BGNext\ItemLibraryUI.lua
 Core\BGNext\WishlistUI.lua

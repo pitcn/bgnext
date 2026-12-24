@@ -53,6 +53,14 @@ return function(T)
         T.eq(#raids,family=='IsTitan' and 11 or 5,'registered sources plus official recipes')
         T.eq(#rows>300,true,family..' has a real catalog without cached names')
         T.eq(#rows,family=='IsTitan' and 4740 or 1785,'complete declared source union')
+        if family=='IsTitan' then
+            for _,row in ipairs(rows) do T.eq(row.itemId==270908,false,'old declarations do not infer legendary upgrades') end
+        end
+        load('Core/BGNext/ItemLibrarySources.lua')
+        raids=Catalog.sources(bg,env.Maxb)
+        rows,pending=Catalog.collect(raids,function() return {} end)
+        T.eq(#raids,family=='IsTitan' and 12 or 6,'authorized facts use a catalog-only source')
+        T.eq(#rows,family=='IsTitan' and 11441 or 5119,'union with pinned acquisition facts')
         local seen={}
         for _,row in ipairs(rows) do
             T.eq(seen[row.itemId],nil,'unique item row');seen[row.itemId]=row
@@ -70,7 +78,11 @@ return function(T)
             end
             T.eq(found,true,'Barrow Deeps ninth boss is browsable')
         else
-            T.eq(seen[270908],nil,'unattributed P7 legendary upgrades stay outside boss drops')
+            local attributed=false
+            for _,source in ipairs(seen[270908].sources) do
+                if source.raidId=='miaoying' and source.detail:find('npc:16457',1,true) then attributed=true end
+            end
+            T.eq(attributed,true,'a new explicit source fact is required for the previously unattributed item')
             local found=false
             for _,source in ipairs(seen[28477].sources) do if source.raidId=='KZtitan' then found=true end end
             T.eq(found,true,'Titan P7 equipment is browsable')
@@ -87,8 +99,14 @@ return function(T)
                 T.eq(categories[category],true,'existing Titan source '..category..' is reachable')
             end
         else
-            T.eq(categories.quest,nil,'missing Forever quests are not invented')
-            T.eq(categories.currency,nil,'missing Forever vendor rewards are not invented')
+            T.eq(categories.quest,true,'explicit Forever quest reward facts are available')
+            T.eq(categories.currency,true,'explicit Forever vendor reward facts are available')
+            T.eq(categories.world,nil,'unattributed level lists are not world drops')
+            T.eq(categories.worldboss,nil,'missing Forever world bosses remain absent')
+            T.eq(seen[14149]~=nil,true,'Forever Ragefire boss loot is browsable')
+            T.eq(seen[15452]~=nil,true,'Forever quest choice is browsable')
+            T.eq(seen[272393]~=nil,true,'Forever currency reward is browsable')
         end
+        T.eq(categories.pvp,true,'both clients expose explicit PvP facts')
     end
 end
