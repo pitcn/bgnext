@@ -182,6 +182,7 @@ return function(test)
             env.UnitGUID = function() return nil end
             env.UnitClass = function() return "战士", "WARRIOR" end
             env.Locale = "zhCN"
+            env.GetLocale = function() return "zhCN" end
             env.strlen, env.format, env.strsplit = string.len, string.format, strsplit
             env.tinsert, env.tremove = table.insert, table.remove
             env.securecall = function(fn, ...) return fn(...) end

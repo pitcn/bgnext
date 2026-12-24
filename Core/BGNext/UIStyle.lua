@@ -1942,8 +1942,17 @@ end
 kinds.ink = {
     build = function() return {} end,
     capture = function(frame) return {font = captureFont(frame)} end,
-    preview = function(frame, entry) styleFont(frame, entry.opts.role or "body", entry.opts.color or "text", entry.opts.plain) end,
-    restore = function(frame, _, saved) restoreFont(frame, saved.font) end,
+    preview = function(frame, entry)
+        local color = entry.opts.color
+        if color == nil then color = "text" end
+        styleFont(frame, entry.opts.role or "body", color, entry.opts.plain)
+    end,
+    restore = function(frame, entry, saved)
+        -- Font-only ink never owns the colour, including on a live theme switch.
+        local color = entry.opts.color == false and {call(frame, "GetTextColor")} or nil
+        restoreFont(frame, saved.font)
+        if color and #color >= 3 then call(frame, "SetTextColor", unpack(color)) end
+    end,
 }
 function M.applyInk(region, opts)
     if type(region) ~= "table" then return false end

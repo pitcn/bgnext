@@ -34,6 +34,8 @@ return function(test)
         function t:GetTexCoord() return unpack(self.coords or { 0, 0, 0, 1, 1, 0, 1, 1 }) end
         function t:SetVertexColor(...) self.vertex = { ... } end
         function t:GetVertexColor() return unpack(self.vertex or { 1, 1, 1, 1 }) end
+        function t:SetDesaturated(value) self.desaturated = value end
+        function t:GetDesaturated() return self.desaturated or false end
         function t:SetDrawLayer(l, s) self.layer, self.sub = l, s end
         function t:GetDrawLayer() return self.layer, self.sub end
         return t
@@ -59,6 +61,10 @@ return function(test)
         local f = region("frame")
         f.width, f.height = opts.width or 200, opts.height or 100
         f.textures, f.fonts = {}, {}
+        f.scripts = {}
+        function f:SetScript(name, fn) self.scripts[name] = fn end
+        function f:RegisterForClicks(...) self.clicks = { ... } end
+        function f:SetHighlightTexture() end
         function f:CreateTexture(_, layer, _, sub)
             local t = texture(layer, sub)
             self.textures[#self.textures + 1] = t
@@ -154,6 +160,89 @@ return function(test)
     isColor(title.color, "F2F6FB", nil, "re-applied after the surface repaints it")
     Style.refreshAll("classic")
     test.eq(same(title.color, { 0, 1, 1, 1 }), true, "classic restores the first captured colour")
+
+    local status = fontString()
+    status:SetFont("Fonts\\CLASSIC.TTF", 16, "OUTLINE")
+    status:SetTextColor(1, 0, 0, 1)
+    Style.applyInk(status, { role = "sectionTitle", color = false, plain = true })
+    Style.refreshAll("preview")
+    test.eq(same(status.color, { 1, 0, 0, 1 }), true, "font-only ink preserves the business status colour")
+    status:SetTextColor(0, 1, 0, 1)
+    Style.applyInk(status, { role = "sectionTitle", color = false, plain = true })
+    Style.refreshAll("preview")
+    test.eq(same(status.color, { 0, 1, 0, 1 }), true, "live status survives preview repaint")
+    Style.refreshAll("classic")
+    test.eq(same(status.color, { 0, 1, 0, 1 }), true, "classic keeps the latest business status")
+    test.eq(status.font[2], 16, "classic restores the original status size")
+    test.eq(status.font[3], "OUTLINE", "classic restores the original status outline")
+
+    -- Exercise the actual UI refresh path, with no global Style to hide scope bugs.
+    local oldCreate, oldHook, oldStyle, oldClass = CreateFrame, hooksecurefunc, _G.Style, UnitClass
+    local ok, err = pcall(function()
+        _G.Style = nil
+        CreateFrame = function() return frame() end
+        hooksecurefunc = function(object, method, callback)
+            local original = object[method]
+            object[method] = function(self, ...)
+                original(self, ...)
+                callback(self, ...)
+            end
+        end
+        UnitClass = function() return "Warrior", "WARRIOR" end
+        for _, palette in ipairs({ "black", "blue" }) do
+            Style = load("classic")
+            BG.BGNext.UITheme.setPalette(palette)
+            BG.realmID, BG.playerName = 1, "Test-Realm"
+            local current = { enabled = true, selectionMode = "follow-spec", selectedId = "one",
+                order = { "one" }, profiles = { one = { id = "one", name = "Test", icon = 134400 } } }
+            BG.BGNext.DB.equipmentFilters = { [1] = { [BG.playerName] = current } }
+            BG.BGNext.EquipmentFilter = {
+                setEnabled = function(s, value) s.enabled = value end,
+                selectProfile = function(s, id) s.selectedId = id; s.selectionMode = "manual"; s.enabled = true end,
+            }
+            local specIcon
+            BG.BGNext.SpecializationAdapter = {
+                detect = function() return "test" end,
+                resolve = function() if specIcon then return { specKey = "one", icon = specIcon } end end,
+            }
+            BG.BGNext.EquipmentFilterSpecializations = { getDefault = function() return { builtInKey = "one" } end }
+            BG.EquipmentFilterShortcutFrame = frame()
+            BG.EquipmentFilterShortcutFrame.buttons = {}
+            BG.FilterClassItemMainFrame = { ProfileRow = frame() }
+            BG.FilterClassItemMainFrame.ProfileRow.buttons = {}
+            local ui = assert(loadfile("Core/BGNext/EquipmentFilterUI.lua"))("BGNext", {
+                L = setmetatable({}, { __index = function(_, key) return key end }), LibBG = {},
+            })
+            ui.refreshSpecialization()
+            local row = BG.EquipmentFilterShortcutFrame
+            test.eq(row.buttons[1].selected.width, 40, "classic selection keeps native 40px halo")
+            local click = row.buttons[1].scripts.OnClick
+            Style.refreshAll("preview")
+            test.eq(row.buttons[1].selected.width, 29, "preview profile selection uses a visible 29px frame")
+            test.eq(row.disableButton.selected.width, 29, "preview bypass selection uses the same frame")
+            isColor(row.buttons[1].selected.color, BG.BGNext.UITheme.tokens.preview.colors.accent, 1,
+                "selection follows the active palette")
+            test.eq(row.buttons[1].width, 25, "selection styling keeps the button hit area")
+            test.eq(row.buttons[1].scripts.OnClick, click, "selection styling preserves click handlers")
+            isColor(row.followButton.icon.vertex, BG.BGNext.UITheme.tokens.preview.colors.textMuted, 1,
+                "unknown specialization is muted")
+            specIcon = "Interface/Icons/Ability_Warrior_BattleShout"
+            ui.refreshSpecialization()
+            test.eq(same(row.followButton.icon.vertex, { 1, 1, 1, 1 }), true, "real specialization keeps its colour")
+            current.enabled = false
+            ui.refreshSpecialization()
+            test.eq(row.disableButton.selected.shown, true, "bypass selection stays visible")
+            test.eq(row.buttons[1].selected.shown, false, "inactive profile is not selected")
+            row.buttons[1].scripts.OnClick(row.buttons[1], "LeftButton")
+            test.eq(current.enabled, true, "profile click still restores filtering")
+            test.eq(current.selectionMode, "manual", "profile click still chooses manual selection")
+            Style.refreshAll("classic")
+            test.eq(row.buttons[1].selected.width, 40, "classic restores the native halo size")
+            test.eq(row.buttons[1].selected.file, "Interface/ChatFrame/UI-ChatIcon-BlinkHilight", "classic restores native halo art")
+        end
+    end)
+    CreateFrame, hooksecurefunc, _G.Style, UnitClass = oldCreate, oldHook, oldStyle, oldClass
+    if not ok then error(err, 0) end
 
     wires("equipment filter", "Core/BGNext/EquipmentFilterUI.lua", { "applyPanel(main", "applyPanel(edit",
         "applyInput(edit.NameEdit)", "applyInk(title", "applyTint(background", "applyInk(disableText" })

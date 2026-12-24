@@ -132,6 +132,7 @@ local function buildDefaults()
 end
 
 local function createProfileButton(parent, index, onClick)
+    local Style = BG.BGNext.UIStyle
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(25, 25)
     if index == 1 then
@@ -173,6 +174,7 @@ local function createProfileButton(parent, index, onClick)
 end
 
 local function updateProfileRows()
+    local Style = BG.BGNext.UIStyle
     local current = state()
     if not current then return end
     hideButtons(shortcutButtons)
@@ -197,7 +199,6 @@ local function updateProfileRows()
             local background = disableButton:CreateTexture(nil, "ARTWORK")
             background:SetAllPoints()
             background:SetColorTexture(.08, .08, .08, .9)
-            local Style = BG.BGNext and BG.BGNext.UIStyle
             if Style and Style.applyTint then
                 Style.applyTint(background, { color = "control", classic = { .08, .08, .08, .9 } })
             end

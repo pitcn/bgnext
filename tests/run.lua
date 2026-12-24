@@ -1,5 +1,12 @@
 local T = dofile("tests/testlib.lua")
 local suites = {
+    "tests/test_own_character_item_icons.lua",
+    "tests/test_character_visibility.lua",
+    "tests/test_item_library.lua",
+    "tests/test_item_library_ui.lua",
+    "tests/test_item_library_data.lua",
+    "tests/test_item_library_names.lua",
+    "tests/test_auction_number_locale.lua",
     "tests/test_bulk_price_preview.lua",
     "tests/test_starting_balance.lua",
     "tests/test_starting_balance_ui.lua",
@@ -22,6 +29,7 @@ local suites = {
     "tests/test_mail_tab_lazy.lua",
     "tests/test_forever_defaults_migration.lua",
     "tests/test_bid_increment.lua",
+    "tests/test_bid_default_steps.lua",
     "tests/test_db_raid_labels.lua",
     "tests/test_wages_finite.lua",
     "tests/test_split_division_guards.lua",

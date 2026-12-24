@@ -315,5 +315,8 @@ function M.attach(parent,options)
     return view
 end
 
+-- Shared by the read-only equipment catalog; wishlist behavior is unchanged.
+M.groups = groups
+M.readInfo = itemInfo
 BG.BGNext.WishlistBrowse = M
 return M

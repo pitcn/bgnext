@@ -39,6 +39,30 @@ return function(test)
             test.eq(withStored("resource", "money"), false,
                 family .. ": the stored-cooldown rule is limited to the cooldown list column")
         end
+
+        -- 108楼: a legacy per-cooldown "on" record keeps the merged column visible in
+        -- the overview, so the settings checkbox must read the same rule instead of
+        -- showing it unticked. Explicit merged-column values always win.
+        for _, family in ipairs({ "titan", "mop" }) do
+            local catalog = Catalog.forFamily(family)
+            local entryKey
+            for _, column in ipairs(catalog.resourceColumns) do
+                if column.id == "professionCd" then entryKey = column.source.entries[1].key end
+            end
+            local function root(resource)
+                return { roleOverviewColumns = { [family] = { raid = {}, resource = resource } } }
+            end
+            local function check(resource)
+                return Settings.isVisible(root(resource), family, "resource", "professionCd", catalog)
+            end
+            test.eq(check({}), false, family .. ": default-hidden merged column with no records stays unticked")
+            test.eq(check({ [entryKey] = true }), true, family .. ": legacy single-cooldown on ticks the merged checkbox")
+            test.eq(check({ [entryKey] = false }), false, family .. ": legacy off does not tick the checkbox")
+            test.eq(check({ [entryKey] = true, professionCd = false }), false,
+                family .. ": explicit merged off beats the legacy on")
+            test.eq(check({ professionCd = true }), true, family .. ": explicit merged on ticks the checkbox")
+            test.eq(check({ notACooldown = true }), false, family .. ": unrelated keys do not tick the checkbox")
+        end
     end)
     BG = oldBG
     if not ok then error(err, 0) end

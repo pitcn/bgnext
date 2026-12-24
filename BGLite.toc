@@ -6,7 +6,7 @@
 ## X-Upstream-Author: CQZS (Lite)
 ## X-Project: BGNext
 ## X-Upstream: BGLite 2.4.2
-## X-BGNext-Version: 0.8.43
+## X-BGNext-Version: 0.8.44
 ## LoadOnDemand: 0
 ## SavedVariables: BiaoGe
 ## Version: 2.4.2
@@ -108,6 +108,12 @@ Core\BGNext\LedgerGridSkin.lua
 Core\BGNext\LegacyLedgerSkin.lua
 Core\BGNext\EquipmentFilterUI.lua
 Core\BGNext\WishlistBrowse.lua
+Core\BGNext\ItemLibraryData.lua
+Core\BGNext\ItemLibrarySources.lua
+Core\BGNext\ItemLibraryNamesData.lua
+Core\BGNext\ItemLibraryNames.lua
+Core\BGNext\ItemLibrary.lua
+Core\BGNext\ItemLibraryUI.lua
 Core\BGNext\WishlistUI.lua
 Core\BGNext\CurrentSettlementUI.lua
 Core\BGNext\About.lua

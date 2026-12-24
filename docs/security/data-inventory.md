@@ -1,5 +1,100 @@
 # BGNext data inventory
 
+## Manual own-character visibility (2026-12-24 local test build)
+
+`BiaoGe.BGNext.roleOverviewHiddenCharacters[clientFamily][realmId][player]`
+stores only `true` entries for manually hidden, already recorded own characters.
+Subject/source: the owner's existing local snapshot identity and explicit
+checkbox choice; `player` is the complete stored name, including Forever's
+two-part identity. Purpose: hide that row in both overview sections without
+deleting its latest snapshot, stopping collection or altering saved order.
+No account scan, other-player data, profile, time series or inferred preference.
+Storage: existing local SavedVariables only, no additional schema version or
+automatic migration. Absent/malformed entries mean visible; reads never write.
+Retention: until rechecked, Show All Hidden Characters for that family,
+matching character deletion, family clear or all-character/BGNext data clear.
+Column and order resets preserve hiding. Recipients: owner UI only; no chat,
+addon messages, export or external transmission. Controls: every recorded
+character remains in Settings, with checkbox, hidden status and family count;
+the bulk restore clears only the current family's hidden map. Unknown identities
+cannot be added through the setter. Cross-realm/family/full-name keys stay
+isolated. Totals include only displayed resource rows, with an explicit label;
+an all-hidden empty state directs the owner to Settings. Risks: accidental
+hiding and misunderstood smaller totals; reversible controls mitigate both.
+Tests use synthetic roots and API stubs only; live layout, logout/reload and
+client event order remain unverified. No third-party source/assets or baseline
+runtime algorithm is imported. Baseline overrides are limited to six new
+locale entries per language and the explicit local-test TOC version marker.
+
+## Forever bid tiers (2026-12-24, local test)
+
+`BiaoGe.BGNext.settings.foreverBidSteps`: explicit owner input only; a local
+map of at most 13 recognized tier keys (decimal exclusive upper bounds and
+`top`) to positive whole-number ordinary increments, bounded by Lua's exact
+integer limit. Purpose: independently configure Forever automatic bid / +/-
+steps. Stored until edited, individually reset, or BGNext settings/data clear;
+no history. Recipients: none; the preferences are not sent/exported. A bid
+amount still follows the existing current-auction protocol. Controls: Enter
+saves, Esc/close discards drafts, each reset writes that tier's new default.
+Invalid input resets the edited tier; malformed stored values are ignored.
+Non-Forever clients ignore this map and cannot edit it through this module.
+
+No load-time migration or default write occurs. Existing `settings.bidIncrement`
+is preserved byte-for-value and remains the fallback step for both new
+100–199 and 200–1999 tiers, and their minimum raise. Explicit per-tier choices
+override only ordinary steps. Missing/invalid legacy preferences use new
+Forever defaults 10/50 and minimum10; 2000–4999 defaults to step100/minimum100.
+Other tiers' minimums and all non-Forever defaults remain unchanged. Resets
+store explicit defaults so the old preference cannot reappear as a step.
+The earlier single-tier inventory below describes the pre-change behavior;
+this section supersedes its Forever UI/step scope only. Risks: tiny configured
+steps do not reduce existing manual minimums; huge steps can prevent bidding;
+real-client UI and mixed-group acceptance remain unverified. No player data,
+new send trigger, recipient, message type, external service or baseline auction
+file changes are introduced. See the 2026-12-24 design for exact keys and audit.
+
+## Authorized static acquisition facts (2026-12-24)
+
+ADR-0008 adds static item/source, quest, faction, rank, recipe and immediate
+exchange facts from the explicitly designated local Miaoying data modules.
+Only item identifiers and acquisition descriptors enter the read-only catalog;
+source hashes and component versions stay in the maintenance inventory. The
+runtime loads BGNext's own static module, never the installed source addon.
+Subject: public game facts, not players. Storage: runtime module and visible
+catalog memory only; no new SavedVariables or message fields. Retention and
+controls: closing the page releases the existing item/cache views, filters are
+memory-only, and the static definitions remain packaged data. Recipient: local
+UI only. No export, upload, player profiling, account scan, protocol, automatic
+action or collection is introduced. Wishlist, bill and auction behavior is
+unchanged. Static source-version declarations do not prove live availability.
+
+## Official client names for catalog sources (2026-12-24)
+
+ADR-0009 packages a static table of official client names (places, bosses, factions,
+currencies, holidays, classes, ranks) used only to label existing catalog sources.
+Subject: public game facts, not players. Storage: runtime module memory only; no new
+SavedVariables or message fields. Recipient: local UI only. No export, upload,
+collection or automatic action is introduced; wishlist, bill and auction behavior is
+unchanged. ADR-0010 adds official item/spell names, creature/quest names from the client's
+own caches and authorized-source name facts to the same static table; the addon still reads
+only its packaged table and the client's item/spell name APIs, and stores nothing.
+
+## Read-only equipment catalog expansion (2026-12-24)
+
+No persistent field, message field or new player-data subject is introduced.
+Sources are the repository's existing public loot declarations, pinned official
+client recipe facts (ADR-0007), and item metadata APIs. Item names, equipment
+locations, levels, binding types, class/subclass IDs and source IDs are static
+game facts, kept only in memory for the visible catalog. Filters/pages are
+memory-only and cache rows are released on hide. The optional class toggle reads
+only the existing active local equipment-filter profile and evaluator; it never
+initializes, switches, edits or migrates profiles or inspects character equipment.
+Existing calendar-provided reward declarations may be displayed without adding
+calendar queries. Recipients: the local UI only. Controls: filters, reset and
+closing the page; no export, automatic action, transmission or new collection.
+Wishlist, accounting, auction, current-settlement and own-character lifecycles
+are unchanged. Static client definitions do not prove live availability.
+
 ## C3 local starting amount (2026-12-23)
 
 All fields below live only under `BiaoGe.BGNext`; recipients: the owner's local

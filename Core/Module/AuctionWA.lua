@@ -183,7 +183,7 @@ BG.Init(function()
   end
   function wa.FormatNumber(amount)
    if not tonumber(amount) then return amount end
-   if Locale == "enUS" then
+   if GetLocale() == "enUS" then
     local s = tostring(amount)
     s = s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
     return s
