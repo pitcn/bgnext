@@ -1,0 +1,81 @@
+{
+ "scope": "Chinese names only, read on 2026-12-24 (read-only) from the maintainer's own local term library (D:\\vibe coding\\wow-terms, SQLite opened with mode=ro) and Chinese-article project (D:\\vibe coding\\wow-daily-brief, files and data\\wowbrief.sqlite opened read-only). Only names that already exist there are listed; nothing is translated or transliterated here. Credentials, tokens, login state and .env files were not opened. This file is a maintenance input and is not shipped in the addon.",
+ "kinds": {
+  "library": "A row of the local term library whose English name or boss/dungeon context matches the catalog object.",
+  "article": "A name the Chinese-article project already published or recorded as a decision; it is not claimed to be verified against the game client.",
+  "article-forced": "A name the article project chose on purpose because no client name exists (its own 'forced translation' record); not an official client name."
+ },
+ "forever": {
+  "names": {
+   "Alcaz Prison": {
+    "zh": "奥卡兹监狱",
+    "kind": "library",
+    "sources": [
+     "wow-terms/wow_terms.db > terms: id=Achievement_63575, type=achiev, game_ver=forever, en_name='Blazeroar Kills (Alcaz Prison)', zh_name='消灭烈焰咆哮者（奥卡兹监狱）' (the bracketed dungeon name; Blazeroar is a boss of this same dungeon in the catalog)",
+     "wow-daily-brief/data/output/2026-12-06/source-assets/term-decisions.json > decisions: original='Alcaz Prison', choice='奥卡兹监狱' (also used by the published articles of 2026-11-22 and 2026-12-06)"
+    ]
+   },
+   "Excavation Site": {
+    "zh": "挖掘场：湿地",
+    "kind": "library",
+    "sources": [
+     "wow-terms/wow_terms.db > terms: id=Map_2998, type=map, game_ver=forever, en_name='Excavation Site: Wetlands', zh_name='挖掘场：湿地'",
+     "wow-terms/wow_terms.db > terms: id=AreaTable_16732, type=area, game_ver=forever, same names; 16732 is also the catalog's own map number for this dungeon",
+     "wow-daily-brief/scripts/rework_terms_2026_11_25.py line 53: 'Excavation Site: Wetlands' -> '挖掘场：湿地'"
+    ]
+   },
+   "The Drowned City": {
+    "zh": "沉没之城",
+    "kind": "article",
+    "sources": [
+     "wow-daily-brief/scripts/rework_terms_2026_11_25.py line 55: 'The Drowned City' -> '沉没之城' (recorded there as confirmed by the maintainer; no client row exists, so it is not claimed as a client name)",
+     "wow-daily-brief/data/wowbrief.sqlite > nga_threads.title: community threads use '沉没之城' for this dungeon; no other Chinese name for it was found"
+    ]
+   },
+   "Shapers Terrace": {
+    "zh": "塑造者之台",
+    "kind": "library",
+    "sources": [
+     "wow-terms/wow_terms.db > terms: id=AreaTable_16985, type=area, game_ver=forever, en_name=\"The Shaper's Terrace\", zh_name='塑造者之台' (the only Forever row with this name)",
+     "wow-daily-brief/data/output/2026-12-07/source-assets/term-decisions.json > decisions: original=\"Shapers' Terrace\", choice='塑造者之台', checked against the same-dungeon achievement Achievement_63593 'Snowtalon Kills (Shaper's Terrace)' (Snowtalon is a boss of this dungeon in the catalog)"
+    ]
+   },
+   "Tor'Rel": {
+    "zh": "托雷尔",
+    "kind": "article-forced",
+    "sources": [
+     "wow-daily-brief/data/output/2026-12-07/source-assets/term-decisions.json > decisions: original=\"Tor'Rel\", choice='托雷尔', forced_translation=true; published in the 2026-12-07 Shaper's Terrace article as the fire half of the two-boss fight"
+    ]
+   },
+   "Iza'Rel": {
+    "zh": "伊扎雷尔",
+    "kind": "article-forced",
+    "sources": [
+     "wow-daily-brief/data/output/2026-12-07/source-assets/term-decisions.json > decisions: original=\"Izha'Rel\" (the article spells it with an 'h'), choice='伊扎雷尔', forced_translation=true; published as the frost half of the same two-boss fight in Shaper's Terrace, the pair the catalog lists as \"Tor'Rel & Iza'Rel\""
+    ]
+   }
+  },
+  "npcs": {},
+  "quests": {}
+ },
+ "titan": {
+  "names": {},
+  "npcs": {},
+  "quests": {}
+ },
+ "checkedWithoutResult": {
+  "forever": {
+   "scarletMonasteryWings": "Armory / Cathedral / Graveyard / Library: no wing-specific Chinese name in any term database or in the article project (only the whole instance Map_189 / AreaTable_796 '血色修道院' and unrelated spells named Armory / Graveyard); the display stays '血色修道院'.",
+   "Bossman Toof": "wow-daily-brief 2026-11-16 lookups: 'No terminology hit'; the term databases hold only the unrelated 'Snaggletoof'.",
+   "Kroog, Gortek the Apprentice, Moontouched Wanderer, Mopes, Sabella No-Eyes, Tunnelweb Matriarch": "no row in any of the four term databases and no Chinese name in the article project.",
+   "npc:227853": "wow-daily-brief 2026-11-14 research shows only the English name 'Pix Xizzix [Undermine Trader]'; Creature_227853 is absent from every term database.",
+   "Fel Steed": "the term databases hold only the item 'Fel Steed Saddlebags', not the creature; no creature row for 'Fel Steed' exists.",
+   "quests": "None of the 35 open quest numbers (33 custom 92401-96984 plus 3911 and 6201) has a row in WHQuest_ / Quest_ / QuestV2CliTask_ of any term database with a Chinese title (3911 and 6201 hold only bracketed English), and the article project only records their English titles."
+  },
+  "titan": {
+   "Classic": "The only local row with this English name is the reputation header Faction_1118 '经典旧世'; the catalog key 'Darkmoon / Classic' is a Darkmoon Faire item group, so it is not the same object and is not adopted.",
+   "Fel Steed / Shadow Charger": "no creature rows locally; Shadow Charger already shows its name from the earlier sources and is untouched.",
+   "ArenaS1PvP and the other PvP / event group keys": "internal group keys, not in-game names; no local row or article decision uses them."
+  }
+ }
+}

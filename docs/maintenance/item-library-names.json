@@ -1,0 +1,185 @@
+{
+  "scope": "Name resolution only; no acquisition facts are added or removed",
+  "bundleSha256": "1c9aa646240cca9e0100570ff749cac8438427a8b1cef822b4d0be52b4cace27",
+  "supplementSha256": "427551c3642b01b65e5483ba5d231320b2af19a27130c4c32b9bb4bf68466448",
+  "wowheadNamesSha256": "6e3e3cf65209021f6dc6cf3fe62958f91b283aba69de7ab760008843c16c7994",
+  "localtermNamesSha256": "7856a60682d1245dad31c2d7319f119b98356b49e43d7814b1597211da8b43eb",
+  "maintainerManualNames": {
+    "note": "Hand-supplied by the maintainer on 2026-12-24 ('forced translation'); not read from any client or page. Applied directly in ItemLibraryNamesData.lua; tools/prepare-item-library-names.py does not produce them, so re-apply after a regeneration. Not verified in game.",
+    "forever": {
+      "quest|quest:6201": ["灰烬使者的遗产", "The Legacy of the Ashbringer"]
+    },
+    "titan": {
+      "placeText": "世界首领",
+      "rows": {
+        "raid|WorldBosses4ll / Emeriss (npc:14889)": "世界首领 / 艾莫莉丝",
+        "raid|WorldBosses4ll / Lethon (npc:14888)": "世界首领 / 莱索恩",
+        "raid|WorldBosses4ll / Taerar (npc:14890)": "世界首领 / 泰拉尔",
+        "raid|WorldBosses4ll / Ysondre (npc:14887)": "世界首领 / 伊森德雷",
+        "raid|WorldBosses81 / Azuregos (npc:6109)": "世界首领 / 艾索雷苟斯",
+        "raid|WorldBosses81 / Lord Kazzak (npc:12397)": "世界首领 / 卡扎克",
+        "raid|WorldBossesBC80 / Doom Lord Kazzak (npc:18728)": "世界首领 / 末日领主卡扎克",
+        "raid|WorldBossesBC80 / Doomwalker (npc:17711)": "世界首领 / 末日行者"
+      }
+    }
+  },
+  "queries": {
+    "Area": "SELECT ID, AreaName_lang AS n FROM AreaTable",
+    "Class": "SELECT ID, Name_lang AS n FROM ChrClasses",
+    "Creature": "SELECT ID, Name_lang AS n FROM Creature",
+    "Currency": "SELECT ID, Name_lang AS n FROM CurrencyTypes",
+    "Dungeon": "SELECT ID, MapID, Name_lang AS n FROM LFGDungeons",
+    "Encounter": "SELECT ID, MapID, Name_lang AS n FROM DungeonEncounter",
+    "Faction": "SELECT ID, Name_lang AS n FROM Faction",
+    "Global": "SELECT BaseTag AS ID, TagText_lang AS n FROM GlobalStrings",
+    "Holiday": "SELECT ID, Name_lang AS n FROM HolidayNames",
+    "Map": "SELECT ID, MapName_lang AS n FROM Map",
+    "Skill": "SELECT ID, DisplayName_lang AS n FROM SkillLine",
+    "Subclass": "SELECT ID, ClassID, SubClassID, DisplayName_lang AS n FROM ItemSubClass WHERE ClassID IN (2, 4)"
+  },
+  "targets": {
+    "forever": [
+      "--source",
+      "local",
+      "--region",
+      "cn",
+      "--product",
+      "wowf",
+      "--build",
+      "2544a6cbf19971cf97258bcc87b3285c"
+    ],
+    "titan": [
+      "--source",
+      "remote",
+      "--region",
+      "cn",
+      "--product",
+      "wow_classic_titan",
+      "--build",
+      "2c426ea46e2da903830027acfbf91cdd"
+    ]
+  },
+  "families": {
+    "forever": {
+      "detailCount": 774,
+      "placeholderDetails": {
+        "upgrade": 18,
+        "skill": 6,
+        "rank": 23,
+        "quest": 0
+      },
+      "carriedChinese": [
+        "T0.5 套装",
+        "伊萨利恩",
+        "塞沃尔",
+        "巴尔萨冯",
+        "布莱克伍德公爵",
+        "报复",
+        "无头骑士",
+        "法瑟蕾丝夫人",
+        "科林·烈酒",
+        "索托斯和亚雷恩的遗物",
+        "蔑视",
+        "计划",
+        "首领共享掉落"
+      ],
+      "officialMatchedChinese": [
+        "塞尔德林",
+        "库尔莫克",
+        "瓦塔拉克公爵",
+        "莫尔·灰蹄"
+      ],
+      "projectTerms": [
+        "Plans",
+        "Trash"
+      ],
+      "unresolvedNames": [
+        "Scarlet Monastery Armory",
+        "Scarlet Monastery Cathedral",
+        "Scarlet Monastery Graveyard",
+        "Scarlet Monastery Library"
+      ],
+      "unresolvedQuestIds": [],
+      "nameOrigins": {
+        "official": 251,
+        "official-match": 4,
+        "client-cache": 58,
+        "miaoying": 207,
+        "wowhead": 114,
+        "localterms": 6,
+        "carried-chinese": 13,
+        "term": 2
+      },
+      "authorizedSourceConflicts": {},
+      "questTitleDisagreements": [],
+      "itemSpellNames": {
+        "itemIdsNeeded": 0,
+        "spellIdsNeeded": 1352,
+        "itemIdsWithoutChineseName": [],
+        "spellIdsWithoutChineseName": []
+      }
+    },
+    "titan": {
+      "detailCount": 2583,
+      "placeholderDetails": {
+        "boss": 0,
+        "skill": 1564,
+        "place": 0
+      },
+      "carriedChinese": [
+        "布甲",
+        "板甲",
+        "皮甲",
+        "锁甲",
+        "首饰"
+      ],
+      "officialMatchedChinese": [
+        "圣物",
+        "武器"
+      ],
+      "projectTerms": [
+        "Plans"
+      ],
+      "unresolvedNames": [
+        "ArenaS1PvP",
+        "ArenaS2PvP",
+        "ArenaS3PvP",
+        "ArenaS4PvP",
+        "Classic",
+        "Gem",
+        "HellfirePeninsulaPvP",
+        "HonorSetBCC",
+        "NagrandPvP",
+        "PvPMounts",
+        "PvPMountsBCC",
+        "PvPMountsWrath",
+        "TerokkarPvP",
+        "ZangarmarshPvP"
+      ],
+      "unresolvedQuestIds": [],
+      "nameOrigins": {
+        "official": 2135,
+        "official-match": 2,
+        "client-cache": 0,
+        "miaoying": 129,
+        "wowhead": 11,
+        "localterms": 0,
+        "carried-chinese": 5,
+        "term": 1
+      },
+      "authorizedSourceConflicts": {
+        "Classic": [
+          "经典",
+          "经典旧世"
+        ]
+      },
+      "questTitleDisagreements": [],
+      "itemSpellNames": {
+        "itemIdsNeeded": 234,
+        "spellIdsNeeded": 1643,
+        "itemIdsWithoutChineseName": [],
+        "spellIdsWithoutChineseName": []
+      }
+    }
+  }
+}
