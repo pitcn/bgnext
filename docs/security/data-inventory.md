@@ -1,5 +1,32 @@
 # BGNext data inventory
 
+## Forever bid tiers (2026-12-24, local test)
+
+`BiaoGe.BGNext.settings.foreverBidSteps`: explicit owner input only; a local
+map of at most 13 recognized tier keys (decimal exclusive upper bounds and
+`top`) to positive whole-number ordinary increments, bounded by Lua's exact
+integer limit. Purpose: independently configure Forever automatic bid / +/-
+steps. Stored until edited, individually reset, or BGNext settings/data clear;
+no history. Recipients: none; the preferences are not sent/exported. A bid
+amount still follows the existing current-auction protocol. Controls: Enter
+saves, Esc/close discards drafts, each reset writes that tier's new default.
+Invalid input resets the edited tier; malformed stored values are ignored.
+Non-Forever clients ignore this map and cannot edit it through this module.
+
+No load-time migration or default write occurs. Existing `settings.bidIncrement`
+is preserved byte-for-value and remains the fallback step for both new
+100–199 and 200–1999 tiers, and their minimum raise. Explicit per-tier choices
+override only ordinary steps. Missing/invalid legacy preferences use new
+Forever defaults 10/50 and minimum10; 2000–4999 defaults to step100/minimum100.
+Other tiers' minimums and all non-Forever defaults remain unchanged. Resets
+store explicit defaults so the old preference cannot reappear as a step.
+The earlier single-tier inventory below describes the pre-change behavior;
+this section supersedes its Forever UI/step scope only. Risks: tiny configured
+steps do not reduce existing manual minimums; huge steps can prevent bidding;
+real-client UI and mixed-group acceptance remain unverified. No player data,
+new send trigger, recipient, message type, external service or baseline auction
+file changes are introduced. See the 2026-12-24 design for exact keys and audit.
+
 ## C3 local starting amount (2026-12-23)
 
 All fields below live only under `BiaoGe.BGNext`; recipients: the owner's local
