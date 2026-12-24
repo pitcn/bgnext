@@ -504,6 +504,7 @@ local function acquireChecklistRow(win, index)
 end
 
 local function configureHeaderRow(row, category)
+    local Style = BG.BGNext.UIStyle
     row.isHeader = true
     row.entry = nil
     row.fullReason = nil
@@ -519,6 +520,7 @@ local function configureHeaderRow(row, category)
 end
 
 local function configureEntryRow(row, entryData)
+    local Style = BG.BGNext.UIStyle
     row.isHeader = false
     row.entry = entryData
     local text = L[entryData.reasonKey]
@@ -571,6 +573,7 @@ local function configureEntryRow(row, entryData)
 end
 
 local function renderChecklist(win, report)
+    local Style = BG.BGNext.UIStyle
     win.statusText:SetText(M.checklistStatusLabel(report.status))
     local r, g, b = 0.5, 0.5, 0.5
     local C = checklist()
@@ -1198,6 +1201,7 @@ local function itemCellText(data)
 end
 
 local function fillRow(win, row, data)
+    local Style = BG.BGNext.UIStyle
     row.data = data
     local cells = row.cells
 
