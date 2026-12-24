@@ -97,14 +97,25 @@ function M.isVisible(root, family, section, columnId, catalog)
     -- Read the override with explicit branches: `a and b or nil` would turn a
     -- stored `false` back into nil and silently re-show a hidden column.
     local entry = familyStore(root, family, false)
+    local overrides
     if entry then
-        local overrides = entry[section]
+        overrides = entry[section]
         if type(overrides) == "table" then
             local override = overrides[columnId]
             if type(override) == "boolean" then return override end
         end
     end
-    return declared.defaultVisible == true
+    if declared.defaultVisible == true then return true end
+    -- Read-only legacy compatibility, mirroring OwnCharactersView.visibleColumns:
+    -- before the cooldown columns were merged each cooldown had its own override.
+    -- A legacy "on" keeps the merged list shown, so the checkbox must read ticked.
+    local source = type(declared.source) == "table" and declared.source or nil
+    if source and source.kind == "profession-cooldown-list" and type(overrides) == "table" then
+        for _, cooldown in ipairs(type(source.entries) == "table" and source.entries or {}) do
+            if type(cooldown) == "table" and overrides[cooldown.key] == true then return true end
+        end
+    end
+    return false
 end
 
 function M.setVisible(root, family, section, columnId, visible)
