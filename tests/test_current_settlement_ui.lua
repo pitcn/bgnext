@@ -261,6 +261,7 @@ return function(test)
         dofile("Core/BGNext/CurrentSettlementView.lua")
         dofile("Core/BGNext/CurrentSettlementChecklist.lua")
 
+        local labels = {}
         local function makeFrame()
             local frame = {
                 points = {}, scripts = {}, children = {},
@@ -282,8 +283,10 @@ return function(test)
             end
             function frame:SetText(value) self.text = value end
             function frame:GetText() return self.text end
-            function frame:SetTextColor() end
-            function frame:SetFont() end
+            function frame:SetTextColor(...) self.color = { ... } end
+            function frame:GetTextColor() return unpack(self.color or { 1, 1, 1, 1 }) end
+            function frame:SetFont(...) self.font = { ... } end
+            function frame:GetFont() return unpack(self.font or { "Fonts\\FRIZQT__.TTF", 14, "OUTLINE" }) end
             function frame:SetJustifyH() end
             function frame:SetWordWrap() end
             function frame:SetAllPoints() end
@@ -306,6 +309,7 @@ return function(test)
             function frame:SetCursorPosition() end
             function frame:CreateFontString()
                 local label = makeFrame()
+                labels[#labels + 1] = label
                 self.children[#self.children + 1] = label
                 return label
             end
@@ -446,6 +450,8 @@ return function(test)
             raidId = "ICC@123", player = "买家甲", completed = true, status = "pending",
             myGold = 0, theirGold = 100, myItems = { { itemId = 7001, quantity = 1 } }, time = nowValue,
         })
+        BG.BGNext.UITheme = dofile("Core/BGNext/UITheme.lua")
+        local style = dofile("Core/BGNext/UIStyle.lua")
         local chunk = assert(loadfile("Core/BGNext/CurrentSettlementUI.lua"))
         local ui2 = chunk("BGNEXT", {
             Maxb = { ICC = 2 },
@@ -463,6 +469,31 @@ return function(test)
         test.eq(#state.rows, state.report.total + 4, "entries render grouped under four category headers")
         test.eq(state.rows[1].isHeader, true, "the first group starts with a category header")
 
+        style.refreshAll("preview")
+        test.eq(state.rows[1].text.font[3], "", "checklist category receives preview typography")
+        local function matchesColor(color, key)
+            local r, g, b = style.rgba(key)
+            return color and math.abs(color[1] - r) < 0.000001
+                and math.abs(color[2] - g) < 0.000001 and math.abs(color[3] - b) < 0.000001
+        end
+        test.eq(matchesColor(state.rows[1].text.color, "textDim"), true, "checklist category uses the theme secondary colour")
+        for _, row in ipairs(state.rows) do
+            if row.entry then
+                test.eq(row.text.font[2], 13, "checklist reason remains readable at 13px")
+                test.eq(matchesColor(row.text.color, row.entry.severity == "issue" and "danger" or "accent"), true,
+                    "checklist reasons retain semantic severity")
+            end
+        end
+        local statusLabel
+        for _, label in ipairs(labels) do
+            if label.text == ui2.checklistStatusLabel(state.report.status) and label.font and label.font[2] == 15 then
+                statusLabel = label
+            end
+        end
+        test.eq(statusLabel ~= nil, true, "checklist status receives section title typography")
+        local sr, sg, sb = BG.BGNext.CurrentSettlementChecklist.statusColor(state.report.status)
+        test.eq(table.concat(statusLabel.color, ","), table.concat({ sr, sg, sb }, ","), "checklist keeps its business status colour")
+
         -- 10a. locate buttons perform real jumps only
         local clickedWindow, clickedTable = false, false
         for _, row in ipairs(state.rows) do
@@ -478,6 +509,20 @@ return function(test)
         test.eq(clickedWindow and clickedTable, true, "both locate kinds are offered")
         test.eq(clickTargets[1], "ICC", "table locate switches to the raid table")
         test.eq(ui2.windowState("trade").filter, "pending", "window locate applies the pending filter")
+        local rendered = ui2.windowState("trade").rows[1]
+        test.eq(rendered.cells.player.text.font[2], 13, "settlement player receives preview body size")
+        test.eq(matchesColor(rendered.cells.player.text.color, "text"), true, "settlement player uses theme text")
+        test.eq(matchesColor(rendered.cells.amount.text.color, "accent"), true, "settlement gold uses theme accent")
+        test.eq(matchesColor(rendered.cells.time.text.color, "textMuted"), true, "settlement time is subdued")
+        local r, g, b = ui2.statusColor("trade", rendered.data.statusKey)
+        test.eq(table.concat(rendered.cells.status.text.color, ","), table.concat({ r, g, b }, ","), "trade row keeps business status colour")
+        -- The preview runner deliberately pins isPreviewActive; the ordinary
+        -- pass exercises live restoration with the real, switchable UIStyle.
+        if os.getenv("BGN_TEST_THEME") ~= "preview" then
+            style.refreshAll("classic")
+            test.eq(state.rows[1].text.font[3], "OUTLINE", "classic restores checklist outline")
+            test.eq(rendered.cells.player.text.font[2], 14, "classic restores settlement body size")
+        end
         local refreshTradeCalls = 0
         local originalRefresh = ui2.Refresh
         ui2.Refresh = function(kind)
