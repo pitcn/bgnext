@@ -1,11 +1,14 @@
 """Resolve player-visible catalog source names from official client name tables.
 
-Usage: python tools/prepare-item-library-names.py <names-bundle.json>
-The bundle is produced by tools/dump-item-library-names.py. This converter reads the
-committed source facts plus that explicit bundle only. Every Chinese or English name
-it writes is copied from an official client table row (or from a Chinese name already
-present in the committed facts, which is reported separately). Names with no reliable
-official row are left unresolved: the addon then shows a neutral phrase, never a guess.
+Usage: python tools/prepare-item-library-names.py <names-bundle.json> <supplement.json>
+The bundle is produced by tools/dump-item-library-names.py and the supplement by
+tools/dump-item-library-supplement.py. This converter reads the committed source facts plus
+those two explicit files only. Every name it writes is copied from, in this order: an
+official client DB2 row, an official client cache entry (creature / quest title by id), or a
+name fact of the authorized source addon (an English -> Chinese pair with exactly one
+Chinese value). Each origin is counted separately in the inventory. English names with
+several different Chinese values are listed as conflicts and never picked. Names with no
+reliable row stay unresolved: the addon then shows a neutral phrase, never a guess.
 Outputs Core/BGNext/ItemLibraryNamesData.lua and docs/maintenance/item-library-names.json.
 """
 import collections
@@ -53,13 +56,19 @@ def norm(text):
 
 
 class Family:
-    def __init__(self, name, tables):
+    def __init__(self, name, tables, supplement):
         self.name = name
+        self.pairs = supplement["pairs"][name]
+        self.creature_cache = supplement["creatureCache"] if name == "forever" else {}
+        self.quest_cache = supplement["questCache"] if name == "forever" else {}
+        self.quest_comments = supplement["questComments"] if name == "forever" else {}
         t = lambda locale, table: {r["ID"]: r for r in tables[f"{name}.{locale}.{table}"]}
         self.zh = {k: t("zhCN", k) for k in ("Map", "Encounter", "Dungeon", "Area", "Faction",
-                                             "Currency", "Creature", "Holiday", "Skill", "Class", "Global", "Subclass")}
+                                             "Currency", "Creature", "Holiday", "Skill", "Class", "Global", "Subclass",
+                                             "Item", "Spell")}
         self.en = {k: t("enUS", k) for k in self.zh}
         self.index = {}
+        self.conflicts = {}
         for kind in ("Map", "Dungeon", "Holiday", "Class", "Global", "Area", "Currency", "Subclass"):
             self.index[kind] = self.build_index(kind)
         enc = collections.defaultdict(set)
@@ -161,6 +170,8 @@ def recipe_skills():
 class Resolver:
     def __init__(self, fam, skills):
         self.fam, self.skills, self.log = fam, skills, collections.defaultdict(list)
+        self.conflicts = {}
+        self.disagreements = []
 
     def note(self, status, raw, text):
         self.log[status].append((raw, text))
@@ -203,10 +214,24 @@ class Resolver:
         if found:
             self.note("official", raw, text)
             return found[0], found[1]
+        zh = self.pair(text)
+        if zh:
+            self.note("miaoying", raw, text)
+            return zh, text
         self.note("unresolved", raw, text)
         if role in ("boss", "place"):
             return "{" + role + "}", text
         return "", text
+
+    def pair(self, text):
+        """The single Chinese value of an authorized-source English name; conflicts are never picked."""
+        values = self.fam.pairs.get(text)
+        if not values:
+            return None
+        if len(values) > 1:
+            self.conflicts[text] = sorted(values)
+            return None
+        return next(iter(values))
 
     def compound(self, raw, text, role, map_id=None):
         pieces = re.split(r"( - | & )", text)
@@ -227,14 +252,18 @@ class Resolver:
 
     def segment(self, raw, segment, role, map_id=None):
         name, kind, number = self.parse(segment)
-        if kind == "npc" and not name:
-            self.note("unresolved", raw, segment)
-            return "{npc}", ""
         if kind == "npc":
+            cached = self.fam.creature_cache.get(str(number))
             row = self.fam.zh["Creature"].get(number)
-            if row and self.fam.en["Creature"][number]["n"].lower() == name.lower():
+            if row and name and self.fam.en["Creature"][number]["n"].lower() == name.lower():
                 self.note("official", raw, name)
                 return row["n"], name
+            if cached:
+                self.note("client-cache", raw, name or segment)
+                return cached, name
+            if not name:
+                self.note("unresolved", raw, segment)
+                return "{npc}", ""
             role = "boss"
         if kind in ("map", "instance") and not name:
             row = self.fam.zh["Map"].get(number)
@@ -282,8 +311,7 @@ class Resolver:
                     zh.append(zh_part); en.append(en_part)
                 return " / ".join(zh), " / ".join(en)
         if category == "quest":
-            self.note("unresolved", raw, text)
-            return "{quest}", "{quest}"
+            return self.quest(raw, text)
         if category == "reputation":
             match = re.match(r"^faction:(\d+) / (.+)$", text)
             zh, en = self.faction(int(match.group(1)))
@@ -339,6 +367,23 @@ class Resolver:
                 zh.append(result[0]); en.append(result[1])
         return " / ".join(dedupe(zh)), " / ".join(dedupe(en))
 
+    def quest(self, raw, text):
+        match = re.match(r"^quest:(\d+)$", text)
+        number = match.group(1) if match else ""
+        cached = self.fam.quest_cache.get(number)
+        comment = self.fam.quest_comments.get(number)
+        english = comment[1] if comment else "{quest}"
+        if cached:
+            if comment and comment[0] != cached:
+                self.disagreements.append((number, cached, comment[0]))
+            self.note("client-cache", raw, text)
+            return cached, english
+        if comment:
+            self.note("miaoying", raw, text)
+            return comment[0], english
+        self.note("unresolved", raw, text)
+        return "{quest}", "{quest}"
+
     def key(self, raw, piece):
         name = KEY_NAMES.get(piece)
         if name:
@@ -385,14 +430,17 @@ class Resolver:
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         raise SystemExit(__doc__)
     raw = Path(sys.argv[1]).read_bytes()
     bundle = json.loads(raw.decode("utf-8"))
+    supplement_raw = Path(sys.argv[2]).read_bytes()
+    supplement = json.loads(supplement_raw.decode("utf-8"))
+    bundle["supplementSha256"] = hashlib.sha256(supplement_raw).hexdigest()
     skills = recipe_skills()
     results = {}
     for family in ("forever", "titan"):
-        fam = Family(family, bundle["tables"])
+        fam = Family(family, bundle["tables"], supplement)
         res = Resolver(fam, skills[family])
         seen = {}
         for source in SOURCES["sources"]:
@@ -415,7 +463,8 @@ def emit(results, bundle, raw):
              "-- Names only; placeholders in braces are expanded by ItemLibraryNames.lua.",
              "BG = BG or {}", "BG.BGNext = BG.BGNext or {}", "local M = {}"]
     inventory = {"scope": "Name resolution only; no acquisition facts are added or removed",
-                 "bundleSha256": hashlib.sha256(raw).hexdigest(), "queries": bundle["queries"],
+                 "bundleSha256": hashlib.sha256(raw).hexdigest(),
+                 "supplementSha256": bundle["supplementSha256"], "queries": bundle["queries"],
                  "targets": bundle["targets"], "families": {}}
     for family, (fam, res, seen) in results.items():
         lines.append("M.%s = {" % family)
@@ -434,15 +483,38 @@ def emit(results, bundle, raw):
                 if zh_name and CJK.search(zh_name) and en_name and not zh_name.startswith(("<", "[")):
                     lines.append("        [%d] = {%s, %s}," % (number, lua_string(zh_name), lua_string(en_name)))
             lines.append("    },")
+        needed = (bundle.get("ids") or {}).get(family, {"items": [], "spells": []})
+        missing = {}
+        for table, key, wanted in (("items", "Item", needed["items"]), ("spells", "Spell", needed["spells"])):
+            lines.append("    %s = {" % table)
+            missing[table] = []
+            for number in wanted:
+                zh_row, en_row = fam.zh[key].get(number), fam.en[key].get(number)
+                zh_name = zh_row["n"] if zh_row else ""
+                en_name = en_row["n"] if en_row else ""
+                if zh_name and CJK.search(zh_name) and not zh_name.startswith(("<", "[")):
+                    lines.append("        [%d] = {%s, %s}," % (number, lua_string(zh_name), lua_string(en_name)))
+                else:
+                    missing[table].append(number)
+            lines.append("    },")
         lines.append("}")
-        quality = collections.Counter(status for status, items in res.log.items() for _ in items)
+        unresolved_quests = sorted({int(t.split(":")[1]) for _, t in res.log["unresolved"] if t.startswith("quest:")})
+        origins = {status: len({t for _, t in res.log[status]})
+                   for status in ("official", "official-match", "client-cache", "miaoying", "carried-chinese", "term")}
         inventory["families"][family] = {
             "detailCount": len(seen), "placeholderDetails": dict(counts),
             "carriedChinese": sorted({t for _, t in res.log["carried-chinese"]}),
             "officialMatchedChinese": sorted({t for _, t in res.log["official-match"]}),
             "projectTerms": sorted({t for _, t in res.log["term"]}),
             "unresolvedNames": sorted({t for _, t in res.log["unresolved"] if not t.startswith("quest:")}),
-            "unresolvedQuestCount": len({t for _, t in res.log["unresolved"] if t.startswith("quest:")}),
+            "unresolvedQuestIds": unresolved_quests,
+            "nameOrigins": origins,
+            "authorizedSourceConflicts": {k: v for k, v in sorted(res.conflicts.items())},
+            "questTitleDisagreements": [
+                {"questId": int(n), "clientCache": c, "authorizedSource": m} for n, c, m in sorted(set(res.disagreements))],
+            "itemSpellNames": {"itemIdsNeeded": len(needed["items"]), "spellIdsNeeded": len(needed["spells"]),
+                               "itemIdsWithoutChineseName": missing["items"],
+                               "spellIdsWithoutChineseName": missing["spells"]},
         }
     lines += ["BG.BGNext.ItemLibraryNamesData = M", "return M", ""]
     (ROOT / "Core/BGNext/ItemLibraryNamesData.lua").write_bytes("\n".join(lines).encode("utf-8"))

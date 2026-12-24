@@ -9,6 +9,7 @@ local M = {}
 local neutral = {
     boss = '未收录中文名的首领', npc = '未收录中文名的NPC', place = '未收录中文名的地点',
     quest = '未收录中文名的任务', other = '未收录中文名的来源',
+    item = '未收录中文名的物品', spell = '未收录中文名的法术',
 }
 
 function M.chinese()
@@ -36,6 +37,31 @@ function M.expand(text, professions)
         end
         return L[neutral[kind] or neutral.other]
     end))
+end
+
+-- Official client names of the items and spells a source line mentions (token, extra item,
+-- recipe spell). The packaged table comes first; the running client's own localized name is
+-- the fallback for ids the table does not cover. No id is ever shown to the player.
+local function clientName(kind, id)
+    local ok, name
+    if kind == 'item' then
+        local getter = C_Item and C_Item.GetItemNameByID or GetItemInfo
+        if type(getter) == 'function' then ok, name = pcall(getter, id) end
+    else
+        local getter = C_Spell and C_Spell.GetSpellName or GetSpellInfo
+        if type(getter) == 'function' then ok, name = pcall(getter, id) end
+    end
+    if ok and type(name) == 'string' and name ~= '' then return name end
+end
+
+function M.idName(kind, id, family)
+    local data = BG.BGNext.ItemLibraryNamesData
+    data = data and data[family or M.family()]
+    local table = data and data[kind == 'item' and 'items' or 'spells']
+    local entry = table and table[tonumber(id)]
+    local name = entry and (M.chinese() and entry[1] or entry[2])
+    if name and name ~= '' then return name end
+    return clientName(kind, tonumber(id)) or L[neutral[kind]]
 end
 
 local function entryText(entry, professions)
@@ -80,12 +106,14 @@ function M.sourceLabel(source, ctx)
         if detail ~= '' then parts[#parts + 1] = detail end
     end
     if source.difficulty then parts[#parts + 1] = ctx.difficulty(source.difficulty) end
-    if source.tokenId then parts[#parts + 1] = string.format(text['兑换物 ID %d'], source.tokenId) end
+    if source.tokenId then parts[#parts + 1] = string.format(text['兑换物 %s'], M.idName('item', source.tokenId)) end
     if source.count then parts[#parts + 1] = string.format(text['数量 %d'], source.count) end
     if source.otherItemId then
-        parts[#parts + 1] = string.format(text['另需物品 %d × %d'], source.otherItemId, source.otherCount or 0)
+        parts[#parts + 1] = string.format(text['另需物品 %s × %d'], M.idName('item', source.otherItemId), source.otherCount or 0)
     end
-    if source.spellId then parts[#parts + 1] = string.format(text['配方技能 ID %d（获取条件待核）'], source.spellId) end
+    if source.spellId then
+        parts[#parts + 1] = string.format(text['配方技能 %s（获取条件待核）'], M.idName('spell', source.spellId))
+    end
     return table.concat(parts, ' / ')
 end
 

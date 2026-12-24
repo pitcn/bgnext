@@ -1,0 +1,37 @@
+# ADR-0010: Extra name sources and item/spell names for catalog source lines
+
+- Status: Accepted for the local test build; not release approval
+- Date: 2026-12-24
+- Supplements: ADR-0008 and ADR-0009
+
+## Decision
+
+Chinese catalog source lines use, in this order, only name facts from:
+
+1. official client DB2 tables (ADR-0009, plus ItemSparse and SpellName for the ids a line can
+   show), read through the existing wowdata CLI in zhCN and enUS;
+2. the official client's own name caches, `creaturecache.wdb` and `questcache.wdb` (zhCN) of the
+   local Forever install: creature names and quest titles the client received from the game
+   server, looked up by id. The Titan caches are empty and are not used;
+3. name facts of the authorized source addons (ADR-0008): English -> Chinese name pairs from
+   their zhCN locale files, and quest titles written beside quest ids in the Forever quest
+   data. An English name with several different Chinese values is a conflict and is never picked.
+
+Only names are taken. No code, interface structure, introduction text, icon or other asset of
+those addons is copied, and no WTF, SavedVariables, credential or player file is read. The two
+caches are read by the maintenance tool only; the addon at runtime reads nothing beyond its packaged
+table and the client's own item/spell name APIs. Other installed addons that happen to contain
+quest titles are not authorized sources and are not used.
+
+Item and spell ids that a line shows (exchange token, extra item, recipe spell) become the
+official client item/spell names from the packaged table; ids missing from it fall back to the
+running client's localized item/spell name, and then to a neutral phrase. A number is never shown.
+
+## Inputs and outputs
+
+`tools/list-item-library-ids.lua` lists the ids, `tools/dump-item-library-names.py` (DB2) and
+`tools/dump-item-library-supplement.py` (cache and authorized names) write maintenance bundles,
+`tools/prepare-item-library-names.py` writes `Core/BGNext/ItemLibraryNamesData.lua` and
+`docs/maintenance/item-library-names.json` (bundle hashes, per-origin counts, unresolved lists,
+conflicts, cache/author title disagreements). No acquisition fact, persistent field or message is added.
+Real-client display has not been verified in game.

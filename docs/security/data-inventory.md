@@ -22,7 +22,9 @@ currencies, holidays, classes, ranks) used only to label existing catalog source
 Subject: public game facts, not players. Storage: runtime module memory only; no new
 SavedVariables or message fields. Recipient: local UI only. No export, upload,
 collection or automatic action is introduced; wishlist, bill and auction behavior is
-unchanged.
+unchanged. ADR-0010 adds official item/spell names, creature/quest names from the client's
+own caches and authorized-source name facts to the same static table; the addon still reads
+only its packaged table and the client's item/spell name APIs, and stores nothing.
 
 ## Read-only equipment catalog expansion (2026-12-24)
 
