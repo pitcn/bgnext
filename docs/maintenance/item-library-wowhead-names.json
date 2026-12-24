@@ -636,6 +636,12 @@
     "en": "Fel Steed",
     "version": "classic",
     "url": "https://www.wowhead.com/classic/cn/npc=3864"
+   },
+   "Shadow Charger": {
+    "zh": "暗影军马",
+    "en": "Shadow Charger",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/npc=3865"
    }
   },
   "npcs": {

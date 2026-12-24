@@ -68,7 +68,8 @@ machine and recorded the names they show; those names are added to
 name) and rank where the earlier Wowhead names rank: after official data, the client cache and the
 authorized names, so no existing Chinese name is replaced. `Kroog` is adopted because the English
 name and the Krol'dok Stronghold place both match its page. `Fel Steed` (the Shadowfang Keep creature,
-npc 3864) is named for both clients; `Shadow Charger` is not touched. Quest 6201 (its Forever page
+npc 3864) is named for both clients; `Shadow Charger` keeps its Forever name, and the Timewalking row now takes
+「暗影军马」 from the Classic Chinese page (npc 3865, Wowhead title, recorded by the maintainer; not re-visited by this tool run). Quest 6201 (its Forever page
 title is still English) and the four Scarlet Monastery wings (no wing name on the page) stay as before.
 Forever world bosses/world drops and Classic PVP/event group keys are not added. This tool run did not
 visit Wowhead again. Real-client display has not been verified in game.

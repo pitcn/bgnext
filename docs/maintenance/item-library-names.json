@@ -2,7 +2,7 @@
   "scope": "Name resolution only; no acquisition facts are added or removed",
   "bundleSha256": "1c9aa646240cca9e0100570ff749cac8438427a8b1cef822b4d0be52b4cace27",
   "supplementSha256": "427551c3642b01b65e5483ba5d231320b2af19a27130c4c32b9bb4bf68466448",
-  "wowheadNamesSha256": "47843caec8fdde9ba1cc9649697b768a7188261e7c5f8ba530619051dddca563",
+  "wowheadNamesSha256": "6e3e3cf65209021f6dc6cf3fe62958f91b283aba69de7ab760008843c16c7994",
   "localtermNamesSha256": "7856a60682d1245dad31c2d7319f119b98356b49e43d7814b1597211da8b43eb",
   "queries": {
     "Area": "SELECT ID, AreaName_lang AS n FROM AreaTable",
@@ -105,7 +105,7 @@
     "titan": {
       "detailCount": 2583,
       "placeholderDetails": {
-        "boss": 1,
+        "boss": 0,
         "skill": 1564,
         "place": 8
       },
@@ -136,7 +136,6 @@
         "PvPMounts",
         "PvPMountsBCC",
         "PvPMountsWrath",
-        "Shadow Charger",
         "TerokkarPvP",
         "WorldBosses4ll",
         "WorldBosses81",
@@ -149,7 +148,7 @@
         "official-match": 2,
         "client-cache": 0,
         "miaoying": 129,
-        "wowhead": 10,
+        "wowhead": 11,
         "localterms": 0,
         "carried-chinese": 5,
         "term": 1
