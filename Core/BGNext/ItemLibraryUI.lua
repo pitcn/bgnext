@@ -28,15 +28,26 @@ function M.install()
     end
     local raidNames={}
     for _, raid in ipairs(BG.FBtable2 or {}) do raidNames[raid.FB]=raid.localName or raid.shortName or raid.FB end
+    raidNames['client-recipes']=L['官方客户端配方']
+    local categories={
+        {'raid',L['团本掉落']},{'worldboss',L['世界首领']},{'dungeon',L['五人本']},
+        {'quest',L['任务奖励']},{'currency',L['货币兑换']},{'reputation',L['声望奖励']},
+        {'profession',L['专业制作']},{'world',L['世界掉落']},{'exchange',L['物品兑换']},
+        {'related',L['关联奖励（非直接掉落）']},{'vendor',L['商人出售']},
+        {'holiday',L['节日奖励']},
+    }
+    local categoryNames={};for _,entry in ipairs(categories) do categoryNames[entry[1]]=entry[2] end
+    local professions={[164]=L['锻造'],[165]=L['制皮'],[171]=L['炼金'],[197]=L['裁缝'],
+        [202]=L['工程'],[333]=L['附魔'],[755]=L['珠宝'],[773]=L['铭文']}
     local function raids()
         return Catalog.sources(BG,ns.Maxb)
     end
     local hint=text(panel,12)
-    hint:SetPoint('TOPLEFT',main,'TOPLEFT',25,-97)
-    hint:SetText(L['仅浏览已收录的首领直接掉落；未缓存物品显示在待分类。'])
-    hint:SetWordWrap(true);hint:SetHeight(32)
+    hint:SetPoint('TOPLEFT',main,'TOPLEFT',25,-185)
+    hint:SetText(L['仅显示有来源记录的物品；客户端配方不保证当前可获取，未缓存物品在待分类。'])
+    hint:SetWordWrap(true);hint:SetHeight(36)
     local empty=text(panel,14)
-    empty:SetPoint('TOPLEFT',main,'TOPLEFT',25,-140)
+    empty:SetPoint('TOPLEFT',main,'TOPLEFT',25,-230)
     empty:SetText(L['此筛选范围暂无已收录装备。'])
     local prev=button(panel,L['上一页'],90)
     prev:SetPoint('BOTTOMLEFT',main,'BOTTOMLEFT',25,65)
@@ -58,10 +69,28 @@ function M.install()
             end
         end
     end
+    local function detailLabel(source)
+        if source.skillLine then return professions[source.skillLine] or tostring(source.skillLine) end
+        if source.category=='currency' then return string.format(L['货币 ID %s'],source.detail or '') end
+        if source.category=='reputation' then return string.format(L['声望 ID / 等级 %s'],source.detail or '') end
+        return source.detail or ''
+    end
     local function sourceLabel(source)
-        local boss=BG.Boss and BG.Boss[source.raidId] and BG.Boss[source.raidId]['boss'..source.bossIndex]
-        return (raidNames[source.raidId] or source.raidId)..' / '
-            ..(boss and boss.name2 or ('Boss '..source.bossIndex))..' / '..difficultyLabel(source.difficulty)
+        local boss=source.bossIndex and BG.Boss and BG.Boss[source.raidId]
+            and BG.Boss[source.raidId]['boss'..source.bossIndex]
+        local parts={categoryNames[source.category] or source.category,raidNames[source.raidId] or source.raidId}
+        if source.bossIndex then parts[#parts+1]=boss and boss.name2 or ('Boss '..source.bossIndex)
+        else
+            local detail=detailLabel(source);if detail~='' then parts[#parts+1]=L[detail] end
+        end
+        if source.difficulty then parts[#parts+1]=difficultyLabel(source.difficulty) end
+        if source.tokenId then parts[#parts+1]=string.format(L['兑换物 ID %d'],source.tokenId) end
+        if source.count then parts[#parts+1]=string.format(L['数量 %d'],source.count) end
+        if source.otherItemId then
+            parts[#parts+1]=string.format(L['另需物品 %d × %d'],source.otherItemId,source.otherCount or 0)
+        end
+        if source.spellId then parts[#parts+1]=string.format(L['配方技能 ID %d（获取条件待核）'],source.spellId) end
+        return table.concat(parts,' / ')
     end
     local function render(shown,total,page,pages)
         pageText:SetText(string.format(L['第%d/%d页，共%d件'],page,pages,total))
@@ -73,7 +102,7 @@ function M.install()
             local row=rowFrames[index]
             if not row then
                 row=CreateFrame('Frame',nil,panel)
-                row:SetPoint('TOPLEFT',main,'TOPLEFT',25,-140-(index-1)*36)
+                row:SetPoint('TOPLEFT',main,'TOPLEFT',25,-230-(index-1)*36)
                 row:SetHeight(34)
                 row.label=text(row,14);row.label:SetPoint('TOPLEFT',row,'TOPLEFT',0,0)
                 row.source=text(row,11);row.source:SetPoint('TOPLEFT',row.label,'BOTTOMLEFT',0,-3)
@@ -96,7 +125,8 @@ function M.install()
             row.label:SetWidth(row:GetWidth());row.source:SetWidth(row:GetWidth())
             row.entry=shown[index];row:SetShown(row.entry~=nil)
             if row.entry then
-                row.label:SetText(row.entry.link or row.entry.name)
+                local level=row.entry.info and tonumber(row.entry.info.itemLevel)
+                row.label:SetText((level and ('['..level..'] ') or '')..(row.entry.link or row.entry.name))
                 local sources={}
                 for _,source in ipairs(row.entry.sources) do sources[#sources+1]=sourceLabel(source) end
                 row.source:SetText(table.concat(sources,'; '))
@@ -109,20 +139,48 @@ function M.install()
         if #queue>0 then panel:SetScript('OnUpdate',drainRequests);drainRequests() end
     end
     controller=Catalog.newController({visible=function() return panel:IsVisible() end,
-        raids=raids,readInfo=Browse.readInfo,render=render,
+        raids=raids,readInfo=Catalog.readInfo,matchesProfile=Catalog.matchesProfile,render=render,
         schedule=C_Timer and C_Timer.NewTimer and function(fn) return C_Timer.NewTimer(0.1,fn) end or nil})
     view.controller=controller
     function view:refresh()
-        controller.pageSize=math.max(1,math.min(20,math.floor((main:GetHeight()-240)/36)))
+        controller.pageSize=math.max(1,math.min(20,math.floor((main:GetHeight()-330)/36)))
         controller:refresh()
     end
     local function choices(key)
         local result={}
         if key=='group' then
-            for _,entry in ipairs(Browse.groups) do result[#result+1]={value=entry[1],label=L[entry[2]]} end
+            for _,entry in ipairs(Catalog.groups) do result[#result+1]={value=entry[1],label=L[entry[2]]} end
         elseif key=='raidId' then
-            result[1]={label=L['所有已收录副本']}
-            for _,id in ipairs(BG.FBtable or {}) do result[#result+1]={value=id,label=raidNames[id] or id} end
+            result[1]={label=L['全部来源资料表']}
+            for _,raid in ipairs(raids()) do result[#result+1]={value=raid.id,label=raidNames[raid.id] or raid.id} end
+        elseif key=='category' then
+            result[1]={label=L['全部来源类型']}
+            local seen={}
+            for _,row in ipairs(controller.catalog or {}) do
+                for _,source in ipairs(row.sources) do seen[source.category]=true end
+            end
+            for _,entry in ipairs(categories) do
+                if seen[entry[1]] then result[#result+1]={value=entry[1],label=entry[2]} end
+            end
+        elseif key=='detail' then
+            result[1]={label=L['全部子分类']}
+            local seen={}
+            for _,row in ipairs(controller.catalog or {}) do
+                for _,source in ipairs(row.sources) do
+                    if source.detail and source.detail~='' and not seen[source.detail]
+                        and (not controller.category or source.category==controller.category)
+                        and (not controller.raidId or source.raidId==controller.raidId) then
+                        seen[source.detail]=true
+                        local label=source.bossIndex and sourceLabel(source) or detailLabel(source)
+                        result[#result+1]={value=source.detail,label=L[label]}
+                    end
+                end
+            end
+            table.sort(result,function(a,b)
+                if a.value==nil then return b.value~=nil end
+                if b.value==nil then return false end
+                return a.label<b.label
+            end)
         else
             result[1]={label=L['所有难度']}
             local seen={}
@@ -145,12 +203,15 @@ function M.install()
     local function updateSelectors()
         for _,selector in ipairs(selectors) do selector.button:SetText(selectionLabel(selector.key)) end
     end
-    for index,entry in ipairs({{'group','装备部位'},{'raidId','副本来源'},{'difficulty','掉落难度'}}) do
+    for index,entry in ipairs({{'group',L['装备部位']},{'category',L['来源类型']},{'raidId',L['来源资料表']},
+        {'detail',L['来源子分类']},{'difficulty',L['掉落难度']}}) do
         local key,title=entry[1],entry[2]
+        local x=25+((index-1)%3)*245
+        local y=index<=3 and -38 or -92
         local label=text(panel,12)
-        label:SetPoint('TOPLEFT',main,'TOPLEFT',25+(index-1)*245,-38);label:SetText(L[title])
+        label:SetPoint('TOPLEFT',main,'TOPLEFT',x,y);label:SetText(title)
         local bt=button(panel,'',235)
-        bt:SetPoint('TOPLEFT',main,'TOPLEFT',25+(index-1)*245,-58)
+        bt:SetPoint('TOPLEFT',main,'TOPLEFT',x,y-20)
         local menu=CreateFrame('Frame',nil,panel,'BackdropTemplate')
         menu:SetPoint('TOPLEFT',bt,'BOTTOMLEFT',0,-2);menu:SetWidth(280)
         menu:SetFrameLevel(panel:GetFrameLevel()+30)
@@ -159,27 +220,95 @@ function M.install()
         menus[#menus+1]=menu
         local buttons={}
         selectors[#selectors+1]={key=key,button=bt}
-        bt:SetScript('OnClick',function()
-            local open=not menu:IsShown();closeMenus();if not open then return end
+        local menuPage=1
+        local back=button(menu,L['上一页'],100)
+        local forward=button(menu,L['下一页'],100)
+        local function showOptions()
             local options=choices(key)
-            menu:SetHeight(#options*24+10)
+            local pages=math.max(1,math.ceil(#options/10))
+            menuPage=math.max(1,math.min(pages,menuPage))
+            local count=math.min(10,#options-(menuPage-1)*10)
+            menu:SetHeight(count*24+42)
+            back:SetPoint('TOPLEFT',menu,'TOPLEFT',5,-count*24-10)
+            forward:SetPoint('LEFT',back,'RIGHT',10,0)
+            back:SetEnabled(menuPage>1);forward:SetEnabled(menuPage<pages)
             for _,existing in ipairs(buttons) do existing:Hide() end
-            for i,choice in ipairs(options) do
+            for i=1,count do
+                local choice=options[(menuPage-1)*10+i]
                 local option=buttons[i]
                 if not option then
                     option=button(menu,'',270);option:SetPoint('TOPLEFT',menu,'TOPLEFT',5,-5-(i-1)*24)
                     buttons[i]=option
                 end
                 option:SetText(choice.label);option:Show()
-                option:SetWidth(math.max(270,option:GetFontString():GetStringWidth()+18))
-                menu:SetWidth(math.max(menu:GetWidth(),option:GetWidth()+10))
+                option:SetWidth(360);menu:SetWidth(370)
+                option:SetScript('OnEnter',function(self)
+                    if not GameTooltip then return end
+                    GameTooltip:SetOwner(self,'ANCHOR_RIGHT')
+                    GameTooltip:AddLine(choice.label,1,1,1,true);GameTooltip:Show()
+                end)
+                option:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
                 option:SetScript('OnClick',function()
                     closeMenus();controller:setFilter(key,choice.value);updateSelectors()
                 end)
             end
             menu:Show()
+        end
+        back:SetScript('OnClick',function() menuPage=menuPage-1;showOptions() end)
+        forward:SetScript('OnClick',function() menuPage=menuPage+1;showOptions() end)
+        menu:EnableMouseWheel(true)
+        menu:SetScript('OnMouseWheel',function(_,delta) menuPage=menuPage+(delta>0 and -1 or 1);showOptions() end)
+        bt:SetScript('OnClick',function()
+            local open=not menu:IsShown();closeMenus();if not open then return end
+            menuPage=1;showOptions()
         end)
     end
+    local levelLabel=text(panel,12);levelLabel:SetPoint('TOPLEFT',main,'TOPLEFT',515,-92)
+    levelLabel:SetText(L['最低装等（含）'])
+    local level=CreateFrame('EditBox',nil,panel,'InputBoxTemplate')
+    level:SetSize(100,24);level:SetPoint('TOPLEFT',main,'TOPLEFT',520,-112)
+    level:SetAutoFocus(false);level:SetMaxLetters(5);level:SetText('')
+    view.levelInput=level
+    level:SetScript('OnEnterPressed',function(self)
+        controller:setFilter('minLevel',self:GetText())
+        self:SetText(controller.minLevel and tostring(controller.minLevel) or '');self:ClearFocus()
+    end)
+    level:SetScript('OnEscapePressed',function(self)
+        self:SetText(controller.minLevel and tostring(controller.minLevel) or '');self:ClearFocus()
+    end)
+    local boe=button(panel,'',150);boe:SetPoint('TOPLEFT',main,'TOPLEFT',25,-150)
+    local profile=button(panel,'',230);profile:SetPoint('LEFT',boe,'RIGHT',12,0)
+    local function updateAdvanced()
+        boe:SetText(controller.boeOnly and L['仅装绑：开'] or L['仅装绑：关'])
+        profile:SetText(controller.profileOnly and L['当前职业方案：开'] or L['当前职业方案：关'])
+        boe:SetWidth(math.max(150,boe:GetFontString():GetStringWidth()+18))
+        profile:SetWidth(math.max(230,profile:GetFontString():GetStringWidth()+18))
+    end
+    profile:SetScript('OnEnter',function(self)
+        if not GameTooltip then return end
+        local active=BG.BGNext.GetActiveEquipmentFilterProfile
+        local selected=active and active()
+        GameTooltip:SetOwner(self,'ANCHOR_RIGHT')
+        GameTooltip:AddLine(selected and selected.name or L['请先在装备过滤器中启用方案。'],1,1,1,true)
+        GameTooltip:Show()
+    end)
+    profile:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
+    boe:SetScript('OnClick',function()
+        closeMenus();controller:setFilter('boeOnly',not controller.boeOnly);updateAdvanced()
+    end)
+    profile:SetScript('OnClick',function()
+        closeMenus()
+        local active=BG.BGNext.GetActiveEquipmentFilterProfile
+        if active and active() then controller:setFilter('profileOnly',not controller.profileOnly)
+        else controller:setFilter('profileOnly',false) end
+        updateAdvanced()
+    end)
+    local reset=button(panel,L['重置目录筛选'],160);reset:SetPoint('LEFT',profile,'RIGHT',12,0)
+    reset:SetScript('OnClick',function()
+        closeMenus();controller:resetFilters();level:SetText('');level:ClearFocus()
+        updateSelectors();updateAdvanced()
+    end)
+    updateAdvanced()
     updateSelectors()
     prev:SetScript('OnClick',function() closeMenus();controller:turnPage(-1) end)
     nextPage:SetScript('OnClick',function() closeMenus();controller:turnPage(1) end)
@@ -189,10 +318,12 @@ function M.install()
         panel:RegisterEvent('GET_ITEM_INFO_RECEIVED')
         pcall(panel.RegisterEvent,panel,'ITEM_DATA_LOAD_RESULT')
         view:refresh()
+        updateSelectors();updateAdvanced()
     end)
     panel:SetScript('OnEvent',function(_,_,id,success) controller:onItemInfo(id,success) end)
     panel:SetScript('OnHide',function()
         closeMenus();controller:hide();panel:UnregisterAllEvents();panel:SetScript('OnUpdate',nil)
+        level:ClearFocus();level:SetText(controller.minLevel and tostring(controller.minLevel) or '')
         requested={};queue={}
         for _,row in ipairs(rowFrames) do row.entry=nil end
         if GameTooltip then GameTooltip:Hide() end

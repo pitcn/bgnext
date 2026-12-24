@@ -1,5 +1,21 @@
 # BGNext data inventory
 
+## Read-only equipment catalog expansion (2026-12-24)
+
+No persistent field, message field or new player-data subject is introduced.
+Sources are the repository's existing public loot declarations, pinned official
+client recipe facts (ADR-0007), and item metadata APIs. Item names, equipment
+locations, levels, binding types, class/subclass IDs and source IDs are static
+game facts, kept only in memory for the visible catalog. Filters/pages are
+memory-only and cache rows are released on hide. The optional class toggle reads
+only the existing active local equipment-filter profile and evaluator; it never
+initializes, switches, edits or migrates profiles or inspects character equipment.
+Existing calendar-provided reward declarations may be displayed without adding
+calendar queries. Recipients: the local UI only. Controls: filters, reset and
+closing the page; no export, automatic action, transmission or new collection.
+Wishlist, accounting, auction, current-settlement and own-character lifecycles
+are unchanged. Static client definitions do not prove live availability.
+
 ## C3 local starting amount (2026-12-23)
 
 All fields below live only under `BiaoGe.BGNext`; recipients: the owner's local

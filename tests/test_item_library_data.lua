@@ -44,17 +44,23 @@ return function(T)
             load('Core/DB/DB_Loot_Titan_P7.lua')
         end
         local Browse=load('Core/BGNext/WishlistBrowse.lua')
+        local recipes=load('Core/BGNext/ItemLibraryData.lua')
+        T.eq(#recipes[family=='IsTitan' and 'titan' or 'forever'],family=='IsTitan' and 1643 or 1352,
+            'official recipe snapshot row count')
         local Catalog=load('Core/BGNext/ItemLibrary.lua')
         local raids=Catalog.sources(bg,env.Maxb)
         local rows,pending=Catalog.collect(raids,function() return {} end)
-        T.eq(#raids,family=='IsTitan' and 10 or 4,'all registered sources participate')
+        T.eq(#raids,family=='IsTitan' and 11 or 5,'registered sources plus official recipes')
         T.eq(#rows>300,true,family..' has a real catalog without cached names')
+        T.eq(#rows,family=='IsTitan' and 4740 or 1785,'complete declared source union')
         local seen={}
         for _,row in ipairs(rows) do
             T.eq(seen[row.itemId],nil,'unique item row');seen[row.itemId]=row
             T.eq(pending[row.itemId],true);T.eq(row.group,'UNKNOWN')
             for _,source in ipairs(row.sources) do
-                T.eq(source.bossIndex<=env.HopeMaxb[source.raidId],true,'no miscellaneous row')
+                if source.bossIndex then
+                    T.eq(source.bossIndex<=env.HopeMaxb[source.raidId],true,'no miscellaneous row')
+                end
             end
         end
         if family=='IsForever' then
@@ -70,5 +76,19 @@ return function(T)
             T.eq(found,true,'Titan P7 equipment is browsable')
         end
         T.eq(Browse.groupFor('INVTYPE_HEAD'),'HEAD')
+        T.eq(seen[2302]~=nil,true,'official Leatherworking output is browsable')
+        local categories={}
+        for _,row in ipairs(rows) do
+            for _,source in ipairs(row.sources) do categories[source.category]=true end
+        end
+        T.eq(categories.profession,true,'both client families gain recipe browsing')
+        if family=='IsTitan' then
+            for _,category in ipairs({'currency','reputation','dungeon','world','worldboss','quest','exchange','vendor'}) do
+                T.eq(categories[category],true,'existing Titan source '..category..' is reachable')
+            end
+        else
+            T.eq(categories.quest,nil,'missing Forever quests are not invented')
+            T.eq(categories.currency,nil,'missing Forever vendor rewards are not invented')
+        end
     end
 end

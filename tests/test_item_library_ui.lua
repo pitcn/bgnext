@@ -14,6 +14,8 @@ return function(T)
             function f:GetWidth() return self.width end
             function f:GetHeight() return self.height end
             function f:SetText(s) self.text=s end
+            function f:GetText() return self.text end
+            function f:ClearFocus() self.focused=false end
             function f:GetStringWidth() return #(self.text or '')*6 end
             function f:GetFontString() return self end
             function f:GetFrameLevel() return 1 end
@@ -32,7 +34,8 @@ return function(T)
             function f:Hide() self:SetShown(false) end
             function f:CreateFontString() return widget(self) end
             for _,key in ipairs({'SetFont','SetJustifyH','SetWordWrap','SetFrameLevel','SetBackdrop',
-                'SetBackdropColor','EnableMouseWheel','EnableMouse'}) do f[key]=function() end end
+                'SetBackdropColor','EnableMouseWheel','EnableMouse','SetAutoFocus','SetNumeric',
+                'SetMaxLetters','SetFontObject'}) do f[key]=function() end end
             return f
         end
         CreateFrame=function(_,_,parent) return widget(parent) end
@@ -90,7 +93,36 @@ return function(T)
             view.frame.scripts.OnEvent(view.frame,'GET_ITEM_INFO_RECEIVED',2,true)
             timers[#timers].callback()
             T.eq(#view.controller.rows,3)
+            local function find(label)
+                for _,frame in ipairs(frames) do
+                    if frame.text==label and frame.scripts.OnClick then return frame end
+                end
+                error('missing control: '..label)
+            end
+            BG.Loot.A.Currency={[4]={currencyID=12,count=3}}
+            view:refresh()
+            find('全部来源类型').scripts.OnClick()
+            find('货币兑换').scripts.OnClick()
+            T.eq(#view.controller.rows,1,'UI category selects existing currency rewards')
+            T.eq(view.controller.rows[1].itemId,4)
+            T.eq(BG.FB1,'A','source browsing leaves ledger context untouched')
+            find('重置目录筛选').scripts.OnClick()
+            T.eq(view.controller.category,nil)
+            T.eq(#view.controller.rows,4,'reset restores cached catalog without source loss')
+            find('仅装绑：关').scripts.OnClick()
+            T.eq(view.controller.boeOnly,true,'UI binding filter is connected')
+            find('重置目录筛选').scripts.OnClick()
+            view.levelInput:SetText('200')
+            view.levelInput.scripts.OnEnterPressed(view.levelInput)
+            T.eq(view.controller.minLevel,200,'Enter applies minimum item level')
+            view.levelInput:SetText('-1')
+            view.levelInput.scripts.OnEnterPressed(view.levelInput)
+            T.eq(view.controller.minLevel,200,'invalid input preserves applied value')
+            find('重置目录筛选').scripts.OnClick()
+            view.levelInput.focused=true;view.levelInput:SetText('123')
             view.frame:Hide()
+            T.eq(view.levelInput.focused,false,'hiding releases keyboard focus')
+            T.eq(view.levelInput:GetText(),'','hiding discards unapplied level edits')
             T.eq(next(view.frame.events),nil);T.eq(#view.controller.rows,0)
             T.eq(view.frame.scripts.OnUpdate,nil,'hidden catalog stops requesting data')
             T.eq(hovered.entry,nil,'hidden rows release item bindings')
