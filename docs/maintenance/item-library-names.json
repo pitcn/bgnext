@@ -2,7 +2,7 @@
   "scope": "Name resolution only; no acquisition facts are added or removed",
   "bundleSha256": "1c9aa646240cca9e0100570ff749cac8438427a8b1cef822b4d0be52b4cace27",
   "supplementSha256": "427551c3642b01b65e5483ba5d231320b2af19a27130c4c32b9bb4bf68466448",
-  "wowheadNamesSha256": "c825124e36f973152f35b72a4768245620cf9079786ade70cce2a7bb4f5fecb3",
+  "wowheadNamesSha256": "47843caec8fdde9ba1cc9649697b768a7188261e7c5f8ba530619051dddca563",
   "localtermNamesSha256": "7856a60682d1245dad31c2d7319f119b98356b49e43d7814b1597211da8b43eb",
   "queries": {
     "Area": "SELECT ID, AreaName_lang AS n FROM AreaTable",
@@ -44,12 +44,10 @@
     "forever": {
       "detailCount": 774,
       "placeholderDetails": {
-        "npc": 1,
-        "boss": 8,
         "upgrade": 18,
         "skill": 6,
         "rank": 23,
-        "quest": 35
+        "quest": 1
       },
       "carriedChinese": [
         "T0.5 套装",
@@ -77,63 +75,20 @@
         "Trash"
       ],
       "unresolvedNames": [
-        "Bossman Toof",
-        "Fel Steed",
-        "Gortek the Apprentice",
-        "Kroog",
-        "Moontouched Wanderer",
-        "Mopes",
-        "Sabella No-Eyes",
         "Scarlet Monastery Armory",
         "Scarlet Monastery Cathedral",
         "Scarlet Monastery Graveyard",
-        "Scarlet Monastery Library",
-        "Tunnelweb Matriarch",
-        "npc:227853"
+        "Scarlet Monastery Library"
       ],
       "unresolvedQuestIds": [
-        3911,
-        6201,
-        92401,
-        92415,
-        92421,
-        92422,
-        92457,
-        92458,
-        93404,
-        94968,
-        94972,
-        94981,
-        94982,
-        94984,
-        94998,
-        95189,
-        95195,
-        95204,
-        95216,
-        95250,
-        95483,
-        95646,
-        95697,
-        95776,
-        95789,
-        95790,
-        95791,
-        95924,
-        95925,
-        96381,
-        96393,
-        96394,
-        96395,
-        96403,
-        96984
+        6201
       ],
       "nameOrigins": {
         "official": 251,
         "official-match": 4,
         "client-cache": 58,
         "miaoying": 207,
-        "wowhead": 71,
+        "wowhead": 114,
         "localterms": 6,
         "carried-chinese": 13,
         "term": 2
@@ -174,7 +129,6 @@
         "ArenaS3PvP",
         "ArenaS4PvP",
         "Classic",
-        "Fel Steed",
         "Gem",
         "HellfirePeninsulaPvP",
         "HonorSetBCC",
@@ -195,7 +149,7 @@
         "official-match": 2,
         "client-cache": 0,
         "miaoying": 129,
-        "wowhead": 9,
+        "wowhead": 10,
         "localterms": 0,
         "carried-chinese": 5,
         "term": 1

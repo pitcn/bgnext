@@ -356,6 +356,234 @@
     "zh": "告别安泰恩",
     "version": "classic",
     "url": "https://www.wowhead.com/classic/cn/quest=9022"
+   },
+   "92401": {
+    "zh": "惊恐的求援",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=92401"
+   },
+   "92415": {
+    "zh": "记住我爱你",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=92415"
+   },
+   "92421": {
+    "zh": "圣光的正义",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=92421"
+   },
+   "92422": {
+    "zh": "拉斯玛尔之怒",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=92422"
+   },
+   "92457": {
+    "zh": "饥渴的奥术",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=92457"
+   },
+   "92458": {
+    "zh": "动乱之源",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=92458"
+   },
+   "93404": {
+    "zh": "腐朽与懊悔",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=93404"
+   },
+   "94968": {
+    "zh": "莫格之眼",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=94968"
+   },
+   "94972": {
+    "zh": "暮光宝典",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=94972"
+   },
+   "94981": {
+    "zh": "关键耗材",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=94981"
+   },
+   "94982": {
+    "zh": "莫格之眼",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=94982"
+   },
+   "94984": {
+    "zh": "暮光宝典",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=94984"
+   },
+   "94998": {
+    "zh": "奇珍异宝",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=94998"
+   },
+   "95189": {
+    "zh": "洛丹伦纹章",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95189"
+   },
+   "95195": {
+    "zh": "血污徽章",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95195"
+   },
+   "95204": {
+    "zh": "洛丹伦纹章",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95204"
+   },
+   "95216": {
+    "zh": "新的瘟疫",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95216"
+   },
+   "95250": {
+    "zh": "憎恶生物",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95250"
+   },
+   "95483": {
+    "zh": "大酋长必须知情",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95483"
+   },
+   "95646": {
+    "zh": "高地的恐魔",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95646"
+   },
+   "95697": {
+    "zh": "口味的变迁",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95697"
+   },
+   "95776": {
+    "zh": "唯一的好盐鳞……",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95776"
+   },
+   "95789": {
+    "zh": "可疑的盐水先知",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95789"
+   },
+   "95790": {
+    "zh": "可消化的研究",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95790"
+   },
+   "95791": {
+    "zh": "盐水先知船长",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95791"
+   },
+   "95924": {
+    "zh": "挖掘场的恐慌",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95924"
+   },
+   "95925": {
+    "zh": "绘制前路",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=95925"
+   },
+   "96381": {
+    "zh": "一趟湿活",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=96381"
+   },
+   "96393": {
+    "zh": "旧铁炉堡入侵",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=96393"
+   },
+   "96394": {
+    "zh": "永不安息的亡者",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=96394"
+   },
+   "96395": {
+    "zh": "远古的宿怨",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=96395"
+   },
+   "96403": {
+    "zh": "重要的传家宝",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=96403"
+   },
+   "96984": {
+    "zh": "动乱之源",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=96984"
+   },
+   "3911": {
+    "zh": "最后的元素",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/quest=3911"
+   }
+  },
+  "npcs": {
+   "264773": {
+    "zh": "头目图夫",
+    "en": "Bossman Toof",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=264773"
+   },
+   "269111": {
+    "zh": "学徒戈泰克",
+    "en": "Gortek the Apprentice",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=269111"
+   },
+   "269104": {
+    "zh": "月光漫步者",
+    "en": "Moontouched Wanderer",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=269104"
+   },
+   "247412": {
+    "zh": "莫普斯",
+    "en": "Mopes",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=247412"
+   },
+   "269151": {
+    "zh": "盲眼萨贝拉",
+    "en": "Sabella No-Eyes",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=269151"
+   },
+   "250034": {
+    "zh": "洞网蛛母",
+    "en": "Tunnelweb Matriarch",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=250034"
+   },
+   "227853": {
+    "zh": "皮克希·希基克斯",
+    "en": "Pix Xizzix",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=227853"
+   }
+  },
+  "names": {
+   "Kroog": {
+    "zh": "克鲁格",
+    "en": "Kroog",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=262716"
+   },
+   "Fel Steed": {
+    "zh": "地狱战马",
+    "en": "Fel Steed",
+    "version": "forever",
+    "url": "https://www.wowhead.com/forever/cn/npc=3864"
    }
   }
  },
@@ -402,6 +630,12 @@
     "en": "Ick",
     "version": "retail",
     "url": "https://www.wowhead.com/cn/npc=36476"
+   },
+   "Fel Steed": {
+    "zh": "地狱战马",
+    "en": "Fel Steed",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/npc=3864"
    }
   },
   "npcs": {

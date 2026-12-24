@@ -59,3 +59,16 @@ same object is confirmed (an id, the dungeon context or the same boss pair); sev
 Chinese values for one English name, or only a similar-looking different object, leave the neutral
 phrase. Scarlet Monastery wings keep the whole-instance name. Forever world bosses/world drops are not
 added. The file is a maintenance input and is not shipped. Real-client display has not been verified in game.
+
+## Forever Chinese pages (Wowhead, round 3)
+
+The maintainer opened the public Forever Chinese pages (`/forever/cn/<type>=<id>`) from another
+machine and recorded the names they show; those names are added to
+`item-library-wowhead-names.json` (34 quests, 8 NPCs by number, `Kroog` and `Fel Steed` by English
+name) and rank where the earlier Wowhead names rank: after official data, the client cache and the
+authorized names, so no existing Chinese name is replaced. `Kroog` is adopted because the English
+name and the Krol'dok Stronghold place both match its page. `Fel Steed` (the Shadowfang Keep creature,
+npc 3864) is named for both clients; `Shadow Charger` is not touched. Quest 6201 (its Forever page
+title is still English) and the four Scarlet Monastery wings (no wing name on the page) stay as before.
+Forever world bosses/world drops and Classic PVP/event group keys are not added. This tool run did not
+visit Wowhead again. Real-client display has not been verified in game.
