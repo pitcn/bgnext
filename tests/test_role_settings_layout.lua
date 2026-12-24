@@ -11,6 +11,7 @@ return function(test)
             function f:ClearAllPoints() self.point = nil end
             function f:SetText(s) self.text = s end
             function f:GetText() return self.text or "" end
+            function f:GetTextWidth() return #(self.text or "") * 6 end
             function f:SetSize(w, h) self.width, self.height = w, h end
             function f:SetWidth(w) self.width = w end
             function f:GetWidth() return self.width or 0 end
@@ -79,11 +80,22 @@ return function(test)
         end
         parent.hooks.OnShow()
         verifyLayout()
+        local visible = find("在总览中显示")
+        test.eq(visible:GetChecked(), true, "new character defaults to checked")
+        visible:SetChecked(false); visible.scripts.OnClick(visible)
+        test.eq(model.isCharacterHidden(root, "forever", 1, "Alpha One"), true, "uncheck stores exact hidden identity")
+        test.eq(#settings.characterOrderRows(root, "forever", model), 3, "unchecked character stays in settings")
+        test.eq(find("已隐藏 1 个角色").text, "已隐藏 1 个角色", "hidden count is available")
+        visible:SetChecked(true); visible.scripts.OnClick(visible)
+        test.eq(model.hiddenCharacterCount(root, "forever"), 0, "rechecking restores character")
+        visible:SetChecked(false); visible.scripts.OnClick(visible)
+        find("显示全部已隐藏角色").scripts.OnClick()
+        test.eq(model.hiddenCharacterCount(root, "forever"), 0, "show-all clears hidden list")
         test.eq(raid.point[4] < initialY, true, "raid toggle follows growing list")
         test.eq(parent.height > initialHeight, true, "panel grows with character list")
         find("删除").scripts.OnClick()
         verifyLayout()
-        test.eq(raid.point[4], initialY - 26, "raid toggle follows deletion rebuild")
+        test.eq(raid.point[4], initialY - 52, "raid toggle follows deletion rebuild")
         model.delete(root, "forever", 1, "Beta Two")
         model.delete(root, "forever", 1, "Gamma Three")
         parent.hooks.OnShow()

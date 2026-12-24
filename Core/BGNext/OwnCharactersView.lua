@@ -813,10 +813,11 @@ local function sortNumber(value)
     return -math.huge
 end
 
-local function buildRows(snapshots, currentRealmId, showAllRealms, characterOrder, maxLevel, maxLevelOnly, sortMode)
+local function buildRows(snapshots, currentRealmId, showAllRealms, characterOrder, maxLevel, maxLevelOnly, sortMode, hiddenCharacters)
     local rows = {}
     local ranks = {}
     local hiddenByLevel = 0
+    local hiddenCount = 0
     for index, identity in ipairs(type(characterOrder) == "table" and characterOrder or {}) do
         if type(identity) == "table" and type(identity.realmId) == "number"
             and isNonEmptyString(identity.player) then
@@ -828,7 +829,10 @@ local function buildRows(snapshots, currentRealmId, showAllRealms, characterOrde
         if isValidSnapshot(snapshot) then
             local isCurrentRealm = snapshot.realmId == currentRealmId
             if showAllRealms or isCurrentRealm then
-                if levelVisible(snapshot, maxLevel, maxLevelOnly) then
+                local realm = type(hiddenCharacters) == "table" and hiddenCharacters[snapshot.realmId] or nil
+                if type(realm) == "table" and realm[snapshot.player] == true then
+                    hiddenCount = hiddenCount + 1
+                elseif levelVisible(snapshot, maxLevel, maxLevelOnly) then
                     rows[#rows + 1] = {
                         snapshot = snapshot,
                         isCurrentRealm = isCurrentRealm,
@@ -864,7 +868,7 @@ local function buildRows(snapshots, currentRealmId, showAllRealms, characterOrde
         if ra ~= rb then return ra < rb end
         return tostring(a.snapshot.player) < tostring(b.snapshot.player)
     end)
-    return rows, hiddenByLevel
+    return rows, hiddenByLevel, hiddenCount
 end
 
 -- A short realm prefix appears only where a character name is ambiguous, so
@@ -972,8 +976,8 @@ function M.project(input)
     end
     local resourceColumns = visibleColumns(catalog.resourceColumns, "resource", input.visibility, available, hasStoredCooldown)
 
-    local entries, hiddenByLevel = buildRows(input.snapshots, input.currentRealmId, input.showAllRealms == true,
-        input.characterOrder, input.maxLevel, input.maxLevelOnly, input.sortMode)
+    local entries, hiddenByLevel, hiddenCount = buildRows(input.snapshots, input.currentRealmId, input.showAllRealms == true,
+        input.characterOrder, input.maxLevel, input.maxLevelOnly, input.sortMode, input.hiddenCharacters)
     markAmbiguousNames(entries)
 
     local raidRows, resourceRows = {}, {}
@@ -1056,6 +1060,7 @@ function M.project(input)
         isEmpty = count == 0,
         characterCount = count,
         hiddenByLevelCount = hiddenByLevel,
+        hiddenCharacterCount = hiddenCount,
         showAllRealms = input.showAllRealms == true,
         raid = {
             title = M.titles.raid,

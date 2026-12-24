@@ -50,6 +50,7 @@ return function(test)
         function f:LockHighlight() self.highlightLocked = true end
         function f:UnlockHighlight() self.highlightLocked = false end
         function f:GetStringWidth() return #(self.text or "") * 7 end
+        function f:GetTextWidth() return #(self.text or "") * 7 end
         function f:SetScale(value) self.scale = value end
         function f:GetScale() return self.scale end
         function f:GetEffectiveScale() return self.scale * (rawget(self, "parent") and self.parent:GetEffectiveScale() or 0.8) end
@@ -95,7 +96,9 @@ return function(test)
     bg.Init2 = function(callback) callback() end
     bg.STC_g1 = function(text) return text end
     bg.CreateButton = function(parent) return frame("Button", nil, parent) end
-    bg.BGNext.OwnCharacters = { listOrdered = function() return {} end }
+    bg.BGNext.OwnCharacters = { listOrdered = function() return {} end,
+        hiddenCharacterCount = function() return 0 end,
+        showAllCharacters = function() end }
     bg.BGNext.OwnCharactersAdapters = { detect = function() return "titan" end }
     bg.BGNext.OwnCharactersCatalog = { forFamily = function() return { raidColumns = {}, resourceColumns = {} } end }
     bg.BGNext.OwnCharactersRuntime = { isEnabled = function() return true end, setVisible = function() end }

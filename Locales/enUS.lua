@@ -6,6 +6,12 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["在总览中显示"] = "Show in Overview"
+L["（已隐藏）"] = " (Hidden)"
+L["已隐藏 %d 个角色"] = "%d hidden characters"
+L["显示全部已隐藏角色"] = "Show All Hidden Characters"
+L["合计（当前显示）"] = "Total (visible)"
+L["角色已隐藏或被等级筛选。请到“设置 → 角色总览”重新勾选显示，或显示全部已隐藏角色。"] = "Characters are hidden or filtered by level. Go to Settings > Role Overview to check Show in Overview or Show All Hidden Characters."
 L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"] = "Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews."
 L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"] = "Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading."
 L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"] = "Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles."

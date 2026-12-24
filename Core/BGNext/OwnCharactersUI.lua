@@ -612,13 +612,17 @@ function M.layout(projection)
     local hidden = projection.hiddenByLevelCount
     if projection.unsupported == true then
         emptyText = L["该版本角色总览适配中。"]
+    elseif projection.isEmpty == true and (projection.hiddenCharacterCount or 0) > 0 then
+        emptyText = L["角色已隐藏或被等级筛选。请到“设置 → 角色总览”重新勾选显示，或显示全部已隐藏角色。"]
     elseif projection.isEmpty == true and type(hidden) == "number" and hidden > 0 then
         emptyText = string.format(L["已记录 %d 个未满级角色，当前被“只看满级角色”过滤。可在“设置 → 角色总览”取消勾选“只看满级角色”。"], hidden)
     end
 
+    local recovery = projection.isEmpty == true and (projection.hiddenCharacterCount or 0) > 0
     return {
-        width = projection.width,
-        height = projection.height,
+        width = recovery and math.max(projection.width, 400) or projection.width,
+        height = recovery and math.max(projection.height, 96) or projection.height,
+        recovery = recovery,
         isEmpty = projection.isEmpty == true,
         emptyText = emptyText,
         characterCount = projection.characterCount,
@@ -925,6 +929,45 @@ local function acquireItemButton(parent, index)
     return item
 end
 
+-- Validate at the rendering boundary: snapshots and cache APIs may have no
+-- icon yet. Do not let a boolean, nil or an invalid file ID reach the setter.
+local function usableItemIcon(value)
+    if type(value) == "number" and value > 0 and value < math.huge
+        and value == math.floor(value) then return value end
+    if type(value) == "string" and value:find("%S") then return value end
+end
+
+local function resolveItemIcon(item)
+    local texture = usableItemIcon(item.icon)
+    if texture then return texture end
+    local keys = {}
+    if type(item.itemId) == "number" and item.itemId > 0 and item.itemId < math.huge
+        and item.itemId == math.floor(item.itemId) then
+        keys[#keys + 1] = item.itemId
+    end
+    if type(item.link) == "string" then
+        local link = item.link:gsub("^|c%x%x%x%x%x%x%x%x", "")
+        local id = tonumber(link:match("^item:(%d+)$") or link:match("^item:(%d+):")
+            or link:match("^|Hitem:(%d+)[:|]"))
+        if id and id > 0 and id < math.huge then keys[#keys + 1] = item.link end
+    end
+    for _, key in ipairs(keys) do
+        local function try(fn)
+            if type(fn) ~= "function" then return nil end
+            local ok, value = pcall(fn, key)
+            if ok then return usableItemIcon(value) end
+        end
+        texture = try(type(C_Item) == "table" and C_Item.GetItemIconByID) or try(GetItemIcon)
+        if texture then return texture end
+    end
+end
+
+local function clearItemButton(button)
+    local texture = button:GetNormalTexture()
+    if texture then texture:SetTexture(nil) end
+    button.__item, button.__section, button.__row = nil, nil, nil
+end
+
 -- The number belongs to the icon button itself (OVERLAY layer), so it draws
 -- above the button's own icon texture instead of behind it.
 local function itemLevelText(button)
@@ -996,6 +1039,7 @@ local function resetPool()
     for _, item in ipairs(pool.textures) do item:Hide() end
     for _, item in ipairs(pool.buttons) do item:Hide() end
     for _, item in ipairs(pool.itemButtons) do
+        clearItemButton(item)
         if item.__levelText then
             item.__levelText:SetText("")
             item.__levelText:Hide()
@@ -1178,7 +1222,9 @@ function M.Draw(layout)
     if layout.isEmpty then
         local message = nextText()
         message:SetPoint("TOPLEFT", frame, M.metrics.padding, layout.sections[1].titleY)
-        message:SetSize(layout.width - M.metrics.padding * 2, M.metrics.sectionTitleHeight)
+        message:SetSize(layout.width - M.metrics.padding * 2,
+            layout.recovery and layout.height - M.metrics.padding * 2 or M.metrics.sectionTitleHeight)
+        message:SetWordWrap(layout.recovery == true)
         message:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
         message:SetText(layout.emptyText)
         return
@@ -1321,7 +1367,8 @@ function M.Draw(layout)
                     elseif cell.state == "items" then
                         for slot, item in ipairs(cell.items) do
                             local icon = nextItemButton()
-                            icon:SetNormalTexture(item.icon or (type(GetItemIcon) == "function" and GetItemIcon(item.itemId)))
+                            local texture = resolveItemIcon(item)
+                            if texture then icon:SetNormalTexture(texture) end
                             icon:SetSize(M.metrics.iconSize, M.metrics.iconSize)
                             icon:SetPoint("LEFT", frame, "TOPLEFT",
                                 M.metrics.padding + column.x + (slot - 1) * (M.metrics.iconSize + M.metrics.iconGap),
@@ -1402,7 +1449,7 @@ function M.Draw(layout)
                 M.rowCenterY(section.totalsY))
             label:SetSize(M.metrics.nameColumnWidth, M.metrics.totalsRowHeight)
             label:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
-            label:SetText(L["合计"])
+            label:SetText(L["合计（当前显示）"])
             for _, column in ipairs(section.columns) do
                 local total = section.totals[column.id]
                 if type(total) == "number" then
