@@ -2,6 +2,39 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.44 - 2026-12-24
+
+- 角色总览可在设置中逐个显示或隐藏自己的角色，并可一键恢复显示。
+- 修复角色总览部分物品图标的报错。
+- 修复专业CD设置勾选状态与原有单项记录显示不一致的问题。
+- 无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。
+- 装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。
+- 修复拍卖数字显示的本地化问题。
+- 修复界面样式影响其他控件颜色的问题。
+- 尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。
+
+### 繁體中文
+
+- 角色總覽可於設定逐一顯示或隱藏自己的角色，並可一鍵恢復顯示。
+- 修復角色總覽部分物品圖示的報錯。
+- 修復專業CD設定勾選狀態與原有單項紀錄顯示不一致的問題。
+- 無限服加價支援13檔獨立設定：預設100–199金加10、200–1999金加50、2000–4999金加100；保留既有加價設定。
+- 裝備目錄擴充時光服與無限服的裝備、取得途徑與中文名稱，可依部位、來源、裝等、裝綁及目前職業方案篩選。
+- 修復拍賣數字顯示的本地化問題。
+- 修復介面樣式影響其他控制項顏色的問題。
+- 尚待遊戲內驗收：角色顯示與圖示、專業CD、分檔加價、目錄篩選與實際取得、數字顯示及三語雙主題配置；目錄為靜態資料，不保證全部裝備或配方目前可取得，繁中來源名暫沿用簡中。
+
+### English
+
+- Show or hide individual own characters in overview Settings, with a restore-all option.
+- Fixed errors from some item icons in character overview.
+- Fixed profession cooldown checkboxes disagreeing with legacy individual-column display settings.
+- Forever bid increments have 13 configurable tiers: defaults are +10 at 100–199 gold, +50 at 200–1999 and +100 at 2000–4999; existing preferences are preserved.
+- Expanded the Titan and Forever equipment catalog, acquisition sources and Chinese names; filter by slot, source, item level, bind-on-equip and active class profile.
+- Fixed localized auction number formatting.
+- Fixed interface styles affecting other controls’ colors.
+- Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, catalog filters and availability, number display and three-language/two-theme layouts. Static catalog data does not guarantee live item or recipe availability; Traditional Chinese source names currently use Simplified Chinese.
+
 ## 0.8.43 - 2026-12-23
 
 - 批量改价会跳过已单独定价的装备，保留原价。

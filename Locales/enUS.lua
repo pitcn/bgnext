@@ -328,15 +328,24 @@ L["角色总览的团本区默认隐藏未满级角色，可在设置中恢复�
 L["新增起始金额窗口：入本后余额须明确确认，也可手动记录或删除；采样金额不代表入本前余额。"] = "Added a starting-amount window: explicitly confirm a balance sampled after entry, or record and delete it manually. A sample does not represent the balance before entry."
 L["对账步骤提示更清楚，接收超时可重新开始；复制前确认覆盖风险，未匹配的本地金额可能清空。"] = "Clearer reconciliation steps and recovery after a receive timeout; confirm overwrite risks before copying, including possible clearing of unmatched local amounts."
 L["尚待游戏内验收：三语布局、真实交易私聊、满级筛选、起始金额采样与对账接收复制。"] = "Pending in-game acceptance: three-language layouts, real trade whispers, level-cap filtering, starting-amount sampling and reconciliation reception/copying."
+L["角色总览可在设置中逐个显示或隐藏自己的角色，并可一键恢复显示。"] = "Show or hide individual own characters in overview Settings, with a restore-all option."
+L["修复角色总览部分物品图标的报错。"] = "Fixed errors from some item icons in character overview."
+L["修复专业CD设置勾选状态与原有单项记录显示不一致的问题。"] = "Fixed profession cooldown checkboxes disagreeing with legacy individual-column display settings."
+L["无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。"] = "Forever bid increments have 13 configurable tiers: defaults are +10 at 100–199 gold, +50 at 200–1999 and +100 at 2000–4999; existing preferences are preserved."
+L["装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。"] = "Expanded the Titan and Forever equipment catalog, acquisition sources and Chinese names; filter by slot, source, item level, bind-on-equip and active class profile."
+L["修复拍卖数字显示的本地化问题。"] = "Fixed localized auction number formatting."
+L["修复界面样式影响其他控件颜色的问题。"] = "Fixed interface styles affecting other controls’ colors."
+L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。"] = "Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, catalog filters and availability, number display and three-language/two-theme layouts. Static catalog data does not guarantee live item or recipe availability; Traditional Chinese source names currently use Simplified Chinese."
     ns.updateText_now = {
-        "BGNext 0.8.43",
-        L["批量改价会跳过已单独定价的装备，保留原价。"],
-        L["悬停掉落拍卖入口可预览物品、数量和起拍价；到期装备超过12件时提示未显示数量。"],
-        L["开启交易成功私聊通报后，明细默认包含双方金额和物品，可单独关闭；团队频道仍只通报结果。"],
-        L["角色总览的团本区默认隐藏未满级角色，可在设置中恢复显示。"],
-        L["新增起始金额窗口：入本后余额须明确确认，也可手动记录或删除；采样金额不代表入本前余额。"],
-        L["对账步骤提示更清楚，接收超时可重新开始；复制前确认覆盖风险，未匹配的本地金额可能清空。"],
-        L["尚待游戏内验收：三语布局、真实交易私聊、满级筛选、起始金额采样与对账接收复制。"],
+        "BGNext 0.8.44",
+        L["角色总览可在设置中逐个显示或隐藏自己的角色，并可一键恢复显示。"],
+        L["修复角色总览部分物品图标的报错。"],
+        L["修复专业CD设置勾选状态与原有单项记录显示不一致的问题。"],
+        L["无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。"],
+        L["装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。"],
+        L["修复拍卖数字显示的本地化问题。"],
+        L["修复界面样式影响其他控件颜色的问题。"],
+        L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。"],
     }
 end
 
