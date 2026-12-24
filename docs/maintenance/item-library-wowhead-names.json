@@ -1,0 +1,416 @@
+{
+ "scope": "Chinese names only, read on 2026-12-24 from Wowhead Simplified Chinese pages; the English name on the same page id was checked against the source fact. No page text is stored.",
+ "forever": {
+  "quests": {
+   "1318": {
+    "zh": "戈多克食人魔的事务",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=1318"
+   },
+   "2418": {
+    "zh": "能量石",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=2418"
+   },
+   "3341": {
+    "zh": "寒冰之王",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=3341"
+   },
+   "3525": {
+    "zh": "封印神像",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=3525"
+   },
+   "3636": {
+    "zh": "与圣光同在",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=3636"
+   },
+   "3802": {
+    "zh": "黑铁的遗产",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=3802"
+   },
+   "4004": {
+    "zh": "拯救公主？",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4004"
+   },
+   "4024": {
+    "zh": "烈焰精华",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4024"
+   },
+   "4063": {
+    "zh": "机器的崛起",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4063"
+   },
+   "4126": {
+    "zh": "霍尔雷·黑须",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4126"
+   },
+   "4132": {
+    "zh": "行动：杀死安格弗将军",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4132"
+   },
+   "4136": {
+    "zh": "雷布里·斯库比格特",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4136"
+   },
+   "4201": {
+    "zh": "爱情药水",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4201"
+   },
+   "4242": {
+    "zh": "被遗弃的希望",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4242"
+   },
+   "4263": {
+    "zh": "伊森迪奥斯！",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4263"
+   },
+   "4286": {
+    "zh": "好东西",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4286"
+   },
+   "4322": {
+    "zh": "冲破牢笼！",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4322"
+   },
+   "4363": {
+    "zh": "语出惊人的公主",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4363"
+   },
+   "4701": {
+    "zh": "座狼之源",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4701"
+   },
+   "4724": {
+    "zh": "座狼的首领",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4724"
+   },
+   "4734": {
+    "zh": "冷冻龙蛋",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4734"
+   },
+   "4743": {
+    "zh": "晋升印章",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4743"
+   },
+   "4765": {
+    "zh": "瑞治维尔的箱子",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4765"
+   },
+   "4771": {
+    "zh": "黎明先锋",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4771"
+   },
+   "4866": {
+    "zh": "蛛后的乳汁",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4866"
+   },
+   "4903": {
+    "zh": "高图斯的命令",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=4903"
+   },
+   "5081": {
+    "zh": "麦克斯韦尔的任务",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=5081"
+   },
+   "5125": {
+    "zh": "奥里克斯的清算",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=5125"
+   },
+   "5466": {
+    "zh": "巫妖莱斯·霜语",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=5466"
+   },
+   "5519": {
+    "zh": "戈多克食人魔装",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=5519"
+   },
+   "6163": {
+    "zh": "吞咽者拉姆斯登",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=6163"
+   },
+   "6502": {
+    "zh": "龙火护符",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=6502"
+   },
+   "6521": {
+    "zh": "邪恶的盟友",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=6521"
+   },
+   "7201": {
+    "zh": "最后的元素",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7201"
+   },
+   "7462": {
+    "zh": "辛德拉的宝藏",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7462"
+   },
+   "7483": {
+    "zh": "急速圣典",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7483"
+   },
+   "7484": {
+    "zh": "专注圣典",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7484"
+   },
+   "7488": {
+    "zh": "蕾瑟塔蒂丝的网",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7488"
+   },
+   "7498": {
+    "zh": "迦罗娜：潜行与诡计研究",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7498"
+   },
+   "7499": {
+    "zh": "防御宝典",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7499"
+   },
+   "7500": {
+    "zh": "奥法师的食谱",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7500"
+   },
+   "7501": {
+    "zh": "圣光之力",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7501"
+   },
+   "7502": {
+    "zh": "束缚之影",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7502"
+   },
+   "7503": {
+    "zh": "最伟大的猎手",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7503"
+   },
+   "7504": {
+    "zh": "光明不会告诉你的事情",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7504"
+   },
+   "7505": {
+    "zh": "你与冰霜震击",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7505"
+   },
+   "7506": {
+    "zh": "翡翠梦境……",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7506"
+   },
+   "7509": {
+    "zh": "铸造奎尔塞拉",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7509"
+   },
+   "7604": {
+    "zh": "瑟银兄弟会契约",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7604"
+   },
+   "7649": {
+    "zh": "魔化瑟银板甲：第一卷",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7649"
+   },
+   "7650": {
+    "zh": "魔化瑟银板甲：第二卷",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7650"
+   },
+   "7651": {
+    "zh": "魔化瑟银板甲：第三卷",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7651"
+   },
+   "7877": {
+    "zh": "辛德拉的宝藏",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=7877"
+   },
+   "8619": {
+    "zh": "黎明长者",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8619"
+   },
+   "8644": {
+    "zh": "石墙长者",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8644"
+   },
+   "8727": {
+    "zh": "远风长者",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8727"
+   },
+   "8945": {
+    "zh": "死人的请求",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8945"
+   },
+   "8951": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8951"
+   },
+   "8952": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8952"
+   },
+   "8953": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8953"
+   },
+   "8954": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8954"
+   },
+   "8955": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8955"
+   },
+   "8957": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8957"
+   },
+   "8958": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8958"
+   },
+   "8959": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8959"
+   },
+   "8996": {
+    "zh": "向伯德雷回复",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=8996"
+   },
+   "9016": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=9016"
+   },
+   "9017": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=9017"
+   },
+   "9019": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=9019"
+   },
+   "9021": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=9021"
+   },
+   "9022": {
+    "zh": "告别安泰恩",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/quest=9022"
+   }
+  }
+ },
+ "titan": {
+  "names": {
+   "Goraluk Anvilcrack": {
+    "zh": "古拉鲁克",
+    "en": "Goraluk Anvilcrack",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/npc=10899"
+   },
+   "Princess Moira Bronzebeard": {
+    "zh": "铁炉堡公主茉艾拉·铜须",
+    "en": "Princess Moira Bronzebeard",
+    "version": "classic",
+    "url": "https://www.wowhead.com/classic/cn/npc=8929"
+   },
+   "Nazan": {
+    "zh": "纳杉",
+    "en": "Nazan",
+    "version": "tbc",
+    "url": "https://www.wowhead.com/tbc/cn/npc=17536"
+   },
+   "Vazruden": {
+    "zh": "瓦兹德",
+    "en": "Vazruden",
+    "version": "tbc",
+    "url": "https://www.wowhead.com/tbc/cn/npc=17537"
+   },
+   "Skarvald the Constructor": {
+    "zh": "建筑师斯卡瓦尔德",
+    "en": "Skarvald the Constructor",
+    "version": "wotlk",
+    "url": "https://www.wowhead.com/wotlk/cn/npc=24200"
+   },
+   "Dalronn the Controller": {
+    "zh": "控制者达尔隆",
+    "en": "Dalronn the Controller",
+    "version": "wotlk",
+    "url": "https://www.wowhead.com/wotlk/cn/npc=24201"
+   },
+   "Ick": {
+    "zh": "伊克",
+    "en": "Ick",
+    "version": "retail",
+    "url": "https://www.wowhead.com/cn/npc=36476"
+   }
+  },
+  "npcs": {
+   "28860": {
+    "zh": "萨塔里奥",
+    "en": "Sartharion",
+    "version": "wotlk",
+    "url": "https://www.wowhead.com/wotlk/cn/npc=28860"
+   }
+  }
+ }
+}

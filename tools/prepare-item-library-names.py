@@ -49,6 +49,9 @@ STANDINGS = {"Hated": 1, "Hostile": 2, "Unfriendly": 3, "Neutral": 4, "Friendly"
 TERMS = {"Trash": "小怪", "Plans": "计划"}  # terms already used by the repository's own data
 
 SOURCES = json.loads((ROOT / "docs/maintenance/item-library-sources.json").read_text("utf-8"))
+# Chinese names read from Wowhead's Simplified Chinese pages (name facts only, with the page that shows each).
+WOWHEAD_PATH = ROOT / "docs/maintenance/item-library-wowhead-names.json"
+WOWHEAD = json.loads(WOWHEAD_PATH.read_text("utf-8")) if WOWHEAD_PATH.exists() else {}
 
 
 def norm(text):
@@ -62,6 +65,10 @@ class Family:
         self.creature_cache = supplement["creatureCache"] if name == "forever" else {}
         self.quest_cache = supplement["questCache"] if name == "forever" else {}
         self.quest_comments = supplement["questComments"] if name == "forever" else {}
+        wowhead = WOWHEAD.get(name, {})
+        self.wh_quests = {k: v["zh"] for k, v in wowhead.get("quests", {}).items()}
+        self.wh_npcs = {k: v["zh"] for k, v in wowhead.get("npcs", {}).items()}
+        self.wh_names = {k: v["zh"] for k, v in wowhead.get("names", {}).items()}
         t = lambda locale, table: {r["ID"]: r for r in tables[f"{name}.{locale}.{table}"]}
         self.zh = {k: t("zhCN", k) for k in ("Map", "Encounter", "Dungeon", "Area", "Faction",
                                              "Currency", "Creature", "Holiday", "Skill", "Class", "Global", "Subclass",
@@ -218,6 +225,10 @@ class Resolver:
         if zh:
             self.note("miaoying", raw, text)
             return zh, text
+        zh = self.fam.wh_names.get(text)
+        if zh:
+            self.note("wowhead", raw, text)
+            return zh, text
         self.note("unresolved", raw, text)
         if role in ("boss", "place"):
             return "{" + role + "}", text
@@ -261,6 +272,10 @@ class Resolver:
             if cached:
                 self.note("client-cache", raw, name or segment)
                 return cached, name
+            wh = self.fam.wh_npcs.get(str(number))
+            if wh:
+                self.note("wowhead", raw, name or segment)
+                return wh, name
             if not name:
                 self.note("unresolved", raw, segment)
                 return "{npc}", ""
@@ -381,6 +396,9 @@ class Resolver:
         if comment:
             self.note("miaoying", raw, text)
             return comment[0], english
+        if number in self.fam.wh_quests:
+            self.note("wowhead", raw, text)
+            return self.fam.wh_quests[number], english
         self.note("unresolved", raw, text)
         return "{quest}", "{quest}"
 
@@ -464,7 +482,9 @@ def emit(results, bundle, raw):
              "BG = BG or {}", "BG.BGNext = BG.BGNext or {}", "local M = {}"]
     inventory = {"scope": "Name resolution only; no acquisition facts are added or removed",
                  "bundleSha256": hashlib.sha256(raw).hexdigest(),
-                 "supplementSha256": bundle["supplementSha256"], "queries": bundle["queries"],
+                 "supplementSha256": bundle["supplementSha256"],
+                 "wowheadNamesSha256": hashlib.sha256(WOWHEAD_PATH.read_bytes()).hexdigest() if WOWHEAD_PATH.exists() else "",
+                 "queries": bundle["queries"],
                  "targets": bundle["targets"], "families": {}}
     for family, (fam, res, seen) in results.items():
         lines.append("M.%s = {" % family)
@@ -500,7 +520,7 @@ def emit(results, bundle, raw):
         lines.append("}")
         unresolved_quests = sorted({int(t.split(":")[1]) for _, t in res.log["unresolved"] if t.startswith("quest:")})
         origins = {status: len({t for _, t in res.log[status]})
-                   for status in ("official", "official-match", "client-cache", "miaoying", "carried-chinese", "term")}
+                   for status in ("official", "official-match", "client-cache", "miaoying", "wowhead", "carried-chinese", "term")}
         inventory["families"][family] = {
             "detailCount": len(seen), "placeholderDetails": dict(counts),
             "carriedChinese": sorted({t for _, t in res.log["carried-chinese"]}),

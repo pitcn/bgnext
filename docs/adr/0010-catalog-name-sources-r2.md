@@ -35,3 +35,13 @@ running client's localized item/spell name, and then to a neutral phrase. A numb
 `docs/maintenance/item-library-names.json` (bundle hashes, per-origin counts, unresolved lists,
 conflicts, cache/author title disagreements). No acquisition fact, persistent field or message is added.
 Real-client display has not been verified in game.
+
+## Wowhead Simplified Chinese names (last priority)
+
+For names no earlier source has, `docs/maintenance/item-library-wowhead-names.json` records Chinese
+names read on 2026-12-24 from Wowhead's Simplified Chinese pages (quest, NPC by id; the English page
+of the same id was compared with the source fact). Only the name is stored, with the client
+version page it came from and its address; page text, comments and images are not copied. It ranks
+after official data, the client cache and the authorized names. A page that only shows the English
+name in brackets, or no page, leaves the neutral phrase. Names from another game version are kept
+only for the same object and are labelled with that version. Forever world bosses/world drops are not added.
