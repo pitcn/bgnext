@@ -24,6 +24,7 @@ local suites = {
     "tests/test_mail_tab_lazy.lua",
     "tests/test_forever_defaults_migration.lua",
     "tests/test_bid_increment.lua",
+    "tests/test_bid_default_steps.lua",
     "tests/test_db_raid_labels.lua",
     "tests/test_wages_finite.lua",
     "tests/test_split_division_guards.lua",
