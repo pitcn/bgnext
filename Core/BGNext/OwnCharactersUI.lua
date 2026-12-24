@@ -929,6 +929,45 @@ local function acquireItemButton(parent, index)
     return item
 end
 
+-- Validate at the rendering boundary: snapshots and cache APIs may have no
+-- icon yet. Do not let a boolean, nil or an invalid file ID reach the setter.
+local function usableItemIcon(value)
+    if type(value) == "number" and value > 0 and value < math.huge
+        and value == math.floor(value) then return value end
+    if type(value) == "string" and value:find("%S") then return value end
+end
+
+local function resolveItemIcon(item)
+    local texture = usableItemIcon(item.icon)
+    if texture then return texture end
+    local keys = {}
+    if type(item.itemId) == "number" and item.itemId > 0 and item.itemId < math.huge
+        and item.itemId == math.floor(item.itemId) then
+        keys[#keys + 1] = item.itemId
+    end
+    if type(item.link) == "string" then
+        local link = item.link:gsub("^|c%x%x%x%x%x%x%x%x", "")
+        local id = tonumber(link:match("^item:(%d+)$") or link:match("^item:(%d+):")
+            or link:match("^|Hitem:(%d+)[:|]"))
+        if id and id > 0 and id < math.huge then keys[#keys + 1] = item.link end
+    end
+    for _, key in ipairs(keys) do
+        local function try(fn)
+            if type(fn) ~= "function" then return nil end
+            local ok, value = pcall(fn, key)
+            if ok then return usableItemIcon(value) end
+        end
+        texture = try(type(C_Item) == "table" and C_Item.GetItemIconByID) or try(GetItemIcon)
+        if texture then return texture end
+    end
+end
+
+local function clearItemButton(button)
+    local texture = button:GetNormalTexture()
+    if texture then texture:SetTexture(nil) end
+    button.__item, button.__section, button.__row = nil, nil, nil
+end
+
 -- The number belongs to the icon button itself (OVERLAY layer), so it draws
 -- above the button's own icon texture instead of behind it.
 local function itemLevelText(button)
@@ -1000,6 +1039,7 @@ local function resetPool()
     for _, item in ipairs(pool.textures) do item:Hide() end
     for _, item in ipairs(pool.buttons) do item:Hide() end
     for _, item in ipairs(pool.itemButtons) do
+        clearItemButton(item)
         if item.__levelText then
             item.__levelText:SetText("")
             item.__levelText:Hide()
@@ -1327,7 +1367,8 @@ function M.Draw(layout)
                     elseif cell.state == "items" then
                         for slot, item in ipairs(cell.items) do
                             local icon = nextItemButton()
-                            icon:SetNormalTexture(item.icon or (type(GetItemIcon) == "function" and GetItemIcon(item.itemId)))
+                            local texture = resolveItemIcon(item)
+                            if texture then icon:SetNormalTexture(texture) end
                             icon:SetSize(M.metrics.iconSize, M.metrics.iconSize)
                             icon:SetPoint("LEFT", frame, "TOPLEFT",
                                 M.metrics.padding + column.x + (slot - 1) * (M.metrics.iconSize + M.metrics.iconGap),
