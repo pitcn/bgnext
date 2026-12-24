@@ -382,6 +382,7 @@ local function provider()
         family = family,
         catalog = catalog,
         snapshots = snapshots,
+        hiddenCharacters = Model and Model.hiddenCharacters(root, family) or nil,
         characterOrder = Model and Model.customCharacterOrder(root, family) or nil,
         sortMode = settings and settings.sortMode(root) or "default",
         maxLevel = BG.BGNext.OwnCharactersAdapters.readMaxLevel(_G),

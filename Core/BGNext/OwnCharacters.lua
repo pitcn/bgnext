@@ -555,6 +555,63 @@ local function identityKey(realmId, player)
     return tostring(realmId) .. "\031" .. player
 end
 
+-- Manual display preference only. Missing/malformed entries mean visible;
+-- reads neither migrate nor infer intent from levels, ranks or old deletions.
+function M.isCharacterHidden(root, clientFamily, realmId, player)
+    local store = type(root) == "table" and root.roleOverviewHiddenCharacters or nil
+    local family = type(store) == "table" and store[clientFamily] or nil
+    local realm = type(family) == "table" and family[realmId] or nil
+    return type(realm) == "table" and realm[player] == true or false
+end
+
+function M.setCharacterVisible(root, clientFamily, realmId, player, visible)
+    if not supportsCharacterOrder(clientFamily) or not validIdentity(realmId, player)
+        or type(visible) ~= "boolean" or not M.get(root, clientFamily, realmId, player) then return false end
+    local store = type(root.roleOverviewHiddenCharacters) == "table" and root.roleOverviewHiddenCharacters or nil
+    if visible then
+        local family = store and store[clientFamily]
+        local realm = type(family) == "table" and family[realmId] or nil
+        if type(realm) == "table" then
+            realm[player] = nil
+            if next(realm) == nil then family[realmId] = nil end
+            if next(family) == nil then store[clientFamily] = nil end
+        end
+    else
+        if not store then store = {}; root.roleOverviewHiddenCharacters = store end
+        if type(store[clientFamily]) ~= "table" then store[clientFamily] = {} end
+        local family = store[clientFamily]
+        if type(family[realmId]) ~= "table" then family[realmId] = {} end
+        family[realmId][player] = true
+    end
+    return true
+end
+
+-- Supply a validated family-scoped map to the pure view. Stale preferences
+-- are never counted as characters or used to discover any additional data.
+function M.hiddenCharacters(root, clientFamily)
+    local hidden = {}
+    for _, snapshot in ipairs(M.list(root, clientFamily)) do
+        if M.isCharacterHidden(root, clientFamily, snapshot.realmId, snapshot.player) then
+            hidden[snapshot.realmId] = hidden[snapshot.realmId] or {}
+            hidden[snapshot.realmId][snapshot.player] = true
+        end
+    end
+    return hidden
+end
+
+function M.hiddenCharacterCount(root, clientFamily)
+    local count = 0
+    for _, realm in pairs(M.hiddenCharacters(root, clientFamily)) do
+        for _ in pairs(realm) do count = count + 1 end
+    end
+    return count
+end
+
+function M.showAllCharacters(root, clientFamily)
+    local store = type(root) == "table" and root.roleOverviewHiddenCharacters or nil
+    if type(store) == "table" and isKey(clientFamily) then store[clientFamily] = nil end
+end
+
 -- Rebuilds order from current snapshots on every read. Corrupt, duplicate, and
 -- stale saved entries are ignored; unranked current snapshots follow the legacy
 -- deterministic list order.
@@ -768,6 +825,7 @@ function M.delete(root, clientFamily, realmId, player)
     local realm = realmTable(root, clientFamily, realmId, false)
     if not realm or type(player) ~= "string" then return false end
     if realm[player] == nil then return false end
+    M.setCharacterVisible(root, clientFamily, realmId, player, true)
     realm[player] = nil
     local storage = type(root.roleOverviewCharacterOrder) == "table" and root.roleOverviewCharacterOrder or nil
     local order = storage and storage[clientFamily] or nil
@@ -790,6 +848,7 @@ end
 function M.clearFamily(root, clientFamily)
     local store = type(root) == "table" and root.ownCharacters or nil
     if not isKey(clientFamily) then return end
+    M.showAllCharacters(root, clientFamily)
     if type(store) == "table" then store[clientFamily] = nil end
     if type(root) == "table" and type(root.roleOverviewCharacterOrder) == "table" then
         root.roleOverviewCharacterOrder[clientFamily] = nil
@@ -800,6 +859,7 @@ function M.clearAll(root)
     if type(root) ~= "table" then return end
     root.ownCharacters = {}
     root.roleOverviewCharacterOrder = {}
+    root.roleOverviewHiddenCharacters = {}
 end
 
 BG.BGNext.OwnCharacters = M

@@ -612,13 +612,17 @@ function M.layout(projection)
     local hidden = projection.hiddenByLevelCount
     if projection.unsupported == true then
         emptyText = L["该版本角色总览适配中。"]
+    elseif projection.isEmpty == true and (projection.hiddenCharacterCount or 0) > 0 then
+        emptyText = L["角色已隐藏或被等级筛选。请到“设置 → 角色总览”重新勾选显示，或显示全部已隐藏角色。"]
     elseif projection.isEmpty == true and type(hidden) == "number" and hidden > 0 then
         emptyText = string.format(L["已记录 %d 个未满级角色，当前被“只看满级角色”过滤。可在“设置 → 角色总览”取消勾选“只看满级角色”。"], hidden)
     end
 
+    local recovery = projection.isEmpty == true and (projection.hiddenCharacterCount or 0) > 0
     return {
-        width = projection.width,
-        height = projection.height,
+        width = recovery and math.max(projection.width, 400) or projection.width,
+        height = recovery and math.max(projection.height, 96) or projection.height,
+        recovery = recovery,
         isEmpty = projection.isEmpty == true,
         emptyText = emptyText,
         characterCount = projection.characterCount,
@@ -1178,7 +1182,9 @@ function M.Draw(layout)
     if layout.isEmpty then
         local message = nextText()
         message:SetPoint("TOPLEFT", frame, M.metrics.padding, layout.sections[1].titleY)
-        message:SetSize(layout.width - M.metrics.padding * 2, M.metrics.sectionTitleHeight)
+        message:SetSize(layout.width - M.metrics.padding * 2,
+            layout.recovery and layout.height - M.metrics.padding * 2 or M.metrics.sectionTitleHeight)
+        message:SetWordWrap(layout.recovery == true)
         message:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
         message:SetText(layout.emptyText)
         return
@@ -1402,7 +1408,7 @@ function M.Draw(layout)
                 M.rowCenterY(section.totalsY))
             label:SetSize(M.metrics.nameColumnWidth, M.metrics.totalsRowHeight)
             label:SetTextColor(M.colors.hint.r, M.colors.hint.g, M.colors.hint.b)
-            label:SetText(L["合计"])
+            label:SetText(L["合计（当前显示）"])
             for _, column in ipairs(section.columns) do
                 local total = section.totals[column.id]
                 if type(total) == "number" then

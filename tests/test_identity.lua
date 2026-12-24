@@ -3,7 +3,7 @@ return function(test)
     local identity = dofile("Core/BGNext/Identity.lua")
 
     test.eq(identity.projectName, "BGNext", "project name")
-    test.eq(identity.version, "0.8.43", "BGNext release version")
+    test.eq(identity.version, "0.8.43-character-visibility-test", "BGNext local test version")
     test.eq(identity.upstreamName, "BGLite", "upstream name")
     test.eq(identity.upstreamVersion, "2.4.2", "upstream version")
     test.eq(identity.protocolVersion, "2.4.0", "BGLite compatibility version")

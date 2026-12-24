@@ -75,6 +75,23 @@ return function(test)
     test.eq(Model.get(root, "titan", 123, "Piti") ~= nil, true, "the snapshot reached storage")
     test.eq(apiCalls.raidInfo, 0, "ordinary event collection never requests raid data")
 
+    -- The login/full-collection path and later scoped money/bag refreshes keep
+    -- manual display preferences, while still observing the logged-in owner.
+    local hiddenDeps, hiddenRoot = build()
+    Runtime.collectAndStore(hiddenDeps)
+    Model.setCharacterVisible(hiddenRoot, "titan", 123, "Piti", false)
+    hiddenDeps.api.GetMoney = function() return 70000 end
+    Runtime.collectAndStore(hiddenDeps)
+    test.eq(Model.isCharacterHidden(hiddenRoot, "titan", 123, "Piti"), true, "login/full refresh preserves hidden preference")
+    test.eq(Model.get(hiddenRoot, "titan", 123, "Piti").money, 70000, "hidden owner still collected")
+    hiddenDeps.api.GetMoney = function() return 80000 end
+    Runtime.collectAndStore(hiddenDeps, { money = true, resources = true })
+    test.eq(Model.isCharacterHidden(hiddenRoot, "titan", 123, "Piti"), true, "money/bag refresh preserves hiding")
+    test.eq(Model.get(hiddenRoot, "titan", 123, "Piti").money, 80000, "scoped refresh still updates hidden owner")
+    local Reloaded = dofile("Core/BGNext/OwnCharacters.lua")
+    test.eq(Reloaded.isCharacterHidden(hiddenRoot, "titan", 123, "Piti"), true, "reloading model retains saved preference")
+    Model.setCharacterVisible(hiddenRoot, "titan", 123, "Piti", true)
+
     -- A MoP farm harvest is observed from the current player's localized
     -- self-loot line, then stored only as a daily completion fact. A later
     -- full collection preserves it until Blizzard's daily reset boundary.

@@ -1,5 +1,31 @@
 # BGNext data inventory
 
+## Manual own-character visibility (2026-12-24 local test build)
+
+`BiaoGe.BGNext.roleOverviewHiddenCharacters[clientFamily][realmId][player]`
+stores only `true` entries for manually hidden, already recorded own characters.
+Subject/source: the owner's existing local snapshot identity and explicit
+checkbox choice; `player` is the complete stored name, including Forever's
+two-part identity. Purpose: hide that row in both overview sections without
+deleting its latest snapshot, stopping collection or altering saved order.
+No account scan, other-player data, profile, time series or inferred preference.
+Storage: existing local SavedVariables only, no additional schema version or
+automatic migration. Absent/malformed entries mean visible; reads never write.
+Retention: until rechecked, Show All Hidden Characters for that family,
+matching character deletion, family clear or all-character/BGNext data clear.
+Column and order resets preserve hiding. Recipients: owner UI only; no chat,
+addon messages, export or external transmission. Controls: every recorded
+character remains in Settings, with checkbox, hidden status and family count;
+the bulk restore clears only the current family's hidden map. Unknown identities
+cannot be added through the setter. Cross-realm/family/full-name keys stay
+isolated. Totals include only displayed resource rows, with an explicit label;
+an all-hidden empty state directs the owner to Settings. Risks: accidental
+hiding and misunderstood smaller totals; reversible controls mitigate both.
+Tests use synthetic roots and API stubs only; live layout, logout/reload and
+client event order remain unverified. No third-party source/assets or baseline
+runtime algorithm is imported. Baseline overrides are limited to six new
+locale entries per language and the explicit local-test TOC version marker.
+
 ## C3 local starting amount (2026-12-23)
 
 All fields below live only under `BiaoGe.BGNext`; recipients: the owner's local
