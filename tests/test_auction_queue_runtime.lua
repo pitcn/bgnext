@@ -269,6 +269,27 @@ return function(test)
 
     local M = dofile("Core/BGNext/AuctionQueueRuntime.lua")
 
+    -- The hover projection resolves real scheme prices without initializing a
+    -- scheme, queueing loot or converting gold to copper.
+    local stubStore, oldRoot = BG.BGNext.AuctionPriceStore, BG.BGNext.DB
+    local realStore = dofile("Core/BGNext/AuctionPriceStore.lua")
+    BG.BGNext.AuctionPriceStore = stubStore
+    stubStore.resolveLeaderPriceDetail = realStore.resolveLeaderPriceDetail
+    local family = BG.BGNext.AuctionPreSend.clientFamily()
+    BG.BGNext.DB = {}
+    test.eq(M.previewPrice(1001), nil, "missing scheme stays unresolved")
+    test.eq(next(BG.BGNext.DB), nil, "hover does not create storage")
+    local prices = realStore.ensureLeaderRaid(BG.BGNext.DB, family, BG.FB1, 500)
+    realStore.setLeaderItemPrice(BG.BGNext.DB, family, BG.FB1, "p1", 1001, 0)
+    test.eq(M.previewPrice(1001), 0, "hover retains an explicit zero gold price")
+    test.eq(M.previewPrice(1002), 500, "hover shows inherited price in gold")
+    local second = realStore.createPreset(BG.BGNext.DB, family, BG.FB1, "Second", 725)
+    realStore.selectPreset(BG.BGNext.DB, family, BG.FB1, second)
+    test.eq(M.previewPrice(1001), 725, "hover follows the current active scheme")
+    test.eq(prices.presets.p1.itemPrices[1001], 0, "hover never changes the old scheme")
+    stubStore.resolveLeaderPriceDetail = defaultResolve
+    BG.BGNext.DB = oldRoot
+
     local compact = M.windowLayout(768, 0)
     test.eq(compact.width, 420, "queue window uses the compact reviewed width")
     test.eq(compact.height, compact.emptyHeight, "empty queue has a deliberate empty-state height")

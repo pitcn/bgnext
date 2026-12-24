@@ -136,6 +136,7 @@ end
 function M.ensureRoot(saved)
     saved.BGNext = type(saved.BGNext) == "table" and saved.BGNext or {}
     local root = saved.BGNext
+    if BG.BGNext.StartingBalance then BG.BGNext.StartingBalance.prune(root, serverNow()) end
     local generation = root.billResetGeneration
     root.billResetGeneration = type(generation) == "number" and generation >= 0
         and generation < 9007199254740991 and generation == math.floor(generation) and generation or 0
@@ -235,6 +236,7 @@ function M.beginRaid(root, raidId, now)
 end
 
 function M.purgeExpired(root, now)
+    if BG.BGNext.StartingBalance then BG.BGNext.StartingBalance.prune(root, now) end
     local expiresAt = root.currentSettlement.expiresAt
     if expiresAt and now >= expiresAt then
         M.clearSettlement(root)

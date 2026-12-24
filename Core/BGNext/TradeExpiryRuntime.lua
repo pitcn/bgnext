@@ -327,6 +327,12 @@ local function createFrame(L)
     frame.empty:SetText(L["背包里没有可交易的装备。"])
     frame.buttons = {}
     for i = 1, 12 do frame.buttons[i] = makeRow(frame, i) end
+    frame.locale = L
+    frame.overflow = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    frame.overflow:SetPoint("TOPLEFT", 14, -348)
+    frame.overflow:SetPoint("BOTTOMRIGHT", -14, 10)
+    frame.overflow:SetJustifyH("LEFT")
+    frame.overflow:Hide()
     frame.tbl = {}
     -- Preview look only (classic is untouched): panel ground + hairline, glyph
     -- close button, hover wash on the fixed pool of twelve rows.
@@ -345,9 +351,13 @@ local function createFrame(L)
     return frame
 end
 
-local function updateFrame(frame, entries)
+function M.updateFrame(frame, entries)
     frame.tbl = entries
     if not frame:IsShown() then return end
+    local L = frame.locale or setmetatable({}, { __index = function(_, key) return key end })
+    local omitted = math.max(0, #entries - #frame.buttons)
+    frame.overflow:SetText(omitted > 0 and string.format(L["另有 %d 件装备未显示。"], omitted) or "")
+    frame.overflow:SetShown(omitted > 0)
     frame.empty:SetShown(#entries == 0)
     for i, row in ipairs(frame.buttons) do
         local entry = entries[i]
@@ -383,7 +393,7 @@ function M.install(ns)
         end,
         mutedUntil = function() return BiaoGe and tonumber(BiaoGe.lastGuoQiTime) or 0 end,
         scan = M.scanBags,
-        updateView = function(entries) updateFrame(frame, entries) end,
+        updateView = function(entries) M.updateFrame(frame, entries) end,
         notify = function()
             if BG.FrameLootMsg and BG.FrameLootMsg.AddMessage then
                 local details = "|HBGNext:BiaoGeGuoQi:" .. L["详细"] .. "|h[" .. L["详细"] .. "]|h"

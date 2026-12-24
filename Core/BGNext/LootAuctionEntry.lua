@@ -214,6 +214,11 @@ local function install()
         GameTooltip:ClearLines()
         tipLine("title", L["拍卖当前掉落"], true, 1, 1, 1)
         tipLine("body", L["把当前可拍物品加入待拍队列，仍需逐件确认。"], true, 1, 0.82, 0)
+        for _, item in ipairs(M.collectEligibleLoot()) do
+            local price = type(Runtime.previewPrice) == "function" and Runtime.previewPrice(item.itemId) or nil
+            local value = price ~= nil and (tostring(price) .. " G") or L["待输入"]
+            tipLine("body", string.format(L["%s ×%d，起拍价：%s"], item.link, item.quantity, value), true, 1, 1, 1)
+        end
         if self.blockReason then
             tipLine("danger", reasonText(self.blockReason), true, 1, 0.2, 0.2)
         end

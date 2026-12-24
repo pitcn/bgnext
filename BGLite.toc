@@ -6,7 +6,7 @@
 ## X-Upstream-Author: CQZS (Lite)
 ## X-Project: BGNext
 ## X-Upstream: BGLite 2.4.2
-## X-BGNext-Version: 0.8.42
+## X-BGNext-Version: 0.8.43
 ## LoadOnDemand: 0
 ## SavedVariables: BiaoGe
 ## Version: 2.4.2
@@ -27,6 +27,7 @@ Core\BGNext\Identity.lua
 Core\BGNext\AuctionHelp.lua
 Core\BGNext\FeatureCatalog.lua
 Core\BGNext\ConflictGuard.lua
+Core\BGNext\StartingBalance.lua
 Core\BGNext\DataLifecycle.lua
 Core\BGNext\FeatureSettings.lua
 Core\BGNext\RaidWelcome.lua
@@ -35,6 +36,8 @@ Core\BGNext\LeaderToolsView.lua
 Core\BGNext\AutoClearGuard.lua
 Core\BGNext\BillResetPrompt.lua
 Core\BGNext\BillResetPromptUI.lua
+Core\BGNext\StartingBalanceRuntime.lua
+Core\BGNext\StartingBalanceUI.lua
 Core\BGNext\AuctionPriceStore.lua
 Core\BGNext\AuctionPriceCatalog.lua
 Core\BGNext\AuctionPriceCodec.lua

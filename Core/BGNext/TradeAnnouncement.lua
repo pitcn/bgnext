@@ -13,9 +13,33 @@ BG.BGNext = BG.BGNext or {}
 -- closing the trade window announces nothing. Each trade window announces at
 -- most once, so a repeated completion message or a rapid succession of trades
 -- can never double-send or cross-contaminate. The message carries only the
--- trade target's name and the result; no items, gold or other-player data are
--- broadcast, and nothing is stored or archived.
+-- trade target's name and the result in group chat. An enabled whisper may
+-- include only this window's accepted offer; it is never stored or archived.
 local M = {}
+
+-- Copper and ordinary trade slots are captured only at acceptance, in memory.
+-- Never use the integer-gold settlement values or a previous window's data.
+local function readSide(moneyFn, linkFn, infoFn, L)
+    if type(moneyFn) ~= "function" or type(linkFn) ~= "function" or type(infoFn) ~= "function" then return end
+    local ok, copper = pcall(moneyFn)
+    if not ok or type(copper) ~= "number" or copper < 0 or copper >= 1e14 or copper % 1 ~= 0 then return end
+    local parts = { string.format(L["%d金%d银%d铜"], math.floor(copper / 10000),
+        math.floor(copper / 100) % 100, copper % 100) }
+    for i = 1, 6 do
+        local got, link = pcall(linkFn, i)
+        local infoOk, itemName, icon, count = pcall(infoFn, i)
+        if not got or not infoOk then return end
+        if link == nil and (itemName ~= nil or icon ~= nil or (count ~= nil and count ~= 0)) then return end
+        if link ~= nil then
+            if type(link) ~= "string" then return end
+            local name = link:match("|Hitem:%d+:[^|]*|h%[([^%]|]+)%]|h")
+            if not name or name:find("[%c]") or not infoOk or type(count) ~= "number"
+                or count < 1 or count > 100000 or count % 1 ~= 0 then return end
+            parts[#parts + 1] = string.format("%s×%d", name, count)
+        end
+    end
+    return table.concat(parts, ", ")
+end
 
 function M.isFeatureEnabled()
     local settings = BG.BGNext.FeatureSettings
@@ -86,15 +110,20 @@ local FALLBACK_L = setmetatable({}, {
 })
 
 -- Renders the localized announcement text. The message reuses the strings the
--- settings already localize; the trailing detail slot stays empty so no item
--- or gold detail is broadcast.
+-- settings already localize. Only whispers may carry accepted offer details.
 function M.render(decision, L)
     L = L or FALLBACK_L
     if type(decision) ~= "table" then
         return nil
     end
     if decision.kind == "success" then
-        return string.format(L["与<%s>交易成功！%s"], decision.target, "")
+        local result = string.format(L["与<%s>交易成功！%s"], decision.target, "")
+        if decision.channel == "WHISPER" and decision.details then
+            local text = result .. string.format(L["我交付：%s；我收到：%s"],
+                decision.details.outgoing, decision.details.incoming)
+            if #text <= 255 then return text end
+        end
+        return result
     end
     return string.format(L["与<%s>交易失败！"], decision.target)
 end
@@ -111,6 +140,8 @@ if BG.Init then
         -- partner. BG.GN("NPC") reads the unit actually shown in this window.
         local announced = false
         local tradeTarget = nil
+        local details
+        local locale = L or FALLBACK_L
 
         local function announce(kind)
             if not M.isFeatureEnabled() then return end
@@ -130,6 +161,7 @@ if BG.Init then
             if not decision then
                 return
             end
+            if kind == "success" and options.tradeMSG_details ~= 0 then decision.details = details end
             SendChatMessage(M.render(decision, L), decision.channel, nil,
                 decision.channel == "WHISPER" and decision.target or nil)
         end
@@ -137,7 +169,24 @@ if BG.Init then
         BG.RegisterEvent("TRADE_SHOW", function()
             announced = false
             tradeTarget = BG.GN and BG.GN("NPC") or nil
+            details = nil
         end)
+
+        BG.RegisterEvent("TRADE_ACCEPT_UPDATE", function(_, _, player, target)
+            details = nil
+            local options = BiaoGe and BiaoGe.options or {}
+            if options.tradeMSG ~= 1 or options.tradeMSG_success ~= 1
+                or options.tradeMSG_channel ~= "WHISPER" or options.tradeMSG_details == 0 then return end
+            if announced or not ((player == 1 or player == true) and (target == 1 or target == true)) then return end
+            if not tradeTarget or not BG.GN or BG.GN("NPC") ~= tradeTarget then return end
+            local outgoing = readSide(GetPlayerTradeMoney, GetTradePlayerItemLink, GetTradePlayerItemInfo, locale)
+            local incoming = readSide(GetTargetTradeMoney, GetTradeTargetItemLink, GetTradeTargetItemInfo, locale)
+            if outgoing and incoming then details = { outgoing = outgoing, incoming = incoming } end
+        end)
+        for _, event in ipairs({ "TRADE_MONEY_CHANGED", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED",
+            "TRADE_REQUEST_CANCEL", "PLAYER_LEAVING_WORLD" }) do
+            BG.RegisterEvent(event, function() details = nil end)
+        end
 
         BG.RegisterEvent("UI_INFO_MESSAGE", function(_, _, _, text)
             if text == ERR_TRADE_COMPLETE then
@@ -146,6 +195,7 @@ if BG.Init then
                 end
                 announced = true
                 announce("success")
+                details = nil
             elseif text == ERR_TRADE_CANCELLED
                 or text == ERR_TRADE_BAG_FULL
                 or text == ERR_TRADE_TARGET_BAG_FULL then
@@ -154,6 +204,7 @@ if BG.Init then
                 end
                 announced = true
                 announce("fail")
+                details = nil
             end
         end)
     end)

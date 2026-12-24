@@ -1,5 +1,54 @@
 return function(test)
     local Expiry = dofile("Core/BGNext/TradeExpiryRuntime.lua")
+    local frame = { buttons = {}, empty = { SetShown = function() end },
+        overflow = { SetText = function(self, text) self.text = text end, SetShown = function(self, value) self.shown = value end },
+        IsShown = function() return true end }
+    for i = 1, 12 do
+        frame.buttons[i] = { text = { SetText = function() end }, timeText = { SetText = function() end },
+            Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end }
+    end
+    local entries = {}
+    for i = 1, 13 do entries[i] = { link = "item:" .. i, itemID = i, time = i } end
+    Expiry.updateFrame(frame, entries)
+    test.eq(frame.overflow.shown, true, "13th entry produces an overflow hint")
+    test.eq(frame.overflow.text:find("1", 1, true) ~= nil, true, "hint contains omitted count")
+    test.eq(#frame.tbl, 13, "full entry model retained")
+    test.eq(frame.buttons[12].itemID, 12, "existing visible order unchanged")
+    table.remove(entries)
+    Expiry.updateFrame(frame, entries)
+    test.eq(frame.overflow.shown, false, "exactly 12 rows have no overflow")
+    Expiry.updateFrame(frame, {})
+    test.eq(frame.buttons[1].shown, false, "clearing keeps existing row hiding")
+
+    -- Build the real frame tree and calculate the fixed row/footer rectangles.
+    local oldCreate, oldBG, oldBiaoGe = CreateFrame, BG, BiaoGe
+    local function widget()
+        local w = { points = {}, shown = true }
+        setmetatable(w, { __index = function() return function() end end })
+        function w:SetPoint(...) self.points[#self.points + 1] = {...} end
+        function w:SetHeight(h) self.height = h end
+        function w:SetSize(width, height) self.width, self.height = width, height end
+        function w:CreateFontString() return widget() end
+        function w:Hide() self.shown = false end
+        function w:IsShown() return self.shown end
+        return w
+    end
+    CreateFrame = widget
+    BG, BiaoGe = { BGNext = {} }, { options = { guoqiRemind = 0 } }
+    local ok, err = pcall(function()
+        Expiry.install()
+        local actual = BG.itemGuoQiFrame
+        local lastRow = actual.buttons[12]
+        local rowBottom = -lastRow.points[1][3] + lastRow.height
+        local footerTop = -actual.overflow.points[1][3]
+        local footerBottom = actual.height - actual.overflow.points[2][3]
+        test.eq(footerTop - rowBottom, 7, "footer clears row 12 by seven pixels")
+        test.eq(footerBottom - footerTop, 32, "footer has a separate 32-pixel text area")
+        test.eq(actual.width, 460, "existing expiry panel width is unchanged")
+        test.eq(#actual.buttons, 12, "original twelve interactive rows are retained")
+    end)
+    CreateFrame, BG, BiaoGe = oldCreate, oldBG, oldBiaoGe
+    if not ok then error(err, 0) end
 
     test.eq(Expiry.parseRemainingSeconds("1小时25分钟"), 5100,
         "Chinese trade time is parsed")

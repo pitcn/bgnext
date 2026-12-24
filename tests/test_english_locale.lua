@@ -50,6 +50,7 @@ local function loadLocale(locale)
     assert(loadfile("Locales/zhCN.lua"))("BGNext", ns)
     assert(loadfile("Locales/zhTW.lua"))("BGNext", ns)
     assert(loadfile("Locales/enUS.lua"))("BGNext", ns)
+    assert(loadfile("Core/BGNext/Init.lua"))("BGNext", ns)
     GetLocale, GetBuildInfo = oldGetLocale, oldGetBuildInfo
     return ns
 end
@@ -74,6 +75,13 @@ return function(test)
     local englishSource = read("Locales/enUS.lua")
     local english = englishAssignments(englishSource)
     local traditional = englishAssignments(read("Locales/zhTW.lua"))
+    -- Include BGNext-owned locale extensions loaded after upstream locales.
+    -- rawget keeps fallback keys from satisfying translation coverage.
+    local englishRuntime, traditionalRuntime = loadLocale("enUS"), loadLocale("zhTW")
+    for key in pairs(required) do
+        english[key] = english[key] or rawget(englishRuntime.L, key)
+        traditional[key] = traditional[key] or rawget(traditionalRuntime.L, key)
+    end
     local missing = {}
     local missingTraditional = {}
     for key in pairs(required) do
@@ -165,7 +173,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.42", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.43", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -176,7 +184,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"],
+        test.eq(releaseInfo.changelog[1], localized.L["批量改价会跳过已单独定价的装备，保留原价。"],
             "in-game release notes use the selected locale")
         -- Rule from 12/05: the in-game update notes list only the current release.
         test.eq(#localized.updateText_now, #releaseInfo.changelog + 1,

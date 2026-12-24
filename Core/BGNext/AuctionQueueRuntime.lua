@@ -148,6 +148,12 @@ function M.scopeKey()
     return PreSend.scopeKey()
 end
 
+-- Read-only price projection shared with the loot-window tooltip.
+function M.previewPrice(itemId)
+    local detail = resolvePrice(itemId)
+    return detail and detail.price or nil
+end
+
 function M.ensureQueue()
     local key = M.scopeKey()
     if state.queue == nil or Queue.scopeChanged(state.queue, key) then

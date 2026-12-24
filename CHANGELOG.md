@@ -2,6 +2,36 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.43 - 2026-12-23
+
+- 批量改价会跳过已单独定价的装备，保留原价。
+- 悬停掉落拍卖入口可预览物品、数量和起拍价；到期装备超过12件时提示未显示数量。
+- 开启交易成功私聊通报后，明细默认包含双方金额和物品，可单独关闭；团队频道仍只通报结果。
+- 角色总览的团本区默认隐藏未满级角色，可在设置中恢复显示。
+- 新增起始金额窗口：入本后余额须明确确认，也可手动记录或删除；采样金额不代表入本前余额。
+- 对账步骤提示更清楚，接收超时可重新开始；复制前确认覆盖风险，未匹配的本地金额可能清空。
+- 尚待游戏内验收：三语布局、真实交易私聊、满级筛选、起始金额采样与对账接收复制。
+
+### 繁體中文
+
+- 批次改價會略過已單獨定價的裝備，保留原價。
+- 游標停留於掉落拍賣入口可預覽物品、數量與起標價；到期裝備超過12件時提示未顯示數量。
+- 開啟交易成功密語通報後，明細預設包含雙方金額與物品，可單獨關閉；團隊頻道仍僅通報結果。
+- 角色總覽的團本區預設隱藏未滿級角色，可於設定恢復顯示。
+- 新增起始金額視窗：入本後餘額須明確確認，也可手動記錄或刪除；採樣金額不代表入本前餘額。
+- 對帳步驟提示更清楚，接收逾時可重新開始；複製前確認覆寫風險，未匹配的本機金額可能清空。
+- 尚待遊戲內驗收：三語配置、實際交易密語、滿級篩選、起始金額採樣與對帳接收複製。
+
+### English
+
+- Batch price changes skip items with individual prices and preserve those prices.
+- Hover over the loot-auction entry to preview items, quantities and starting prices; expiry lists show how many items exceed the 12 visible rows.
+- When successful-trade whispers are enabled, details include both sides' money and items by default and can be disabled separately; group channels still report only the result.
+- The raid section of character overview hides characters below the level cap by default; restore them in Settings.
+- Added a starting-amount window: explicitly confirm a balance sampled after entry, or record and delete it manually. A sample does not represent the balance before entry.
+- Clearer reconciliation steps and recovery after a receive timeout; confirm overwrite risks before copying, including possible clearing of unmatched local amounts.
+- Pending in-game acceptance: three-language layouts, real trade whispers, level-cap filtering, starting-amount sampling and reconciliation reception/copying.
+
 ## 0.8.42 - 2026-12-21
 
 - 无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。

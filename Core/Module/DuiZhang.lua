@@ -26,6 +26,7 @@ local bigfootyes
 local bigfootItem
 local Capture = assert(BG.BGNext and BG.BGNext.LedgerCapture, "BGNext LedgerCapture must load before DuiZhang")
 local captureState = Capture.new()
+local captureRequest
 -- Blizzard's party-category enum uses 1 for the instance group. Keep the
 -- numeric fallback for clients that expose the API argument but not the name.
 local CAPTURE_PARTY_CATEGORY = _G.LE_PARTY_CATEGORY_INSTANCE or 1
@@ -67,6 +68,7 @@ local function UpdateCaptureButton()
 end
 
 local function StopCapture(clearResults)
+    captureRequest = nil
     Capture.stop(captureState)
     linshi_duizhang = nil
     bigfootyes = nil
@@ -77,8 +79,10 @@ local function StopCapture(clearResults)
 end
 
 local function AbortCapture()
+    local noHeader = not linshi_duizhang
     StopCapture(true)
-    BG.SendSystemMessage(L["对账数据超出安全限制或等待超时，已停止本次对账。"])
+    BG.SendSystemMessage(noHeader and L["等待超时，没有收到账单。请再次开始对账后，让团员重新通报。"]
+        or L["对账数据超出安全限制或等待超时，已停止本次对账。"])
 end
 
 local locales = {
@@ -109,16 +113,6 @@ local function Default(player, time)
         time = date("%m-%d %H:%M:%S", GetServerTime()),
         t = time,
     }
-end
-
-local function CheckTimeOut(time)
-    BG.After(50, function()
-        if linshi_duizhang and linshi_duizhang.t then
-            if time == linshi_duizhang.t then
-                AbortCapture()
-            end
-        end
-    end)
 end
 
 local function Send(num, sumMoney, FB)
@@ -161,7 +155,6 @@ BG.RegisterEvent({ "CHAT_MSG_RAID_WARNING", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RA
         linshi_duizhang.yes = 1
         linshi_duizhang.addons = "raidledger"
         if not Capture.appendLine(captureState, msg, GetTime()) then AbortCapture() return end
-        CheckTimeOut(_time)
         return
     elseif IsBiaoGe then -- 金团表格
         if linshi_duizhang then return end
@@ -170,7 +163,6 @@ BG.RegisterEvent({ "CHAT_MSG_RAID_WARNING", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RA
         linshi_duizhang.yes = 2
         linshi_duizhang.addons = "biaoge"
         if not Capture.appendLine(captureState, msg, GetTime()) then AbortCapture() return end
-        CheckTimeOut(_time)
         return
     elseif not bigfootyes and IsBigFoot then -- 大脚
         if linshi_duizhang then return end
@@ -180,7 +172,6 @@ BG.RegisterEvent({ "CHAT_MSG_RAID_WARNING", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RA
         bigfootyes = true
         bigfootItem = strmatch(msg, h_item)
         if not Capture.appendLine(captureState, msg, GetTime()) then AbortCapture() return end
-        CheckTimeOut(_time)
         return
     end
 
@@ -287,6 +278,7 @@ BG.RegisterEvent({ "CHAT_MSG_RAID_WARNING", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RA
         linshi_duizhang = nil
         BG.IsSavingLedger = nil
         Capture.stop(captureState)
+        captureRequest = nil
         UpdateCaptureButton()
         BG.DuiZhangList()
         if FB then
@@ -387,8 +379,13 @@ function BG.DuiZhangUI()
             StopCapture(true)
             BG.SendSystemMessage(L["已停止对账并清空本次临时数据。"])
         else
-            ClearSessionResults()
+            StopCapture(true)
             Capture.start(captureState, GetTime())
+            local request = {}
+            captureRequest = request
+            BG.After(captureState.timeout, function()
+                if captureRequest == request then AbortCapture() end
+            end)
             UpdateCaptureButton()
             BG.SendSystemMessage(L["已开始对账：仅临时读取当前团队接下来通报的一份账单。"])
         end
@@ -397,7 +394,8 @@ function BG.DuiZhangUI()
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
         GameTooltip:ClearLines()
         GameTooltip:AddLine(L["当前团队临时对账"], 1, 1, 1, true)
-        GameTooltip:AddLine(L["只有点击开始后才会读取账单；数据不会写入插件保存文件，重载、离团或停止后立即清空。"], 1, .82, 0, true)
+        GameTooltip:AddLine(L["1. 点击开始对账。2. 请当前团员在50秒内重新通报完整账单。3. 在下拉列表选择收到的账单查看差异。4. 如需覆盖当前金额，点击复制并确认。"], 1, .82, 0, true)
+        GameTooltip:AddLine(L["仅临时接收当前团队账单，不写入保存文件。未完成接收在离团时清空；已完成结果在本次登录中保留，重载、停止或再次开始会清空。"], 1, .82, 0, true)
         GameTooltip:Show()
     end)
     captureButton:SetScript("OnLeave", GameTooltip_Hide)
@@ -476,7 +474,39 @@ function BG.DuiZhangUI()
             bt:Copy()
             BG.PlaySound(2)
         end)
-        function bt:Copy()
+        -- Length-prefixed local values avoid ambiguous separators. Only the
+        -- fields this copy can consume/overwrite are observed, never history.
+        local function CopyContext(FB)
+            local values = {}
+            local function add(value)
+                local text = type(value) .. ":" .. tostring(value)
+                values[#values + 1] = #text .. ":" .. text
+            end
+            for b = 1, Maxb[FB] - 1 do
+                for i = 1, BG.GetMaxi(FB, b) do
+                    add(b); add(i)
+                    local row = BG.Frame[FB]["boss" .. b]
+                    local compare = BG.DuiZhangFrame[FB]["boss" .. b]
+                    local saved = BiaoGe[FB]["boss" .. b] or {}
+                    for _, field in ipairs({ "zhuangbei", "jine", "maijia" }) do
+                        add(row[field .. i] and row[field .. i]:GetText())
+                        add(saved[field .. i])
+                    end
+                    local other = compare["otherjine" .. i]
+                    add(other and other:GetText())
+                    add(compare["maijia" .. i])
+                    local packedItems = other and other.tradeTbl or {}
+                    add(#packedItems)
+                    for _, packed in ipairs(packedItems) do
+                        add(packed.b); add(packed.i)
+                        local item = BG.Frame[FB]["boss" .. packed.b]["zhuangbei" .. packed.i]
+                        add(item and item:GetText())
+                    end
+                end
+            end
+            return table.concat(values)
+        end
+        local function ApplyCopy()
             local addons = BG.sessionDuizhang[BG.lastduizhangNum].addons
             local FB = BG.FB1
             local tradeInfo = {}
@@ -535,6 +565,27 @@ function BG.DuiZhangUI()
                 end
             end
             BG.DuiZhangSet(BG.lastduizhangNum)
+        end
+        function bt:Copy()
+            local num, FB = BG.lastduizhangNum, BG.FB1
+            local source = BG.sessionDuizhang[num]
+            local destination = BiaoGe[FB]
+            if not source or not destination then return end
+            local context = CopyContext(FB)
+            local accepted = false
+            StaticPopupDialogs["BGNEXT_CONFIRM_LEDGER_COPY"] = {
+                text = L["复制会按对方账单覆盖当前账单；对方没有的装备，本地已填金额也可能被清空。BGLite账单还会覆盖买家。是否继续？"],
+                button1 = ACCEPT, button2 = CANCEL, timeout = 0,
+                whileDead = true, hideOnEscape = true,
+                OnAccept = function()
+                    if BG.lastduizhangNum ~= num or BG.FB1 ~= FB
+                        or BG.sessionDuizhang[num] ~= source or BiaoGe[FB] ~= destination
+                        or accepted or CopyContext(FB) ~= context then return end
+                    accepted = true
+                    ApplyCopy()
+                end,
+            }
+            StaticPopup_Show("BGNEXT_CONFIRM_LEDGER_COPY")
         end
     end
 

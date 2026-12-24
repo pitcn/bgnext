@@ -12,7 +12,7 @@ return function(test)
     local watchedGlobals = {
         "BG", "CreateFrame", "BIAOGE_TEXT_FONT", "GetItemInfo", "GetItemQualityColor",
         "BiaoGe", "C_Timer", "GameTooltip", "CANCEL", "YES", "NO",
-        "StaticPopupDialogs", "StaticPopup_Show",
+        "StaticPopupDialogs", "StaticPopup_Show", "OKAY",
     }
     local originals = {}
     for _, name in ipairs(watchedGlobals) do
@@ -72,7 +72,7 @@ return function(test)
                 return nil
             end })
             function frame:SetPoint(point, relTo, relPoint, x, y)
-                self.points[#self.points + 1] = true
+                self.points[#self.points + 1] = { point, relTo, relPoint, x, y }
                 if point == "TOPLEFT" and type(x) == "number" and type(y) == "number" then
                     self.posX, self.posY = x, y
                 end
@@ -82,6 +82,7 @@ return function(test)
             function frame:SetHeight(h) self.height = h end
             function frame:GetWidth() return self.width end
             function frame:GetHeight() return self.height end
+            function frame:GetParent() return self.parent end
             function frame:SetText(value) self.text = value end
             function frame:GetText() return self.text end
             function frame:SetShown(value) self.shown = value and true or false end
@@ -121,6 +122,7 @@ return function(test)
 
         setGlobal("CreateFrame", function(_, _, parent)
             local frame = makeFrame()
+            frame.parent = parent
             if parent and parent.children then parent.children[#parent.children + 1] = frame end
             return frame
         end)
@@ -139,6 +141,7 @@ return function(test)
             end,
         })
         setGlobal("CANCEL", "取消")
+        setGlobal("OKAY", "确定")
         setGlobal("YES", "是")
         setGlobal("NO", "否")
         setGlobal("StaticPopupDialogs", {})
@@ -181,6 +184,7 @@ return function(test)
         BG.Create_TabButton = function() end
         BG.CreateButton = function(parent)
             local button = makeFrame()
+            button.parent = parent
             if parent and parent.children then parent.children[#parent.children + 1] = button end
             return button
         end
@@ -378,7 +382,8 @@ return function(test)
             BG.BGNext.DB = {}
             BiaoGe.Auction.money = globalPrice
             BG.PricePresetMainFrame = nil
-            ui = assert(loadfile("Core/BGNext/AuctionPriceUI.lua"))("BGNEXT", { L = {} })
+            ui = assert(loadfile("Core/BGNext/AuctionPriceUI.lua"))("BGNEXT", {
+                L = setmetatable({}, { __index = function(_, key) return key end }) })
             initCallback()
             main = BG.PricePresetMainFrame
             main:Show()
@@ -422,6 +427,86 @@ return function(test)
         test.eq(forever.presets.p3.basePrice, 100, "new Forever scheme is independent of custom global price")
         test.eq(forever.presets.p1.basePrice, 100, "creating a scheme leaves existing 100g untouched")
         test.eq(BiaoGe.Auction.money, 777, "custom global price is preserved")
+
+        -- Drive the new UI through real filtered results and real local storage.
+        local batchRaid = buildPricePage(false, 100)
+        local messages = {}
+        BG.SendSystemMessage = function(text) messages[#messages + 1] = text end
+        store.setLeaderItemPrice(BG.BGNext.DB, "vanilla", "ICC", "p1", 1001, 100)
+        store.setLeaderItemPrice(BG.BGNext.DB, "vanilla", "ICC", "p1", 1002, 0)
+        main.itemScroll.height = 288
+        main.scripts.OnSizeChanged(main)
+        local function findButton(parent, label)
+            for _, child in ipairs(parent.children) do
+                if child.text == label and child.scripts.OnClick then return child end
+            end
+            error("missing button: " .. label)
+        end
+        local batch = findButton(main.filterBar, "批量改价")
+        local clearFilters = findButton(main.filterBar, "清除筛选")
+        test.eq(batch.points[1][2], clearFilters, "batch button follows existing clear filter control")
+        test.eq(batch.points[1][3], "RIGHT", "batch anchor leaves existing controls in place")
+        test.eq(batch.points[1][4], 6, "batch button has a separate six-pixel gap")
+        test.eq(140 + 70 + 70 + 180 + 3 * 6 <= 652, true, "even maximum batch width fits minimum item area")
+        local function previewBatch(price)
+            batch.scripts.OnClick(batch)
+            StaticPopupDialogs.BGNEXT_AUCTION_PRICE_EDIT.OnAccept({
+                EditBox = { GetText = function() return tostring(price) end },
+            })
+            for _, child in ipairs(main.children) do if child.preview then return child end end
+            error("batch preview missing")
+        end
+        local panel = previewBatch(75)
+        test.eq(#panel.preview.items, 60, "batch includes filtered items beyond viewport")
+        test.eq(panel.edit.reviewText:find("跳过", 1, true) ~= nil, true, "review explains protected custom prices")
+        test.eq(panel.preview.changeCount, 58, "review counts only inherited prices")
+        test.eq(panel.edit.reviewText:find("1060", 1, true) ~= nil, true, "review lists last filtered item")
+        test.eq(batchRaid.presets.p1.itemPrices[1001], 100, "opening review preserves explicit base-price override")
+        findButton(panel, "取消").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1003], nil, "cancel writes nothing")
+        panel = previewBatch(75)
+        findButton(panel, "确定").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1001], 100, "confirm protects explicit base-price override")
+        test.eq(batchRaid.presets.p1.itemPrices[1002], 0, "confirm protects explicit zero")
+        test.eq(batchRaid.presets.p1.itemPrices[1060], 75, "confirm writes off-screen filtered item")
+        test.eq(batchRaid.presets.p1.basePrice, 100, "confirm leaves base price unchanged")
+        panel = previewBatch(90)
+        findButton(panel, "确定").scripts.OnClick()
+        test.eq(messages[#messages], "没有可修改的装备：这些装备都已单独设过价，已全部跳过。", "all-skipped confirmation explains no change")
+        test.eq(batchRaid.presets.p1.itemPrices[1060], 75, "all-skipped confirmation writes nothing")
+        store.clearLeaderItemPrice(BG.BGNext.DB, "vanilla", "ICC", "p1", 1003)
+        panel = previewBatch(90)
+        panel.edit.scripts.OnEscapePressed()
+        test.eq(panel.preview, nil, "Escape discards review")
+        test.eq(batchRaid.presets.p1.itemPrices[1003], nil, "Escape writes nothing")
+        panel = previewBatch(90)
+        store.setLeaderItemPrice(BG.BGNext.DB, "vanilla", "ICC", "p1", 1001, 80)
+        findButton(panel, "确定").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1060], 75, "stale review applies no partial changes")
+        panel = previewBatch(90)
+        main:Hide()
+        test.eq(panel.preview, nil, "closing page discards review")
+        test.eq(batchRaid.presets.p1.itemPrices[1003], nil, "closing page writes no inherited price")
+        main:Show()
+        panel = previewBatch(90)
+        local other = store.createPreset(BG.BGNext.DB, "vanilla", "ICC", "Other", 10)
+        store.selectPreset(BG.BGNext.DB, "vanilla", "ICC", other)
+        findButton(panel, "确定").scripts.OnClick()
+        test.eq(batchRaid.presets.p1.itemPrices[1003], nil, "scheme switch cannot write old scheme")
+        test.eq(next(batchRaid.presets[other].itemPrices), nil, "scheme switch cannot write new scheme")
+        store.selectPreset(BG.BGNext.DB, "vanilla", "ICC", "p1")
+        main:Hide()
+        main:Show()
+        local first = main.rows[1]
+        first.edit:SetText("42")
+        first.edit.scripts.OnEnterPressed(first.edit)
+        test.eq(batchRaid.presets.p1.itemPrices[1001], 42, "original single-item Enter still saves")
+        first.edit:SetText("999")
+        first.edit.scripts.OnEscapePressed(first.edit)
+        first.edit.scripts.OnEditFocusLost(first.edit)
+        test.eq(batchRaid.presets.p1.itemPrices[1001], 42, "original single-item Escape still discards")
+        first.clear.scripts.OnClick(first.clear)
+        test.eq(batchRaid.presets.p1.itemPrices[1001], nil, "original single-item clear still restores inherited price")
     end)
 
     for _, name in ipairs(watchedGlobals) do
