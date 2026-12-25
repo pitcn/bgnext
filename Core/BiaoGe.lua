@@ -643,7 +643,7 @@ BG.Init(function()
                     BiaoGe.options[self.name] = 0
                 end
                 for i, FB in ipairs(BG.FBtable) do
-                    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetText(BG.GetWages())
+                    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetText(BG.GetWages(FB))
                     BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetCursorPosition(0)
                 end
                 BG.PlaySound(1)
@@ -973,6 +973,12 @@ BG.Init(function()
             bt.bg:SetAlpha(alpha)
         end
         function BG.ClickTabButton(num)
+            -- Old or removed page IDs must leave a usable raid bill visible.
+            local registered = false
+            for _, tab in ipairs(BG.tabButtons) do
+                if tab.num == num then registered = true; break end
+            end
+            if not registered then num = BG.FBMainFrameTabNum end
             for _, v in ipairs(BG.tabButtons) do
                 local bt = v.button
                 if v.num == num then

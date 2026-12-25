@@ -1,5 +1,57 @@
 # BGNext data inventory
 
+## Equipment catalog removal (2026-12-25, 0.8.45 local test)
+
+The standalone equipment catalog and all six ItemLibrary runtime modules are
+removed, together with their dedicated static source/name inventories and offline
+maintenance tools. The three catalog sections dated 2026-12-24 below are historical,
+not descriptions of the current runtime. ADR-0007 through ADR-0010 and prior design
+records remain as historical decision evidence; their deleted inventory paths refer
+to the preceding Git revisions. No new data source or third-party material is added.
+Existing bill, wishlist, loot, auction and settlement data/lifecycles are unchanged.
+Catalog filters were memory-only; unknown legacy settings are ignored without
+reading or deleting them. An unregistered tab ID safely opens the raid bill,
+including when old lastFrame metadata refers to a removed page. No persistent
+migration, player-data collection, message, export or transmission is introduced.
+Automated synthetic-state tests cover fallback; actual game login remains unverified.
+
+## Six-hour clear reminder and ordinary-trade confirmation (2026-12-25)
+
+This supersedes the 2026-12-18 clear reminder qualification only. Starting-balance
+sampling and legacy scalar sanitization remain independent.
+
+`BiaoGe[fb].lastAccountingAt` is one local server timestamp of the latest changed,
+nonempty equipment/amount write to that current bill, from existing edit handlers.
+Derived totals, same-value rendering and deletions do not refresh it. Missing or
+invalid values fall back to the existing `raidRoster.time` for old bills; no old
+history is read or migrated. `BiaoGe[fb].resetPromptKeptAt` is one local timestamp
+of the latest explicit keep or partial-clear answer, used to suppress repeated
+questions until another six idle hours or a further >40% team change. A keep
+replaces the existing current `raidRoster` (realm/time/at most 40 current names);
+the first accounting write may fill a missing current roster from the already
+available roster cache. No additional roster collection, second roster, identity
+hash, cross-raid archive, player profile or bill copy is persisted.
+
+Subject/source: current owner-visible bill edits, explicit answer, existing local
+current team cache and server clock. Purpose: only current-bill clearing advice.
+Storage: existing local bill table. Retention: follows that current scoped bill's
+existing lifecycle (no new history); explicit whole-table clear removes both
+timestamps and the roster, and new-bill construction never inherits them.
+Recipients: local owner UI only. Controls: existing reminder switches, explicit
+keep/partial/full clear and existing data-clear controls. Unknown/future timestamps
+do not fabricate age. A keep timestamp is a snooze, not an accounting entry.
+
+Ordinary-trade confirmation adds no persistent field. One pending request holds
+only a temporary bill/visible-row snapshot and the current trade for validation,
+discarded on answer, hide, new trade, combat or world leave. Expected post-success
+auction delivery flags are excluded from the bill snapshot; accounting-row changes
+are still rejected. Safe default/Esc/cancel adds no income; only explicit second-copy
+confirmation writes using the original row/bundle path. No message, recipient,
+trade-send operation, external export, archive or profiling is added. Risk: legitimate
+same-price second copies require one extra choice; changed state cancels safely
+and may require manual reconciliation. Live event ordering and layout remain
+unverified; automated tests use synthetic memory data only.
+
 ## Manual own-character visibility (2026-12-24 local test build)
 
 `BiaoGe.BGNext.roleOverviewHiddenCharacters[clientFamily][realmId][player]`

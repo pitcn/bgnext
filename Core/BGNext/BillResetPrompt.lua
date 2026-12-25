@@ -2,16 +2,56 @@ BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
 -- Legacy scalar-marker helpers (kept for existing sanitized metadata).
--- The shared runtime uses activity/scope/newBill below, never roster stamps.
--- Original decision layer for the Forever-only "ask before clearing the previous
--- bill" prompt. It decides whether to ask, de-duplicates the question and keeps
--- a combat-deferral state machine. It performs no clearing, no Blizzard API
--- call and no UI work. The only persisted record is a single scalar marker,
+-- The shared clear runtime uses needsReset/keep and the current bill only.
+-- Older Forever-only decision/state helpers below perform no clearing or UI.
+-- Those legacy helpers persist a single scalar marker,
 -- BiaoGe.BGNext.billResetPrompt = { fb, billStamp, newTeamAsked,
 -- resetAskedKey, at }: no names, GUIDs, hashes or roster content.
 
 local M = {}
 local MAX_AGE = 7 * 86400
+
+local function timestamp(value, now)
+    return type(value) == 'number' and value >= 0 and value <= now
+end
+
+-- One current bill only. A keep answer replaces its team, never appends history.
+function M.needsReset(bill, names, realm, now)
+    local old = bill.raidRoster
+    local last = bill.lastAccountingAt
+    if not timestamp(last, now) then last = type(old) == 'table' and old.time end
+    local kept = bill.resetPromptKeptAt
+    if timestamp(kept, now) and (not timestamp(last, now) or kept > last) then last = kept end
+    if timestamp(last, now) and now - last > 21600 then return true end
+    if type(old) ~= 'table' or old.realm ~= realm or type(old.roster) ~= 'table'
+        or #old.roster == 0 or type(names) ~= 'table' or #names == 0 then return false end
+    local same, seen = 0, {}
+    for _, name in ipairs(old.roster) do seen[name] = true end
+    for _, name in ipairs(names) do if seen[name] then same = same + 1; seen[name] = nil end end
+    return same / math.max(#names, #old.roster) < 0.6
+end
+
+function M.keep(bill, names, realm, now)
+    local roster = {}
+    for i, name in ipairs(names) do if i <= 40 then roster[i] = name end end
+    bill.raidRoster = { time = now, realm = realm, roster = roster }
+    bill.resetPromptKeptAt = now
+end
+
+function M.record(bill, field, before, after, now)
+    if tostring(before or '') ~= tostring(after or '') and after ~= nil and tostring(after) ~= ''
+        and (field == 'zhuangbei' or field == 'jine') then
+        bill.lastAccountingAt = now
+        if type(bill.raidRoster) ~= 'table' or type(bill.raidRoster.roster) ~= 'table'
+            or #bill.raidRoster.roster == 0 then
+            local names = {}
+            for _, row in ipairs(BG.raidRosterInfo or {}) do
+                if type(row.name) == 'string' and #names < 40 then names[#names + 1] = row.name end
+            end
+            if #names > 0 then bill.raidRoster = { time = now, realm = BG.realmName, roster = names } end
+        end
+    end
+end
 
 local function validStamp(value)
     return type(value) == "number" and value == value

@@ -104,6 +104,18 @@ local function database()
     return BG.BGNext and BG.BGNext.DB
 end
 
+local function settlementScope()
+    local root = database()
+    local settlement = root and root.currentSettlement
+    return { root = root, settlement = settlement, raidId = settlement and settlement.raidId }
+end
+
+local function sameSettlement(scope)
+    local root = database()
+    return scope and root and root == scope.root and root.currentSettlement == scope.settlement
+        and root.currentSettlement and root.currentSettlement.raidId == scope.raidId
+end
+
 local function serverNow()
     if type(GetServerTime) == "function" then
         return GetServerTime()
@@ -746,7 +758,9 @@ local function ensureReturnPopups()
         button1 = L["是"], button2 = L["否"],
         OnAccept = function(_, data)
             local R = returnMarker()
-            if not R or not data then return end
+            if not R or not data or data.used then return end
+            data.used = true
+            if not sameSettlement(data.scope) then return end
             local ok = R.mark(database(), data.tradeIndex, data.selection,
                 currentBillRows(serverNow()), serverNow(), authorisedReturnAction(), BG.GSN)
             if ok then refreshAfterReturn() end
@@ -758,7 +772,9 @@ local function ensureReturnPopups()
         button1 = L["是"], button2 = L["否"],
         OnAccept = function(_, data)
             local R = returnMarker()
-            if R and data and R.clear(database(), data.markerIndex, authorisedReturnAction()) then
+            if not R or not data or data.used then return end
+            data.used = true
+            if sameSettlement(data.scope) and R.clear(database(), data.markerIndex, authorisedReturnAction()) then
                 refreshAfterReturn()
             end
         end,
@@ -767,16 +783,18 @@ local function ensureReturnPopups()
     return true
 end
 
-local function confirmReturn(tradeIndex, candidate)
+local function confirmReturn(tradeIndex, candidate, scope)
+    if not sameSettlement(scope) then return false end
     if ensureReturnPopups() and type(StaticPopup_Show) == "function" then
         StaticPopup_Show(RETURN_POPUP, nil, nil, {
             tradeIndex = tradeIndex,
             selection = { boss = candidate.boss, slot = candidate.slot },
+            scope = scope,
         })
     end
 end
 
-local function showReturnSelector(tradeIndex, candidates)
+local function showReturnSelector(tradeIndex, candidates, scope)
     if not returnSelector then
         if type(BG.CreateMainFrame) ~= "function" or type(BG.CreateButton) ~= "function" then return false end
         local frame = BG.CreateMainFrame()
@@ -807,7 +825,7 @@ local function showReturnSelector(tradeIndex, candidates)
         local selected = candidate
         button:SetScript("OnClick", function()
             returnSelector:Hide()
-            confirmReturn(tradeIndex, selected)
+            confirmReturn(tradeIndex, selected, scope)
         end)
         button:Show()
     end
@@ -827,7 +845,7 @@ function M.OpenReturnAction(tradeIndex)
     local pending, markerIndex = R.pendingForTrade(root, tradeIndex)
     if pending then
         if ensureReturnPopups() and type(StaticPopup_Show) == "function" then
-            StaticPopup_Show(RETURN_CLEAR_POPUP, nil, nil, { markerIndex = markerIndex })
+            StaticPopup_Show(RETURN_CLEAR_POPUP, nil, nil, { markerIndex = markerIndex, scope = settlementScope() })
             return true
         end
         return false, "unavailable"
@@ -837,10 +855,10 @@ function M.OpenReturnAction(tradeIndex)
         if BG.SendSystemMessage then BG.SendSystemMessage(L["没有找到匹配的当前团账单行。"] ) end
         return false, "no-match"
     elseif #candidates == 1 then
-        confirmReturn(tradeIndex, candidates[1])
+        confirmReturn(tradeIndex, candidates[1], settlementScope())
         return true
     end
-    return showReturnSelector(tradeIndex, candidates), "selection-required"
+    return showReturnSelector(tradeIndex, candidates, settlementScope()), "selection-required"
 end
 
 -- Bill edits (item, buyer, amount, debt, summary) live in baseline inline
@@ -1376,7 +1394,7 @@ local function createWindow(kind)
         if BG.PlaySound then BG.PlaySound(1) end
         M.ensureClearPopup()
         if type(StaticPopup_Show) == "function" then
-            StaticPopup_Show(CLEAR_POPUP)
+            StaticPopup_Show(CLEAR_POPUP, nil, nil, settlementScope())
         end
     end)
     clearButton:SetScript("OnEnter", function(self)
@@ -1416,8 +1434,12 @@ function M.ensureClearPopup()
         text = M.clearConfirmText(),
         button1 = L["是"],
         button2 = L["否"],
-        OnAccept = function()
-            if not M.clear(database()) then
+        OnAccept = function(_, request)
+            if not request or request.used then return end
+            request.used = true
+            local root = database()
+            if not sameSettlement(request) or not M.isFeatureEnabled() then return end
+            if not M.clear(root) then
                 return
             end
             if BG.SendSystemMessage then
@@ -1426,7 +1448,8 @@ function M.ensureClearPopup()
             M.Refresh("trade")
             M.Refresh("mail")
         end,
-        OnCancel = function() end,
+        OnCancel = function(_, request) if request then request.used = true end end,
+        OnHide = function(self) if self.data then self.data.used = true end end,
         timeout = 0,
         whileDead = true,
         hideOnEscape = true,

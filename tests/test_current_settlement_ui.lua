@@ -390,7 +390,12 @@ return function(test)
         BG.CreateScrollFrame = function()
             return makeFrame(), makeFrame()
         end
-        BG.CreateButton = function() return makeFrame() end
+        local createdButtons = {}
+        BG.CreateButton = function()
+            local button = makeFrame()
+            createdButtons[#createdButtons + 1] = button
+            return button
+        end
         BG.GetMaxi = function() return 2 end
         local clickTargets = {}
         BG.ClickFBbutton = function(fb) clickTargets[#clickTargets + 1] = fb end
@@ -568,6 +573,14 @@ return function(test)
         test.eq(shownPopup.which, "BGNextMarkReturn", "single match uses the explicit mark popup")
         test.eq(shownPopup.data.selection.boss, 1, "single match confirms the matching boss")
         test.eq(shownPopup.data.selection.slot, 1, "single match confirms the matching row")
+        local markPopup, originalSettlement = shownPopup, BG.BGNext.DB.currentSettlement
+        checklistLife.beginSettlement(BG.BGNext.DB, "replacement-team", nowValue, { fb = "ICC", realm = "realm" })
+        BG.BGNext.DB.currentSettlement.trades = originalSettlement.trades
+        StaticPopupDialogs[markPopup.which].OnAccept(nil, markPopup.data)
+        test.eq(#BG.BGNext.DB.currentSettlement.returns, 0,
+            "old return confirmation cannot mark an identically indexed trade in a new scope")
+        BG.BGNext.DB.currentSettlement = originalSettlement
+        ui2.OpenReturnAction(2)
         StaticPopupDialogs[shownPopup.which].OnAccept(nil, shownPopup.data)
         local tradeWindow = ui2.windowState("trade")
         test.eq(tradeWindow.rows[2].cells.status.text:GetText():find("退货待处理", 1, true) ~= nil, true,
@@ -576,6 +589,18 @@ return function(test)
             "confirmed return creates the red bill-row badge")
         test.eq(BG.Frame.ICC.boss1.zhuangbei1.bgnextReturnBadge:IsShown(), true,
             "the return badge is visible while pending")
+
+        ui2.OpenReturnAction(2)
+        local clearReturnPopup = shownPopup
+        originalSettlement = BG.BGNext.DB.currentSettlement
+        checklistLife.beginSettlement(BG.BGNext.DB, "replacement-team", nowValue, { fb = "ICC", realm = "realm" })
+        local newMarker = {}
+        for key, value in pairs(originalSettlement.returns[1]) do newMarker[key] = value end
+        BG.BGNext.DB.currentSettlement.returns = { newMarker }
+        StaticPopupDialogs[clearReturnPopup.which].OnAccept(nil, clearReturnPopup.data)
+        test.eq(BG.BGNext.DB.currentSettlement.returns[1].status, "pending",
+            "old return-clear confirmation cannot clear a new scope's marker")
+        BG.BGNext.DB.currentSettlement = originalSettlement
 
         -- A second row with the same item and buyer turns a later incoming
         -- trade into an explicit selection step instead of auto-picking.
@@ -688,6 +713,22 @@ return function(test)
         state = ui2.checklistState()
         test.eq(state.report.status, "pending", "the checklist follows the scope reset immediately")
         ui2.Toggle("checklist")
+
+        local clearButton
+        for _, button in ipairs(createdButtons) do
+            if button:GetText() == "清空当前团记录" then clearButton = button; break end
+        end
+        test.eq(clearButton ~= nil, true, "current-settlement clear control is bound")
+        checklistLife.beginSettlement(BG.BGNext.DB, "old-team", nowValue)
+        clearButton.scripts.OnClick(clearButton)
+        local oldPopup = shownPopup
+        checklistLife.beginSettlement(BG.BGNext.DB, "new-team", nowValue + 1)
+        StaticPopupDialogs[oldPopup.which].OnAccept(nil, oldPopup.data)
+        test.eq(BG.BGNext.DB.currentSettlement.raidId, "new-team",
+            "old settlement clear confirmation cannot clear a new raid scope")
+        clearButton.scripts.OnClick(clearButton)
+        StaticPopupDialogs[shownPopup.which].OnAccept(nil, shownPopup.data)
+        test.eq(BG.BGNext.DB.currentSettlement.raidId, nil, "fresh confirmation still clears current scope")
     end)
 
     for _, name in ipairs(watchedGlobals) do

@@ -21,6 +21,11 @@ return function(test)
     end
 
     local bg = loadDB({ IsForever = true })
+    test.eq(bg.Loot.itemToBoss.BDforever[278973], 9, "new hidden-boss item maps to Umbrinoth")
+    test.eq(bg.Loot.itemToBoss.HSforever[278474], 7, "Legplates remain attributed to Kathris")
+    for _, id in ipairs(bg.Loot.HSforever.N.boss12) do
+        test.eq(id == 278474, false, "Nythus no longer offers Kathris legplates")
+    end
     local buriza = 0
     for _, id in ipairs(bg.Loot.BDforever.N.boss8) do if id == 278957 then buriza = buriza + 1 end end
     test.eq(buriza, 1, "Buriza-Do Kyanon occurs exactly once in Sonya boss8")
@@ -49,7 +54,7 @@ return function(test)
             end
         end
     end
-    test.eq(total, 111 + 231 + 25, "all 367 source boss/item associations")
+    test.eq(total, 112 + 230 + 25, "all 367 source boss/item associations")
     -- Duplicate source assignments remain visible in both reference pools.
     -- The single-target recorder retains its established first-boss choice.
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
@@ -92,7 +97,7 @@ return function(test)
             test.eq(#pool, 0, raid .. " boss" .. index .. " stays empty")
         end
     end
-    test.eq(#bg.Loot.BDforever.N.boss9, 20, "hidden boss has twenty candidate drops")
+    test.eq(#bg.Loot.BDforever.N.boss9, 21, "hidden boss has twenty-one candidate drops")
     test.eq(#bg.ForeverRaids[2].bosses, 9, "Barrow Deeps includes the hidden boss")
 
     -- (5) rare ilvl 75 pieces are kept

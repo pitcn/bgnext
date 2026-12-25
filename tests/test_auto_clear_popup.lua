@@ -145,7 +145,8 @@ return function(test)
     local currentInstanceID = 1234
     GetRealmID = function() return 1 end
     GetMoney = function() return 12340000 end
-    GetServerTime = function() return 987654 end
+    local serverTime = 987654
+    GetServerTime = function() return serverTime end
     IsAddOnLoaded = function() end
     GetLootMethod = function() end
     BIAOGE_TEXT_FONT = "Font"
@@ -195,6 +196,36 @@ return function(test)
         return true
     end
 
+    BG.ButtonQingKong:OnClick("LeftButton")
+    BG.FB1 = "ZUG"
+    h.accept("QINGKONGBIAOGE")
+    test.eq(#h.clearCalls, 0, "changing raid tab invalidates manual clear confirmation")
+    BG.FB1 = "MC"
+    BG.ButtonQingKong:OnClick("LeftButton")
+    h.accept("QINGKONGBIAOGE")
+    test.eq(#h.clearCalls, 1, "fresh manual confirmation clears the selected bill")
+    test.eq(h.clearCalls[1], "MC", "manual confirmation owns its original raid")
+    h.clearCalls = {}
+    for _, change in ipairs({ "replacement", "combat", "cancel", "hide" }) do
+        BG.ButtonQingKong:OnClick("LeftButton")
+        local request = h.visible.QINGKONGBIAOGE.data
+        local originalBill = BiaoGe.MC
+        if change == "replacement" then BiaoGe.MC = {}
+        elseif change == "combat" then InCombatLockdown = function() return true end
+        elseif change == "cancel" then h.cancel("QINGKONGBIAOGE")
+        else manual.OnHide({ data = request }) end
+        manual.OnAccept(nil, request)
+        test.eq(#h.clearCalls, 0, change .. " invalidates manual clear confirmation")
+        BiaoGe.MC = originalBill
+        InCombatLockdown = function() return false end
+    end
+    BG.ButtonQingKong:OnClick("LeftButton")
+    local request = h.visible.QINGKONGBIAOGE.data
+    h.accept("QINGKONGBIAOGE")
+    manual.OnAccept(nil, request)
+    test.eq(#h.clearCalls, 1, "manual clear confirmation is single use")
+    h.clearCalls = {}
+
     -- Explicit manual entry is available for unknown ownership. Every call in
     -- this cleanup suite is a fresh player gesture, not an automatic retry.
     local function fireCycle()
@@ -225,7 +256,7 @@ return function(test)
         settlementCleared = settlementCleared + 1
     end }
     local function seed()
-        BiaoGe.ULDtitan = { tradeTbl = { "old" }, auctionLog = { "old" }, raidRoster = {} }
+        BiaoGe.ULDtitan = { lastAccountingAt = 900000, tradeTbl = { "old" }, auctionLog = { "old" }, raidRoster = {} }
         for b = 1, 18 do
             local saved, visible = {}, {}
             BiaoGe.ULDtitan["boss" .. b] = saved
@@ -254,6 +285,9 @@ return function(test)
     h.cancel("AUTO_QINGKONG_CONFIRM")
     test.eq(BiaoGe.ULDtitan.boss15.zhuangbei56, "old", "cancel retains last misc row")
     test.eq(settlementCleared, 0, "cancel retains settlement")
+    fireCycle()
+    test.eq(h.visible.AUTO_QINGKONG_CONFIRM, nil, "keep suppresses repeated entry")
+    serverTime = serverTime + 21601
     fireCycle()
     currentInstanceID = 1234
     h.alt("AUTO_QINGKONG_CONFIRM")

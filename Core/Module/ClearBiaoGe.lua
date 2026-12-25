@@ -107,6 +107,8 @@ function BG.ClearBiaoGeUI()
             end
             BiaoGe[FB].tradeTbl = {}
             BiaoGe[FB].raidRoster = nil
+            BiaoGe[FB].lastAccountingAt = nil
+            BiaoGe[FB].resetPromptKeptAt = nil
             if BG.BGNext and BG.BGNext.CurrentSettlementRuntime then
                 BG.BGNext.CurrentSettlementRuntime.onTableCleared(BG.BGNext.DB, FB)
             end
@@ -172,18 +174,26 @@ function BG.ClearBiaoGeUI()
             text = L["确定清空表格？"],
             button1 = L["是"],
             button2 = L["否"],
-            OnAccept = function()
-                local num = BG.ClearBiaoGe("biaoge", BG.FB1)
+            OnAccept = function(_, request)
+                if not request or request.used then return end
+                request.used = true
+                local FB = request.fb
+                if BG.FB1 ~= FB or BiaoGe[FB] ~= request.bill or InCombatLockdown() then return end
+                local num = BG.ClearBiaoGe("biaoge", FB)
                 if num then
                     BG.SendSystemMessage(BG.STC_b1(format(
-                        L["已清空表格< %s >，分钱人数已改为%s人。"], BG.GetFBinfo(BG.FB1, "shortName"), num)))
+                        L["已清空表格< %s >，分钱人数已改为%s人。"], BG.GetFBinfo(FB, "shortName"), num)))
                 else
                     BG.SendSystemMessage(BG.STC_b1(format(
-                        L["已清空表格< %s >。"], BG.GetFBinfo(BG.FB1, "shortName"))))
+                        L["已清空表格< %s >。"], BG.GetFBinfo(FB, "shortName"))))
                 end
                 BG.PlaySound(2)
             end,
-            OnCancel = function()
+            OnCancel = function(_, request)
+                if request then request.used = true end
+            end,
+            OnHide = function(self)
+                if self.data then self.data.used = true end
             end,
             timeout = 0,
             whileDead = true,
@@ -208,7 +218,7 @@ function BG.ClearBiaoGeUI()
                 StaticPopupDialogs["QINGKONGBIAOGE"].text = BG.IsForever and BG.FB1 == "BDforever"
                     and BG.ResolveBillLayout(BG.FB1, BiaoGe[BG.FB1]).version == 1
                     and L["清空旧版深穴账单后将重载界面，创建九首领新账单。确定继续？"] or L["确定清空表格？"]
-                StaticPopup_Show("QINGKONGBIAOGE")
+                StaticPopup_Show("QINGKONGBIAOGE", nil, nil, { fb = BG.FB1, bill = BiaoGe[BG.FB1] })
             elseif button == "RightButton" then
                 GameTooltip:Hide()
                 BG.CreateFreeClearBiaoGeFrame()
@@ -275,10 +285,8 @@ function BG.ClearBiaoGeUI()
     do
         local N = BG.BGNext or {}
         local P, UI = N.BillResetPrompt, N.BillResetPromptUI
-        local serial, left, pending = 0, false, nil
-        local lastSeen, departed
-        local lastGeneration, lastActivityAt
-        local eligible = {} -- memory-only unanswered activity evidence
+        local serial, pending = 0, nil
+        local lastGeneration
         local function context(forBalance)
             local option = BiaoGe.options.foreverBillResetPrompt
             local enabled = BG.IsForever and (option == 1 or (option == nil and BiaoGe.options.autoQingKong ~= 0))
@@ -306,9 +314,10 @@ function BG.ClearBiaoGeUI()
             return true
         end
         local function roster()
-            local names = {}
+            local names, seen = {}, {}
             for _, row in ipairs(BG.raidRosterInfo or {}) do
-                if type(row.name) ~= "string" then return end
+                if type(row.name) ~= "string" or row.name == '' or seen[row.name] or #names >= 40 then return end
+                seen[row.name] = true
                 names[#names + 1] = row.name
             end
             if #names == 0 then return end
@@ -353,17 +362,13 @@ function BG.ClearBiaoGeUI()
             local c = context()
             return req and c and c.fb == req.fb and c.id == req.id and c.diff == req.diff
                 and req.generation == (N.DB.billResetGeneration or 0)
-                and req.lock == lockout(c)
                 and equal(req.preview, BiaoGe[req.fb]) and equal(req.roster, roster())
                 and BG.BiaoGeHavedItem(req.fb, "onlyboss")
         end
         local function answer(req, clear, whole)
             if pending ~= req then return end
             if not valid(req) then cancel(); return end
-            local scope = P.scope(N.DB, req.id, req.diff, GetServerTime())
-            if not scope then cancel(); return end
-            scope.answered = true
-            eligible[req.scopeKey] = nil
+            P.keep(BiaoGe[req.fb], req.roster, BG.realmName, GetServerTime())
             req.preview, req.roster = nil, nil
             pending = nil
             monitor:SetScript("OnUpdate", nil)
@@ -372,13 +377,12 @@ function BG.ClearBiaoGeUI()
                 else BG.ClearBiaoGeRange(req.fb, req.first, req.last) end
             end
         end
-        local function show(c, scope)
+        local function show(c)
             if pending or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
-            c.scope, c.generation = scope, N.DB.billResetGeneration or 0
-            c.scopeKey = tostring(c.generation) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)
-            c.preview, c.roster, c.lock = copy(BiaoGe[c.fb]), roster(), lockout(c)
+            c.generation = N.DB.billResetGeneration or 0
+            c.preview, c.roster = copy(BiaoGe[c.fb]), roster()
             pending = c
-            local text = format(L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s）会保留其他区间和共享结算；清空整表会清除共享结算，支出按设置保留。"], BG.GetFBinfo(c.fb, "shortName"), c.first, c.last)
+            local text = format(L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s），保留杂项及其他区间和共享结算；清空整表连杂项和共享结算一起清，支出按设置保留。"], BG.GetFBinfo(c.fb, "shortName"), c.first, c.last)
             if BG.IsForever then
                 UI.show({ message = text, clearLabel = L["只清当前副本"],
                     onClear = function() answer(c, true, false) end,
@@ -406,7 +410,7 @@ function BG.ClearBiaoGeUI()
                 end
             end)
         end
-        local function hint(c, scope)
+        local function hint(c)
             if not BG.ButtonStartNewBill then
                 local bt = BG.CreateButton(BG.FBMainFrame)
                 bt:SetPoint("LEFT", BG.ButtonQingKong, "RIGHT", 8, 0)
@@ -416,7 +420,7 @@ function BG.ClearBiaoGeUI()
             end
             BG.ButtonStartNewBill:SetScript("OnClick", function()
                 local now = context()
-                if now and now.id == c.id and now.diff == c.diff then show(now, scope) end
+                if now and now.id == c.id and now.diff == c.diff then show(now) end
             end)
             BG.ButtonStartNewBill:Show()
         end
@@ -425,7 +429,7 @@ function BG.ClearBiaoGeUI()
             if balance then balance.queue() end
             if N.DB and lastGeneration ~= N.DB.billResetGeneration then
                 serial = serial + 1; queued = false
-                eligible = {}; lastGeneration = N.DB.billResetGeneration
+                lastGeneration = N.DB.billResetGeneration
             end
             if queued then return end
             local ok, c = pcall(context)
@@ -435,52 +439,24 @@ function BG.ClearBiaoGeUI()
             local function sample()
                 attempts = attempts + 1
                 local names = roster()
-                local good, lock = pcall(lockout, c)
                 BG.After(3, function()
                     if mine ~= serial then return end
                     local success = pcall(function()
                         local now = context()
                         if not now or now.id ~= c.id or now.diff ~= c.diff then queued = false; return end
-                        if not names or not good or not equal(names, roster()) or lock ~= lockout(c) then
+                        if not names or not equal(names, roster()) then
                             if attempts < 4 then sample()
                             else
                                 queued = false
-                                if BG.BiaoGeHavedItem(c.fb, "onlyboss") then hint(c, nil) end
+                                if BG.BiaoGeHavedItem(c.fb, "onlyboss") then hint(c) end
                             end
                             return
                         end
                         queued = false
-                        local diff = different(c.fb, names)
-                        local changed = false
-                        if left and departed and #departed > 0 then
-                            local same = 0
-                            for _, name in ipairs(names) do
-                                for _, old in ipairs(departed) do if name == old then same = same + 1; break end end
-                            end
-                            changed = same / math.max(#names, #departed) < 0.6
+                        if not BG.BiaoGeHavedItem(c.fb, 'onlyboss') then return end
+                        if P.needsReset(BiaoGe[c.fb], names, BG.realmName, GetServerTime()) then
+                            show(c)
                         end
-                        local newTeam = left and changed and diff == true
-                        left, departed, lastSeen = false, nil, names
-                        if newTeam then
-                            -- Replace the one current activity; never append a team history.
-                            N.DB.billResetActivity = nil
-                            eligible = {}
-                        end
-                        local scope = P.scope(N.DB, c.id, c.diff, GetServerTime())
-                        if not scope then return end
-                        if lastActivityAt ~= N.DB.billResetActivity.at then
-                            eligible = {}
-                            lastActivityAt = N.DB.billResetActivity.at
-                        end
-                        local reset = lock and scope.lockout and lock ~= scope.lockout
-                        if reset then scope.answered = nil end
-                        if lock then scope.lockout = lock end
-                        local key = tostring(N.DB.billResetGeneration or 0) .. ":" .. tostring(c.id) .. ":" .. tostring(c.diff)
-                        if newTeam or reset then eligible[key] = true end
-                        if scope.answered or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
-                        if eligible[key] then show(c, scope)
-                        elseif diff == nil or diff == true then hint(c, scope)
-                        else left = false end
                     end)
                     if not success then queued = false; cancel() end
                 end)
@@ -494,7 +470,7 @@ function BG.ClearBiaoGeUI()
             cancel()
             if BG.ButtonStartNewBill then BG.ButtonStartNewBill:Hide() end
         end
-        BG.RegisterEvent("GROUP_LEFT", function() if balance then balance.leave() end; left = true; departed = lastSeen; invalidate() end)
+        BG.RegisterEvent("GROUP_LEFT", function() if balance then balance.leave() end; invalidate() end)
         BG.RegisterEvent("GROUP_ROSTER_UPDATE", function() if pending and not valid(pending) then invalidate() end; queue() end)
         BG.RegisterEvent("PLAYER_ENTERING_WORLD", function() invalidate(); queue() end)
         BG.RegisterEvent("PLAYER_LEAVING_WORLD", invalidate)
