@@ -45,4 +45,28 @@ return function(test)
         income, count = "1e308", "1e-308"
         check(rounding == 1 and 0 or "0.00", "overflowing quotient")
     end
+
+    -- Exercise the actual rounding checkbox callback with two different bills.
+    local mainFile = assert(io.open("Core/BiaoGe.lua", "rb"))
+    local main = mainFile:read("*a"); mainFile:close()
+    local start = assert(main:find('-- 工资抹零', 1, true))
+    first = assert(main:find('            local function OnClick(self)', start, true))
+    last = assert(main:find('            local function OnEnter', first, true))
+    bg.FBtable = { "test", "other" }
+    bg.PlaySound = function() end
+    income, count = "1001", "40"
+    local otherRow = { jine3 = { GetText = function() return "403" end },
+        jine4 = { GetText = function() return "10" end } }
+    local function output()
+        return { SetText = function(self, value) self.text = value end, SetCursorPosition = function() end }
+    end
+    row.jine5, otherRow.jine5 = output(), output()
+    bg.Frame.other = { boss3 = otherRow }
+    local callback = assert(loadstring(main:sub(first, last - 1) .. '\nreturn OnClick'))
+    local click = setfenv(callback, env)()
+    for _, enabled in ipairs({ true, false }) do
+        click({ name = "moLing", GetChecked = function() return enabled end })
+        test.eq(row.jine5.text, enabled and 25 or "25.02", "rounding uses selected bill's wages")
+        test.eq(otherRow.jine5.text, enabled and 40 or "40.30", "rounding preserves other bill's wages")
+    end
 end

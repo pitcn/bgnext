@@ -174,18 +174,26 @@ function BG.ClearBiaoGeUI()
             text = L["确定清空表格？"],
             button1 = L["是"],
             button2 = L["否"],
-            OnAccept = function()
-                local num = BG.ClearBiaoGe("biaoge", BG.FB1)
+            OnAccept = function(_, request)
+                if not request or request.used then return end
+                request.used = true
+                local FB = request.fb
+                if BG.FB1 ~= FB or BiaoGe[FB] ~= request.bill or InCombatLockdown() then return end
+                local num = BG.ClearBiaoGe("biaoge", FB)
                 if num then
                     BG.SendSystemMessage(BG.STC_b1(format(
-                        L["已清空表格< %s >，分钱人数已改为%s人。"], BG.GetFBinfo(BG.FB1, "shortName"), num)))
+                        L["已清空表格< %s >，分钱人数已改为%s人。"], BG.GetFBinfo(FB, "shortName"), num)))
                 else
                     BG.SendSystemMessage(BG.STC_b1(format(
-                        L["已清空表格< %s >。"], BG.GetFBinfo(BG.FB1, "shortName"))))
+                        L["已清空表格< %s >。"], BG.GetFBinfo(FB, "shortName"))))
                 end
                 BG.PlaySound(2)
             end,
-            OnCancel = function()
+            OnCancel = function(_, request)
+                if request then request.used = true end
+            end,
+            OnHide = function(self)
+                if self.data then self.data.used = true end
             end,
             timeout = 0,
             whileDead = true,
@@ -210,7 +218,7 @@ function BG.ClearBiaoGeUI()
                 StaticPopupDialogs["QINGKONGBIAOGE"].text = BG.IsForever and BG.FB1 == "BDforever"
                     and BG.ResolveBillLayout(BG.FB1, BiaoGe[BG.FB1]).version == 1
                     and L["清空旧版深穴账单后将重载界面，创建九首领新账单。确定继续？"] or L["确定清空表格？"]
-                StaticPopup_Show("QINGKONGBIAOGE")
+                StaticPopup_Show("QINGKONGBIAOGE", nil, nil, { fb = BG.FB1, bill = BiaoGe[BG.FB1] })
             elseif button == "RightButton" then
                 GameTooltip:Hide()
                 BG.CreateFreeClearBiaoGeFrame()

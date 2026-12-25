@@ -3,7 +3,7 @@
 1422f5ae7d276f8859a569117d18a5d7396c03d30beb362b1a7692709e672876  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
-284d9e7a7b142a2efc549e6ecf2e4e34623053c2f97cfa1ca2da270faaf6cfbb  Core/BiaoGe.lua
+185b43301c10db980f7016df1708a10f028ae12cdfdc11d5e7be312ba5efb209  Core/BiaoGe.lua
 # 2026-12-13: Titan Karazhan misc 20 rows, window 980
 6902971df6eef2bfbda5f353564b4bf7e5da4d8a4b7468b81984acc097d6a54a  Core/DB/DB.lua
 e09dd12c3dcf29749d965fbd089ed9a6d7f775f285d0ce125d7b0fb5be27940b  Core/DB/DB.xml
@@ -26,7 +26,7 @@ ee1d8d5ed33e798174162136729c21192c6472d257e0bb37f585a8284fc7598c  Core/FBUI/FBUI
 # 2026-12-12: skip secret arguments in independent auction receiver
 73bb257460985c6c363a319f57954a5028c61c33c23c1700ccba8709dfff85c1  Core/Module/AuctionWAEvent.lua
 # 2026-12-12: defer remaining startup popups until first use
-7a6587b6636a6b47f89c79795e51cb1d1b066c7a281b28a778d140355b96e48e  Core/Module/ClearBiaoGe.lua
+d1845c7a64e738afbf9c8328f9baab8f43367bac788428864988eb6b5981edde  Core/Module/ClearBiaoGe.lua
 4e9a30a516393dca3261b5f7410870a255e3c4f87d28c2800f5be89cb2edb29b  Core/Module/DuiZhang.lua
 a4b8b39c96aa70f46c785aa67ffc3d822e4c535c7304d0e3498ad8b6de2a3b9a  Core/Module/hooks.lua
 dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/ItemLib.lua

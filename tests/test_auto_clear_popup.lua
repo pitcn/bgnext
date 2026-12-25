@@ -196,6 +196,36 @@ return function(test)
         return true
     end
 
+    BG.ButtonQingKong:OnClick("LeftButton")
+    BG.FB1 = "ZUG"
+    h.accept("QINGKONGBIAOGE")
+    test.eq(#h.clearCalls, 0, "changing raid tab invalidates manual clear confirmation")
+    BG.FB1 = "MC"
+    BG.ButtonQingKong:OnClick("LeftButton")
+    h.accept("QINGKONGBIAOGE")
+    test.eq(#h.clearCalls, 1, "fresh manual confirmation clears the selected bill")
+    test.eq(h.clearCalls[1], "MC", "manual confirmation owns its original raid")
+    h.clearCalls = {}
+    for _, change in ipairs({ "replacement", "combat", "cancel", "hide" }) do
+        BG.ButtonQingKong:OnClick("LeftButton")
+        local request = h.visible.QINGKONGBIAOGE.data
+        local originalBill = BiaoGe.MC
+        if change == "replacement" then BiaoGe.MC = {}
+        elseif change == "combat" then InCombatLockdown = function() return true end
+        elseif change == "cancel" then h.cancel("QINGKONGBIAOGE")
+        else manual.OnHide({ data = request }) end
+        manual.OnAccept(nil, request)
+        test.eq(#h.clearCalls, 0, change .. " invalidates manual clear confirmation")
+        BiaoGe.MC = originalBill
+        InCombatLockdown = function() return false end
+    end
+    BG.ButtonQingKong:OnClick("LeftButton")
+    local request = h.visible.QINGKONGBIAOGE.data
+    h.accept("QINGKONGBIAOGE")
+    manual.OnAccept(nil, request)
+    test.eq(#h.clearCalls, 1, "manual clear confirmation is single use")
+    h.clearCalls = {}
+
     -- Explicit manual entry is available for unknown ownership. Every call in
     -- this cleanup suite is a fresh player gesture, not an automatic retry.
     local function fireCycle()

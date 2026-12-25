@@ -643,7 +643,7 @@ BG.Init(function()
                     BiaoGe.options[self.name] = 0
                 end
                 for i, FB in ipairs(BG.FBtable) do
-                    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetText(BG.GetWages())
+                    BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetText(BG.GetWages(FB))
                     BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine5"]:SetCursorPosition(0)
                 end
                 BG.PlaySound(1)

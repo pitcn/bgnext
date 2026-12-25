@@ -15,7 +15,7 @@ return function(T)
         {'AuctionLog', 'BiaoGe_ReAuctionRequest', 'EnsureReAuctionRequest', 'name', '重拍', 'CANCEL', 1},
         {'AuctionLog', 'BiaoGe_RemindAuctionRequest', 'EnsureRemindAuctionRequest', 'name', '知道了', nil, 1},
         {'AuctionLog', 'BiaoGe_RefundAuctionToFailed', 'EnsureRefundAuctionToFailed', 'name', '是', '否', 1},
-        {'ClearBiaoGe', 'QINGKONGBIAOGE', 'EnsureManualClear', '"QINGKONGBIAOGE"', '是', '否', 1},
+        {'ClearBiaoGe', 'QINGKONGBIAOGE', 'EnsureManualClear', '"QINGKONGBIAOGE"', '是', '否', 4},
         {'SendMail', 'BiaoGe_SendMail', 'EnsureSendMail', '"BiaoGe_SendMail"', '是', '否', 1},
     }
     for i = 1, 4 do
@@ -52,7 +52,8 @@ return function(T)
                     name = key, frameName = 'BiaoGe_SaveRaidLeaderBuyItem', i = c[8],
                     YES = 'YES', NO = 'NO', CANCEL = 'CANCEL', RR = '|r', color = 'ffffffff', target = 'Synthetic',
                     jine = '17', zhuangbei = 'item:123', message = 'synthetic prompt', pending = {},
-                    BG = {tradeQianKuanListFrame = {Text2 = {text = {GetText = function() return '17' end}}}},
+                    BG = {FB1 = 'MC', tradeQianKuanListFrame = {Text2 = {text = {GetText = function() return '17' end}}}},
+                    BiaoGe = { MC = {} },
                     StaticPopup_Show = function(...) shown = {n = select('#', ...), ...} end,
                 }, {__index = _G})
                 -- No UI/API call is made by loading a registration declaration.
@@ -94,7 +95,12 @@ return function(T)
                     T.eq(shown[3], c[1] == 'Trade' and '17' or 'item:123')
                 end
                 if c[7] == 4 then
-                    T.eq(shown[2], env.message); T.eq(shown[3], nil); T.eq(shown[4], env.pending)
+                    if key == 'QINGKONGBIAOGE' then
+                        T.eq(shown[2], nil); T.eq(shown[3], nil)
+                        T.eq(shown[4].fb, 'MC'); T.eq(shown[4].bill, env.BiaoGe.MC)
+                    else
+                        T.eq(shown[2], env.message); T.eq(shown[3], nil); T.eq(shown[4], env.pending)
+                    end
                 end
                 T.eq(dialog.button1, c[5]); T.eq(dialog.button2, c[6])
                 T.eq(dialog.timeout, 0); T.eq(dialog.whileDead, true); T.eq(dialog.hideOnEscape, true)
