@@ -1,0 +1,75 @@
+{
+  "scope": "Only two maintainer-authorized, dual-source Forever acquisition corrections; no third-party code imported. Local commit only.",
+  "date": "2026-12-25",
+  "base": "13662098d3c30d21c615bad2f9a142afd4d7bab3",
+  "versions": {
+    "DungeonsForever": {
+      "addonVersion": "943431",
+      "tocVersion": "2.2.83"
+    },
+    "FojjiCore_DungeonJournal": {
+      "addonVersion": "939825",
+      "tocVersion": "4.1.33"
+    }
+  },
+  "inputs": [
+    {
+      "path": "Core/Data/Data_DungeonLoot.lua",
+      "bytes": 196947,
+      "sha256": "4ea404a6dad71dfe182660d62fff2014263f147eddfd0f2e6248b7ad9c69358d"
+    },
+    {
+      "path": "Core/Data/enUS/Data_DungeonLoot.lua",
+      "bytes": 196186,
+      "sha256": "a17840bf54d1b50dd554588f1de8a98f076ed8afea222dda67374e01df7c426b"
+    },
+    {
+      "path": "Core/Data/zhTW/Data_DungeonLoot.lua",
+      "bytes": 197049,
+      "sha256": "5534d4cbfccd90e63c46ba9f686d23473af28f4cc854e636c42ff409564f6191"
+    },
+    {
+      "path": "FojjiCore_DungeonJournal/Data/Raids.lua",
+      "bytes": 17449,
+      "sha256": "7f4821058acf0cb0f274b6ba1352077dcd80dbdf340358f0a87bd1b854e36aa8"
+    }
+  ],
+  "changes": [
+    {
+      "itemId": 278973,
+      "raidId": "BDforever",
+      "bossIndex": 9,
+      "boss": [
+        "翁布里诺斯",
+        "Umbrinoth"
+      ],
+      "operation": "add reference pool and normalized catalog source"
+    },
+    {
+      "itemId": 278474,
+      "raidId": "HSforever",
+      "removeBossIndex": 12,
+      "keepBossIndex": 7,
+      "operation": "remove Nythus pool and catalog source; keep Kathris mapping"
+    }
+  ],
+  "metadataPolicy": "Catalog schema stores acquisition IDs, not static item stats/names. Runtime client APIs supply localized names and attributes; no new fallback or guessed Chinese name.",
+  "metadataReference": {
+    "itemId": 278973,
+    "englishName": "Warhide Vest",
+    "url": "https://www.wowhead.com/forever/item=278973/warhide-vest",
+    "itemLevel": 72,
+    "requiredLevel": 60,
+    "quality": "Epic",
+    "slot": "Chest",
+    "armorType": "Mail",
+    "armor": 458,
+    "agility": 29,
+    "stamina": 20,
+    "intellect": 22,
+    "attackPowerVsDemons": 33,
+    "binding": "Bind on pickup",
+    "status": "Web reference only; Chinese item name and real-client display not verified"
+  },
+  "excluded": "All other monitored changes, FojjiCore-only additions, third-party code/assets, upstream baseline files, package/version/release changes."
+}

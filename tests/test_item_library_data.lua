@@ -52,7 +52,7 @@ return function(T)
         local rows,pending=Catalog.collect(raids,function() return {} end)
         T.eq(#raids,family=='IsTitan' and 11 or 5,'registered sources plus official recipes')
         T.eq(#rows>300,true,family..' has a real catalog without cached names')
-        T.eq(#rows,family=='IsTitan' and 4740 or 1785,'complete declared source union')
+        T.eq(#rows,family=='IsTitan' and 4740 or 1786,'complete declared source union')
         if family=='IsTitan' then
             for _,row in ipairs(rows) do T.eq(row.itemId==270908,false,'old declarations do not infer legendary upgrades') end
         end
@@ -60,7 +60,7 @@ return function(T)
         raids=Catalog.sources(bg,env.Maxb)
         rows,pending=Catalog.collect(raids,function() return {} end)
         T.eq(#raids,family=='IsTitan' and 12 or 6,'authorized facts use a catalog-only source')
-        T.eq(#rows,family=='IsTitan' and 11441 or 5119,'union with pinned acquisition facts')
+        T.eq(#rows,family=='IsTitan' and 11441 or 5120,'union with pinned acquisition facts')
         local seen={}
         for _,row in ipairs(rows) do
             T.eq(seen[row.itemId],nil,'unique item row');seen[row.itemId]=row
@@ -72,6 +72,25 @@ return function(T)
             end
         end
         if family=='IsForever' then
+            T.eq(seen[278973] ~= nil, true, 'Warhide Vest is in the equipment catalog')
+            local direct, supplement = 0, 0
+            for _, source in ipairs(seen[278973].sources) do
+                if source.raidId=='BDforever' and source.bossIndex==9 then direct=direct+1 end
+                if source.raidId=='miaoying' and source.detail:find('/ Umbrinoth',1,true) then
+                    supplement=supplement+1
+                end
+            end
+            T.eq(direct,1,'Warhide Vest has one declared Umbrinoth source')
+            T.eq(supplement,1,'Warhide Vest has one normalized Umbrinoth source')
+            local kathris=0
+            for _, source in ipairs(seen[278474].sources) do
+                T.eq(source.raidId=='HSforever' and source.bossIndex==12,false,'catalog has no Nythus legplates')
+                if source.raidId=='HSforever' and source.bossIndex==7 then kathris=kathris+1 end
+                if source.raidId=='miaoying' then
+                    T.eq(source.detail:find('/ Nythus the Dreambound',1,true),nil,'no residual Nythus source fact')
+                end
+            end
+            T.eq(kathris,1,'catalog retains Kathris legplates')
             local found=false
             for _,source in ipairs(seen[280573].sources) do
                 if source.raidId=='BDforever' and source.bossIndex==9 then found=true end

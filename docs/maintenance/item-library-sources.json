@@ -28338,11 +28338,13 @@
         278951,
         278956,
         278970,
+        278973,
         278985,
         278988
       ],
       "evidence": [
-        "MYLoots_DungeonLoot/Data/Raid.lua"
+        "MYLoots_DungeonLoot/Data/Raid.lua",
+        "2026-12-25-forever-loot-sync.json#278973"
       ]
     },
     {
@@ -28587,13 +28589,13 @@
         278461,
         278464,
         278473,
-        278474,
         278475,
         278476,
         278507
       ],
       "evidence": [
-        "MYLoots_DungeonLoot/Data/Raid.lua"
+        "MYLoots_DungeonLoot/Data/Raid.lua",
+        "2026-12-25-forever-loot-sync.json#278474"
       ]
     },
     {
