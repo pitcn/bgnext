@@ -2,6 +2,33 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.45 - 2026-12-25
+
+- 优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。
+- 新增普通交易防重确认：已有同买家、同装备、同金额记录时先询问，避免重复计入收入；购买多件相同装备仍可确认写入。
+- 移除体验不佳的装备库页面，保持界面清爽流畅；旧存档可安全回到账单。
+- 同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。
+- 修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。
+- 尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。
+
+### 繁體中文
+
+- 優化清帳提醒：活著進本有舊帳時，距上次記帳超過6小時或換團超過40%會直接詢問；選擇保留後，同團跑屍、滅團和重載不再重複打擾，並清楚區分單副本清理與清空整表。
+- 新增普通交易防重確認：已有同買家、同裝備、同金額紀錄時先詢問，避免重複計入收入；購買多件相同裝備仍可確認寫入。
+- 移除體驗不佳的裝備庫頁面，保持介面清爽流暢；舊存檔可安全返回帳單。
+- 同步無限服深穴翱布里諾斯、海加爾峰縛夢者尼蘇斯兩處團本掉落資料。
+- 修復切表清空確認、工資抹零跨表串值，以及舊團確認視窗誤作用到新團等問題。
+- 尚待遊戲內驗收：清帳提醒、真實交易防重、舊存檔回退、掉落及三語雙主題配置；自動測試不能代替實機。
+
+### English
+
+- Improved old-bill reminders on entering an instance alive: ask after more than six hours without bookkeeping or over 40% team change. Keeping the bill suppresses repeat prompts for the same team after corpse runs, wipes or reloads; partial and whole-table clearing are clearly distinguished.
+- Ordinary trades now ask before recording the same buyer, item and amount again; additional identical purchases can still be confirmed.
+- Removed the equipment catalog page to simplify the interface; old saved page selections safely return to the bill.
+- Updated two Forever raid loot associations for Barrow Deeps and Mount Hyjal.
+- Fixed clear confirmations after switching tables, wage rounding using another table, and stale raid confirmations affecting a new raid.
+- Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation.
+
 ## 0.8.45 本地测试 - 2026-12-25（未发布）
 
 - 移除独立装备目录及来源资料表页面；副本掉落、心愿、拍卖和账单功能保留。

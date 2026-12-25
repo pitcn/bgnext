@@ -336,16 +336,22 @@ L["移除装备目录及来源资料表页面，保留副本掉落、心愿和�
 L["修复拍卖数字显示的本地化问题。"] = "Fixed localized auction number formatting."
 L["修复界面样式影响其他控件颜色的问题。"] = "Fixed interface styles affecting other controls’ colors."
 L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、数字显示及三语双主题布局。"] = "Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, number display and three-language/two-theme layouts."
+
+-- BGNext 0.8.45 release notes
+L["优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。"] = "Improved old-bill reminders on entering an instance alive: ask after more than six hours without bookkeeping or over 40% team change. Keeping the bill suppresses repeat prompts for the same team after corpse runs, wipes or reloads; partial and whole-table clearing are clearly distinguished."
+L["新增普通交易防重确认：已有同买家、同装备、同金额记录时先询问，避免重复计入收入；购买多件相同装备仍可确认写入。"] = "Ordinary trades now ask before recording the same buyer, item and amount again; additional identical purchases can still be confirmed."
+L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档可安全回到账单。"] = "Removed the equipment catalog page to simplify the interface; old saved page selections safely return to the bill."
+L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。"] = "Updated two Forever raid loot associations for Barrow Deeps and Mount Hyjal."
+L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"] = "Fixed clear confirmations after switching tables, wage rounding using another table, and stale raid confirmations affecting a new raid."
+L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"] = "Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation."
     ns.updateText_now = {
-        "BGNext 0.8.44",
-        L["角色总览可在设置中逐个显示或隐藏自己的角色，并可一键恢复显示。"],
-        L["修复角色总览部分物品图标的报错。"],
-        L["修复专业CD设置勾选状态与原有单项记录显示不一致的问题。"],
-        L["无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。"],
-        L["移除装备目录及来源资料表页面，保留副本掉落、心愿和拍卖功能。"],
-        L["修复拍卖数字显示的本地化问题。"],
-        L["修复界面样式影响其他控件颜色的问题。"],
-        L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、数字显示及三语双主题布局。"],
+        "BGNext 0.8.45",
+        L["优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。"],
+        L["新增普通交易防重确认：已有同买家、同装备、同金额记录时先询问，避免重复计入收入；购买多件相同装备仍可确认写入。"],
+        L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档可安全回到账单。"],
+        L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。"],
+        L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"],
+        L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"],
     }
 end
 
@@ -3870,3 +3876,7 @@ L["已记过，不重复记账"] = "Already recorded: skip"
 L["发现可能重复的交易记录，等待确认；当前未增加收入。"] = "Possible duplicate trade: awaiting confirmation. No income has been added."
 L["交易重复确认已取消，请手动核对账单。"] = "Duplicate trade confirmation cancelled. Please check the bill manually."
 L["已有记录：%s / %s / %s金"] = "Existing entry: %s / %s / %s gold"
+
+L["装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。"] = "Expanded the Titan and Forever equipment catalog, acquisition sources and Chinese names; filter by slot, source, item level, bind-on-equip and active class profile."
+
+L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。"] = "Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, catalog filters and availability, number display and three-language/two-theme layouts. Static catalog data does not guarantee live item or recipe availability; Traditional Chinese source names currently use Simplified Chinese."
