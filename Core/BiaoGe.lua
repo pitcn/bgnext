@@ -973,6 +973,12 @@ BG.Init(function()
             bt.bg:SetAlpha(alpha)
         end
         function BG.ClickTabButton(num)
+            -- Old or removed page IDs must leave a usable raid bill visible.
+            local registered = false
+            for _, tab in ipairs(BG.tabButtons) do
+                if tab.num == num then registered = true; break end
+            end
+            if not registered then num = BG.FBMainFrameTabNum end
             for _, v in ipairs(BG.tabButtons) do
                 local bt = v.button
                 if v.num == num then

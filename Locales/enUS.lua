@@ -332,20 +332,20 @@ L["角色总览可在设置中逐个显示或隐藏自己的角色，并可一�
 L["修复角色总览部分物品图标的报错。"] = "Fixed errors from some item icons in character overview."
 L["修复专业CD设置勾选状态与原有单项记录显示不一致的问题。"] = "Fixed profession cooldown checkboxes disagreeing with legacy individual-column display settings."
 L["无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。"] = "Forever bid increments have 13 configurable tiers: defaults are +10 at 100–199 gold, +50 at 200–1999 and +100 at 2000–4999; existing preferences are preserved."
-L["装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。"] = "Expanded the Titan and Forever equipment catalog, acquisition sources and Chinese names; filter by slot, source, item level, bind-on-equip and active class profile."
+L["移除装备目录及来源资料表页面，保留副本掉落、心愿和拍卖功能。"] = "Removed the equipment catalog and source-table page; raid loot, wishlists and auctions remain available."
 L["修复拍卖数字显示的本地化问题。"] = "Fixed localized auction number formatting."
 L["修复界面样式影响其他控件颜色的问题。"] = "Fixed interface styles affecting other controls’ colors."
-L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。"] = "Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, catalog filters and availability, number display and three-language/two-theme layouts. Static catalog data does not guarantee live item or recipe availability; Traditional Chinese source names currently use Simplified Chinese."
+L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、数字显示及三语双主题布局。"] = "Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, number display and three-language/two-theme layouts."
     ns.updateText_now = {
         "BGNext 0.8.44",
         L["角色总览可在设置中逐个显示或隐藏自己的角色，并可一键恢复显示。"],
         L["修复角色总览部分物品图标的报错。"],
         L["修复专业CD设置勾选状态与原有单项记录显示不一致的问题。"],
         L["无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。"],
-        L["装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。"],
+        L["移除装备目录及来源资料表页面，保留副本掉落、心愿和拍卖功能。"],
         L["修复拍卖数字显示的本地化问题。"],
         L["修复界面样式影响其他控件颜色的问题。"],
-        L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。"],
+        L["尚待游戏内验收：角色显示与图标、专业CD、分档加价、数字显示及三语双主题布局。"],
     }
 end
 

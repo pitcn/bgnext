@@ -1,9 +1,9 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-b14dbd55c6127faed42c34bc5a93980dd1884d7ba6f6494e45643bb39947cf1b  BGLite.toc
+1422f5ae7d276f8859a569117d18a5d7396c03d30beb362b1a7692709e672876  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
-44e8c2517ccef3201eec54381c22e38b0845c9921d7a2540ae27f39f3e439347  Core/BiaoGe.lua
+284d9e7a7b142a2efc549e6ecf2e4e34623053c2f97cfa1ca2da270faaf6cfbb  Core/BiaoGe.lua
 # 2026-12-13: Titan Karazhan misc 20 rows, window 980
 6902971df6eef2bfbda5f353564b4bf7e5da4d8a4b7468b81984acc097d6a54a  Core/DB/DB.lua
 e09dd12c3dcf29749d965fbd089ed9a6d7f775f285d0ce125d7b0fb5be27940b  Core/DB/DB.xml
@@ -51,9 +51,9 @@ c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/L
 fe1c25533575333ef9934022382659bc0b470cef1fbb69ef0d45a9a52d2e9455  Libs/LibCustomGlow-1.0/LICENSE
 1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf  Libs/LibDataBroker-1.1/README.textile
 c780c7948b6d5b32cbafc6e44a1bd39c67a1896e67a315b795f019b44b0c7d62  Libs/UTF8/utf8data.lua
-ff11548daa5f2fa7a500fe4c42302708ff022530146d23813e8e2ea29f8dca95  Locales/enUS.lua
-71b5143974f03d6a4daf11b6af5a653d5e3fe86133e87e437b4dd05d98b9e906  Locales/zhCN.lua
-488f997f62ab29356a1a7dd5753cba40231302edd7c3a36e72743fcbf310d6a5  Locales/zhTW.lua
+4c2460873af8c70eaad7f37d368a4e0a8bb24e60d4b697e6dfa86e0c4b5e56db  Locales/enUS.lua
+e203f8a02020ddf851b0e0d129975d21e7b6a820de721f033f92006a9843e02d  Locales/zhCN.lua
+b3bce46de8cfda02ab17f9af2df2b950f1f8f18e79e14b553df1498d4b8c2244  Locales/zhTW.lua
 cc805549f61f1667a5859c112d26f9920d84e2bc2cdd80661f0188187c87cdc7  Media/icon/icon.tga
 d549c75f9eeb3637866429913c30e839a95cc773f8718a484c64185605572501  Core/DB/DB_Loot_BlackWhiteList.lua
 1b5b0ed42703e87638c242ba5a702048ef0f3443695d8d6c7e379125c34617dc  Core/DB/DB_Loot_CTM.lua
