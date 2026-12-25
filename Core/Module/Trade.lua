@@ -170,6 +170,86 @@ BG.Init(function()
             end
         end
 
+        -- Ordinary trade confirmation owns one memory-only, single-use request.
+        local pendingOrdinary
+        local function copyOrdinary(value)
+            if type(value) ~= 'table' then return value end
+            local out = {}
+            for k, v in pairs(value) do out[k] = copyOrdinary(v) end
+            return out
+        end
+        local function equalOrdinary(a, b)
+            if type(a) ~= type(b) then return false end
+            if type(a) ~= 'table' then return a == b end
+            for k, v in pairs(a) do if not equalOrdinary(v, b[k]) then return false end end
+            for k in pairs(b) do if a[k] == nil then return false end end
+            return true
+        end
+        local function ordinaryBill(FB)
+            local snapshot = {}
+            for key, value in pairs(BiaoGe[FB]) do
+                -- UI_INFO_MESSAGE marks auction delivery after SaveMoney.
+                -- That expected bookkeeping notification does not alter bill rows.
+                if key ~= 'auctionLog' then snapshot[key] = copyOrdinary(value) end
+            end
+            return snapshot
+        end
+        local function ordinaryRows(FB)
+            local rows = {}
+            for b = 1, Maxb[FB] do
+                for i = 1, BG.GetMaxi(FB, b) do
+                    local row = BG.Frame[FB]['boss' .. b]
+                    if row and row['zhuangbei' .. i] then
+                        rows[b .. ':' .. i] = { row['zhuangbei' .. i]:GetText(),
+                            row['maijia' .. i]:GetText(), row['jine' .. i]:GetText() }
+                    end
+                end
+            end
+            return rows
+        end
+        local function ordinaryDuplicate(FB, items, player, amount)
+            -- Inspect every pending item before a bundle can write any row.
+            local eligible = {}
+            for _, entry in ipairs(items) do
+                local found
+                for b = 1, Maxb[FB] do
+                    local row = BG.Frame[FB]['boss' .. b]
+                    for i = 1, BG.GetMaxi(FB, b) do
+                        if row['zhuangbei' .. i] and GetItemID(row['zhuangbei' .. i]:GetText()) == GetItemID(entry.link)
+                            and row['maijia' .. i]:GetText() == '' and row['jine' .. i]:GetText() == ''
+                            and not BiaoGe[FB]['boss' .. b]['qiankuan' .. i] then
+                            local itemID = GetItemID(entry.link)
+                            if itemID then eligible[itemID] = true end
+                            found = true; break
+                        end
+                    end
+                    if found then break end
+                end
+            end
+            if not next(eligible) then return false end
+            for b = 1, Maxb[FB] do
+                local row, stored = BG.Frame[FB]['boss' .. b], BiaoGe[FB]['boss' .. b]
+                for i = 1, BG.GetMaxi(FB, b) do
+                    if row['zhuangbei' .. i] and eligible[GetItemID(row['zhuangbei' .. i]:GetText())]
+                        and tonumber(row['jine' .. i]:GetText()) == amount then
+                        local buyer = stored['maijia' .. i] or row['maijia' .. i]:GetText()
+                        local identity = BG.BGNext.PlayerIdentity
+                        if buyer == player or (identity and identity.same(buyer, player, BG.realmName)) then
+                            return row['zhuangbei' .. i]:GetText()
+                        end
+                    end
+                end
+            end
+            return false
+        end
+        local function cancelOrdinary()
+            pendingOrdinary = nil
+            StaticPopup_Hide('BGNEXT_ORDINARY_TRADE_DUPLICATE')
+        end
+        BG.RegisterEvent('PLAYER_REGEN_DISABLED', cancelOrdinary)
+        BG.RegisterEvent('PLAYER_LEAVING_WORLD', cancelOrdinary)
+        BG.RegisterEvent('TRADE_SHOW', cancelOrdinary)
+
         function BG.GetTradeSeeText(saved)
             local FB = BG.FB1
             local target = BG.trade.target
@@ -421,82 +501,135 @@ BG.Init(function()
                 if (targetitems[1] and playeritems[1] and Money ~= 0)                 -- 双方都有装备，但玩家出了金
                     or (Items[1] and not Items2[1] and (Money ~= 0 or qiankuan ~= 0)) -- 其中一方有装备且金额不等于0
                 then
-                    local isFirstItem = true
-                    for items = 1, #Items do
-                        local done
-                        for b = 1, Maxb[FB] do
-                            for i = 1, BG.GetMaxi(FB, b) do
-                                local bt = BG.Frame[FB]["boss" .. b]["zhuangbei" .. i]
-                                if bt and GetItemID(bt:GetText()) == GetItemID(Items[items].link) and
-                                    BG.Frame[FB]["boss" .. b]["maijia" .. i]:GetText() == "" and
-                                    BG.Frame[FB]["boss" .. b]["jine" .. i]:GetText() == "" and
-                                    not BiaoGe[FB]["boss" .. b]["qiankuan" .. i]
-                                then
-                                    if saved then
-                                        BG.BGNext.BillBuyer.set(BG.Frame[FB]["boss" .. b]["maijia" .. i], Player,
-                                            GetClassRGB(Player))
-                                        for k in pairs(BG.playerClass) do
-                                            if Player == BG.playerName then
-                                                BiaoGe[FB]["boss" .. b][k .. i] = BG.trade.playerinfo[k]
+                    local function writeOrdinary()
+                        local isFirstItem = true
+                        for items = 1, #Items do
+                            local done
+                            for b = 1, Maxb[FB] do
+                                for i = 1, BG.GetMaxi(FB, b) do
+                                    local bt = BG.Frame[FB]["boss" .. b]["zhuangbei" .. i]
+                                    if bt and GetItemID(bt:GetText()) == GetItemID(Items[items].link) and
+                                        BG.Frame[FB]["boss" .. b]["maijia" .. i]:GetText() == "" and
+                                        BG.Frame[FB]["boss" .. b]["jine" .. i]:GetText() == "" and
+                                        not BiaoGe[FB]["boss" .. b]["qiankuan" .. i]
+                                    then
+                                        if saved then
+                                            BG.BGNext.BillBuyer.set(BG.Frame[FB]["boss" .. b]["maijia" .. i], Player,
+                                                GetClassRGB(Player))
+                                            for k in pairs(BG.playerClass) do
+                                                if Player == BG.playerName then
+                                                    BiaoGe[FB]["boss" .. b][k .. i] = BG.trade.playerinfo[k]
+                                                else
+                                                    BiaoGe[FB]["boss" .. b][k .. i] = BG.trade.targetinfo[k]
+                                                end
+                                            end
+                                            if isFirstItem then
+                                                BG.Frame[FB]["boss" .. b]["jine" .. i]:SetText(Money + qiankuan)
+                                                BiaoGe[FB]["boss" .. b]["jine" .. i] = (Money + qiankuan)
+                                                if qiankuan ~= 0 then
+                                                    BiaoGe[FB]["boss" .. b]["qiankuan" .. i] = qiankuan
+                                                    BG.Frame[FB]["boss" .. b]["qiankuan" .. i]:Show()
+                                                end
                                             else
-                                                BiaoGe[FB]["boss" .. b][k .. i] = BG.trade.targetinfo[k]
+                                                BG.Frame[FB]["boss" .. b]["jine" .. i]:SetText(L["打包交易"])
+                                                BiaoGe[FB]["boss" .. b]["jine" .. i] = (L["打包交易"])
+                                            end
+                                            -- 取消关注
+                                            if Player == BG.playerName then
+                                                local itemID = GetItemID(bt:GetText())
+                                                BG.CancelGuanZhuAndHopeInTrade(itemID)
+                                            end
+                                            if #Items > 1 then
+                                                local a = {
+                                                    FB = FB,
+                                                    itemID = GetItemID(Items[items].link),
+                                                    link = Items[items].link,
+                                                    b = b,
+                                                    i = i
+                                                }
+                                                tinsert(BG.trade.many, a)
                                             end
                                         end
                                         if isFirstItem then
-                                            BG.Frame[FB]["boss" .. b]["jine" .. i]:SetText(Money + qiankuan)
-                                            BiaoGe[FB]["boss" .. b]["jine" .. i] = (Money + qiankuan)
-                                            if qiankuan ~= 0 then
-                                                BiaoGe[FB]["boss" .. b]["qiankuan" .. i] = qiankuan
-                                                BG.Frame[FB]["boss" .. b]["qiankuan" .. i]:Show()
-                                            end
-                                        else
-                                            BG.Frame[FB]["boss" .. b]["jine" .. i]:SetText(L["打包交易"])
-                                            BiaoGe[FB]["boss" .. b]["jine" .. i] = (L["打包交易"])
+                                            local Texture = select(10, GetItemInfo(Items[items].link))
+                                            returntext = (format("|cff00BFFF" ..
+                                                L["< 交易记账成功 >|r\n装备：%s\n买家：%s\n金额：%s%d|rg%s\nBoss：%s%s|r"],
+                                                (AddTexture(Texture) .. Items[items].link),
+                                                SetClassCFF(Player), "|cffFFD700",
+                                                Money + qiankuan,
+                                                qiankuantext,
+                                                "|cff" .. BG.Boss[FB]["boss" .. b]["color"],
+                                                BG.Boss[FB]["boss" .. b]["name2"]))
+                                        elseif not strfind(returntext, L["（剩余装备记录为打包交易）"]) then
+                                            returntext = returntext .. NN .. BG.STC_dis(L["（剩余装备记录为打包交易）"])
                                         end
-                                        -- 取消关注
-                                        if Player == BG.playerName then
-                                            local itemID = GetItemID(bt:GetText())
-                                            BG.CancelGuanZhuAndHopeInTrade(itemID)
-                                        end
-                                        if #Items > 1 then
-                                            local a = {
-                                                FB = FB,
-                                                itemID = GetItemID(Items[items].link),
-                                                link = Items[items].link,
-                                                b = b,
-                                                i = i
-                                            }
-                                            tinsert(BG.trade.many, a)
-                                        end
+                                        isFirstItem = nil
+                                        done = true
+                                        break
                                     end
-                                    if isFirstItem then
-                                        local Texture = select(10, GetItemInfo(Items[items].link))
-                                        returntext = (format("|cff00BFFF" ..
-                                            L["< 交易记账成功 >|r\n装备：%s\n买家：%s\n金额：%s%d|rg%s\nBoss：%s%s|r"],
-                                            (AddTexture(Texture) .. Items[items].link),
-                                            SetClassCFF(Player), "|cffFFD700",
-                                            Money + qiankuan,
-                                            qiankuantext,
-                                            "|cff" .. BG.Boss[FB]["boss" .. b]["color"],
-                                            BG.Boss[FB]["boss" .. b]["name2"]))
-                                    elseif not strfind(returntext, L["（剩余装备记录为打包交易）"]) then
-                                        returntext = returntext .. NN .. BG.STC_dis(L["（剩余装备记录为打包交易）"])
-                                    end
-                                    isFirstItem = nil
-                                    done = true
-                                    break
                                 end
+                                if done then break end
                             end
-                            if done then break end
                         end
-                    end
-                    if returntext ~= "" then
+                        if returntext ~= "" then
+                            return returntext
+                        end
+
+                        returntext = ("|cffDC143C" .. L["< 交易记账失败 >"] .. RN .. L["表格里没找到此次交易的装备，或者该装备已记过账"])
+                        BG.tradeSeeFrame.frame:SetFalseColor()
                         return returntext
                     end
-
-                    returntext = ("|cffDC143C" .. L["< 交易记账失败 >"] .. RN .. L["表格里没找到此次交易的装备，或者该装备已记过账"])
-                    BG.tradeSeeFrame.frame:SetFalseColor()
-                    return returntext
+                    local duplicate = saved and ordinaryDuplicate(FB, Items, Player, Money + qiankuan)
+                    if duplicate then
+                        if InCombatLockdown() then return L["交易重复确认已取消，请手动核对账单。"] end
+                        cancelOrdinary()
+                        local req = { bill = BiaoGe[FB], realm = BG.realmName, snapshot = ordinaryBill(FB),
+                            rows = ordinaryRows(FB), trade = copyOrdinary(BG.trade) }
+                        pendingOrdinary = req
+                        local function answer(data, second)
+                            if pendingOrdinary ~= data then return end
+                            pendingOrdinary = nil
+                            local request = req
+                            req = nil
+                            if not second then return end
+                            if InCombatLockdown() or BG.FB1 ~= FB or BiaoGe[FB] ~= request.bill
+                                or BG.realmName ~= request.realm or BiaoGe.options.autoTrade ~= 1 or not IsInRaid(1)
+                                or not equalOrdinary(request.snapshot, ordinaryBill(FB))
+                                or not equalOrdinary(request.rows, ordinaryRows(FB))
+                                or not equalOrdinary(request.trade, BG.trade)
+                                or not BG.tradeSeeFrame.CheckButton:GetChecked() or BG.IsAutoCreateBill()
+                                or BG.tradeSeeFrame.fakuanButton.isChoose or BG.tradeSeeFrame.refundButton.isChoose
+                                or qiankuan ~= (tonumber(BG.tradeQianKuanEdit and BG.tradeQianKuanEdit:GetText()) or 0) then return end
+                            local text = writeOrdinary()
+                            if BG.FinishTradeAccounting then BG.FinishTradeAccounting(text) end
+                        end
+                        StaticPopupDialogs.BGNEXT_ORDINARY_TRADE_DUPLICATE = {
+                            text = '%s',
+                            button1 = L["买了第二件，写入新行"], button2 = L["已记过，不重复记账"],
+                            OnAccept = function(_, data) answer(data, true) end,
+                            OnCancel = function(_, data) answer(data, false) end,
+                            OnHide = function() if pendingOrdinary == req then pendingOrdinary = nil end; req = nil end,
+                            OnShow = function(self)
+                                local width = 0
+                                for _, button in ipairs({ self.button1, self.button2 }) do
+                                    if button and button.GetFontString then
+                                        local label = button:GetFontString()
+                                        local size = math.max(140, label:GetStringWidth() + 24)
+                                        button:SetWidth(size)
+                                        width = width + size
+                                    end
+                                end
+                                if width > 0 then self:SetWidth(math.max(420, width + 60)) end
+                            end,
+                            timeout = 0, whileDead = false, hideOnEscape = true,
+                            enterClicksFirstButton = false, preferredIndex = 3,
+                        }
+                        local message = format(L["已有记录：%s / %s / %s金"], SetClassCFF(Player), duplicate, Money + qiankuan)
+                            .. '\n\n' .. L["账单已有同买家、同装备、同金额的记录。本次是否购买了第二件？默认不重复记账。"]
+                        StaticPopup_Show('BGNEXT_ORDINARY_TRADE_DUPLICATE', message, nil, req)
+                        return L["发现可能重复的交易记录，等待确认；当前未增加收入。"]
+                    end
+                    return writeOrdinary()
                 end
             end
             return returntext
@@ -1285,6 +1418,22 @@ BG.Init(function()
                 end
             end
 
+            function BG.FinishTradeAccounting(text)
+                -- 保存打包交易
+                if #BG.trade.many > 1 then
+                    local FBs = {}
+                    for i, v in ipairs(BG.trade.many) do
+                        FBs[v.FB] = true
+                    end
+                    for FB in pairs(FBs) do
+                        tinsert(BiaoGe[FB].tradeTbl, BG.trade.many)
+                    end
+                end
+                if BiaoGe.options["tradeNotice"] == 1 then
+                    BG.FrameTradeMsg:AddMessage(text)
+                end
+            end
+
             function BG.tradeSeeFrame.frame:SaveMoney()
                 if BiaoGe.options["autoTrade"] == 1 and IsInRaid(1) then
                     if BG.IsAutoCreateBill() then
@@ -1294,19 +1443,7 @@ BG.Init(function()
                         end
                     else
                         local text = BG.GetTradeSeeText("saved")
-                        -- 保存打包交易
-                        if #BG.trade.many > 1 then
-                            local FBs = {}
-                            for i, v in ipairs(BG.trade.many) do
-                                FBs[v.FB] = true
-                            end
-                            for FB in pairs(FBs) do
-                                tinsert(BiaoGe[FB].tradeTbl, BG.trade.many)
-                            end
-                        end
-                        if BiaoGe.options["tradeNotice"] == 1 then
-                            BG.FrameTradeMsg:AddMessage(text)
-                        end
+                        BG.FinishTradeAccounting(text)
                     end
                 end
             end

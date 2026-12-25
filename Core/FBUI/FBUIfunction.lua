@@ -12,6 +12,15 @@ local BossNum = ns.BossNum
 local GetItemID = ns.GetItemID
 
 
+-- Totals and UI reconstruction never count as bookkeeping.
+local function recordBillEdit(self, field)
+    local FB, b, i = self.FB, self.bossnum, self.i
+    local P = BG.BGNext and BG.BGNext.BillResetPrompt
+    if P and b <= Maxb[FB] + 1 then
+        P.record(BiaoGe[FB], field, BiaoGe[FB]['boss' .. b][field .. i], self:GetText(), GetServerTime())
+    end
+end
+
 local p = {}
 BG.Frame.p = p
 local preWidget
@@ -309,6 +318,7 @@ end
 
 local updateFrame = CreateFrame("Frame")
 local function OnTextChanged(self)
+    recordBillEdit(self, 'zhuangbei')
     local FB = self.FB
     local t = self.t
     local b = self.b
@@ -991,6 +1001,8 @@ function BG.FBJinEUI(FB, t, b, bb, i, ii)
     -- 当内容改变时
     bt:SetScript("OnTextChanged", function(self)
         local bossnum = self.bossnum
+
+        recordBillEdit(self, 'jine')
 
         if self ~= BG.Frame[FB]["boss" .. Maxb[FB] + 2]["jine" .. 4] then
             BG.UpdateTwo0(self)

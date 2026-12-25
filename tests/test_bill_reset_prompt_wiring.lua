@@ -202,205 +202,49 @@ return function(test)
         BiaoGe.options.autoQingKong = 1
         fresh()
         fireCycle()
-        test.eq(shown(), false, "reload cannot establish a new team")
-        test.eq(BG.ButtonStartNewBill ~= nil, true, "unknown continuity offers manual entry")
-        env.events.GROUP_LEFT()
-        env.events.GROUP_ROSTER_UPDATE()
-        test.eq(shown(), false, "same observed team rejoining is not a new activity even with unrelated old bill")
-        joinDifferent()
-        env.events.GROUP_ROSTER_UPDATE()
-        test.eq(shown(), true, "observed leave and stable different team asks")
-        local earlierPopup = popup
-        -- Other feature entry points may sanitize the shared DB while visible.
-        local DL = dofile("Core/BGNext/DataLifecycle.lua")
-        DL.ensureRoot({ BGNext = BG.BGNext.DB })
+        test.eq(shown(), true, 'different current bill roster asks without GROUP_LEFT or lockout')
         choose(false)
-        for i = 1, 3 do
-            BiaoGe.MC.raidRoster.time = 990 + i
-            lock = 900 + i
-            fireCycle()
-            test.eq(shown(), i > 1, "keep accepts first late baseline but asks for a different known lockout")
-            if shown() then choose(false) end
+        env.events.PLAYER_ENTERING_WORLD(); fireCycle()
+        test.eq(shown(), false, 'keep survives reload-like world entry')
+        for _, event in ipairs({'PLAYER_DEAD','PLAYER_REGEN_DISABLED'}) do
+            if event == 'PLAYER_DEAD' then dead = true else inCombat = true end
+            env.events[event](); fireCycle()
+            test.eq(shown(), false, 'dead or combat never prompts')
+            dead, inCombat = false, false
+            env.events.PLAYER_ALIVE(); fireCycle()
+            test.eq(shown(), false, 'same kept team never repeats after recovery')
         end
-        env.events.GROUP_LEFT()
-        BG.raidRosterInfo = { { name = "G" }, { name = "H" }, { name = "I" } }
-        env.events.GROUP_ROSTER_UPDATE()
-        test.eq(shown(), true, "a later demonstrably different activity starts its own answer period")
+        serverTime = serverTime + 21601
+        fireCycle()
+        test.eq(shown(), true, 'six idle hours after keep renews question')
         choose(false)
-        for _, outside in ipairs({true, false}) do
-            dead = true; inInstance = not outside
-            env.events.PLAYER_DEAD(); env.events.PLAYER_ENTERING_WORLD(); fireCycle()
-            test.eq(shown(), false, "repeated corpse runs stay silent")
-            inInstance = true; fireCycle()
-            dead = false; fireCycle()
-            test.eq(shown(), false, "resurrection does not replay corpse candidate")
-        end
-        fresh()
-        inInstance = false
-        joinDifferent(); env.events.GROUP_ROSTER_UPDATE(); fireCycle()
-        test.eq(shown(), false, "city settlement never asks")
-        inInstance = true; fireCycle()
-        test.eq(shown(), true, "alive entry after actual team change asks")
-        if not forever then
-            StaticPopupDialogs.AUTO_QINGKONG_CONFIRM.OnAccept(nil, earlierPopup)
-            test.eq(shown(), true, "stale dialog callback cannot cancel a newer request")
-        end
-        dead = true; env.events.PLAYER_DEAD()
-        test.eq(shown(), false, "death actively cancels")
-        dead = false; (env.events.PLAYER_ALIVE or function() end)()
-        test.eq(shown(), true, "resurrection reevaluates environmentally cancelled prompt")
-        choose(false)
-        fresh()
-        joinDifferent(); fireCycle()
-        inInstance = false; env.events.PLAYER_ENTERING_WORLD()
-        test.eq(shown(), false, "exit actively cancels")
-        inInstance = true; fireCycle()
-        test.eq(shown(), true, "returning restores unanswered environmentally cancelled activity")
-        choose(false)
-        fresh()
-        joinDifferent(); fireCycle()
-        BiaoGe.MC.boss1.zhuangbei2 = "new entry"
+        BG.raidRosterInfo = {{name='D'},{name='E'},{name='F'}}
+        fireCycle()
+        test.eq(shown(), true, 'later team change renews question')
+        BiaoGe.MC.boss1.zhuangbei2 = 'changed'
         choose(true)
-        test.eq(ranges, 0, "changed bill invalidates clear on click")
-        fresh()
-        lock = 50; fireCycle()
-        lock = 51; fireCycle()
-        test.eq(shown(), true, "lockout prompt before combat")
-        inCombat = true; env.events.PLAYER_REGEN_DISABLED()
-        test.eq(shown(), false, "combat withdraws prompt")
+        test.eq(ranges, 0, 'modified bill cannot be cleared by stale callback')
+        fresh(); dead = true; fireCycle()
+        test.eq(shown(), false, 'corpse entry suppressed')
+        dead = false; inCombat = true; fireCycle()
+        test.eq(shown(), false, 'combat suppressed')
         inCombat = false; env.events.PLAYER_REGEN_ENABLED()
-        test.eq(shown(), true, "combat recovery retries unanswered lockout")
+        test.eq(shown(), true, 'alive out of combat reevaluates')
         choose(false)
-        fresh()
-        BiaoGe.MC.raidRoster = nil
-        joinDifferent(); fireCycle()
-        test.eq(shown(), false, "missing roster is unknown")
-        BiaoGe.MC.raidRoster = { time = -90000, realm = "R", roster = { "X" } }
+        inInstance = false; serverTime = serverTime + 21601; fireCycle()
+        test.eq(shown(), false, 'outside instance suppressed')
+        inInstance = true; fireCycle()
+        test.eq(shown(), true, 'alive instance entry asks for old bill')
+        if not forever then
+            StaticPopupDialogs.AUTO_QINGKONG_CONFIRM.OnCancel(nil, popup)
+            popup = nil
+        else esc() end
         fireCycle()
-        test.eq(shown(), false, "expired roster is unknown")
-        fresh()
-        BiaoGe.MC.raidRoster.roster = { "A", "B", "C" }
-        local sameRoster = {}
-        for i = 1, 25 do sameRoster[i] = "Synthetic" .. i end
-        BiaoGe.MC.raidRoster.roster = sameRoster
-        for _, count in ipairs({1, 5, 0}) do
-            BG.raidRosterInfo = {}
-            for i = 1, 25 do
-                BG.raidRosterInfo[i] = { name = i <= count and "Replacement" .. i or sameRoster[i] }
-            end
-            members = 25
-            env.events.GROUP_ROSTER_UPDATE(); fireCycle()
-            test.eq(shown(), false, "same team membership and leader churn never asks")
-        end
-        env.events.GROUP_LEFT(); fireCycle()
-        test.eq(shown(), false, "same team regroup never asks")
-        lock = 800; fireCycle()
-        test.eq(shown(), false, "first reliable lock is only a baseline")
-        lock = nil; fireCycle()
-        test.eq(shown(), false, "missing lock does not fabricate a reset")
-        lock = 800; fireCycle()
-        test.eq(shown(), false, "late unchanged lock does not ask")
-        for _, invalid in ipairs({ -1, math.huge, 0.5 }) do
-            lock = invalid; fireCycle()
-            test.eq(shown(), false, "invalid numeric lockout cannot prove a reset")
-        end
-        lock = 801; fireCycle()
-        test.eq(shown(), true, "known lockout changed at same difficulty asks")
-        choose(false)
-        lock = 802; fireCycle()
-        test.eq(shown(), true, "keep does not suppress another numeric lockout")
-        choose(false)
-        fireCycle()
-        test.eq(shown(), false, "answered lockout does not repeat")
-        BiaoGe.MC.raidRoster.time = -90000
-        lock = 803; fireCycle()
-        test.eq(shown(), true, "expired roster cannot veto known lockout change")
-        choose(false)
-        fresh()
-        lock = 70; fireCycle()
-        lock = 71; fireCycle()
-        inCombat = true; env.events.PLAYER_REGEN_DISABLED()
-        serverTime = serverTime + 7 * 86400 + 1
-        inCombat = false; env.events.PLAYER_REGEN_ENABLED()
-        test.eq(shown(), false, "expired activity cannot recover a stale memory-only prompt reason")
-        -- Delay harness proves both roster and progress must remain stable.
-        fresh()
-        local delayed = {}
-        BG.After = function(_, cb) delayed[#delayed + 1] = cb end
-        joinDifferent(); fireCycle()
-        BG.raidRosterInfo[1].name = "replacement"
-        local initial = #delayed
-        for i = 1, initial do delayed[i]() end
-        test.eq(shown(), false, "unstable roster aborts the delayed request")
-        BG.After = function(_, cb) cb() end
-        fresh()
-        -- Virtual timer exercises the real event/cache ordering, not an immediate mock.
-        local clock, timers = 0, {}
-        BG.After = function(delay, cb) timers[#timers + 1] = { at = clock + delay, cb = cb } end
-        local function advance(seconds)
-            local target = clock + seconds
-            while true do
-                local index, at
-                for i, timer in ipairs(timers) do
-                    if timer.at <= target and (not at or timer.at < at) then index, at = i, timer.at end
-                end
-                if not index then break end
-                local timer = table.remove(timers, index)
-                clock = timer.at; timer.cb()
-            end
-            clock = target
-        end
-        joinDifferent()
-        BG.raidRosterInfo = {}
-        fireCycle()
-        BG.After(0.5, function() BG.raidRosterInfo = { { name = "D" }, { name = "E" }, { name = "F" } } end)
-        advance(7)
-        test.eq(shown(), true, "empty roster followed by delayed cache update retries")
-        choose(false)
-        env.events.GROUP_LEFT()
-        BG.raidRosterInfo = { { name = "G" }, { name = "H" }, { name = "I" } }
-        env.events.GROUP_ROSTER_UPDATE()
-        BG.After(0.5, function() BG.raidRosterInfo[1].name = "J" end)
-        advance(7)
-        test.eq(shown(), true, "roster cache mismatch retries without another event")
-        choose(false)
-        -- Repeated identical events cannot postpone a stable lockout indefinitely.
-        lock = 80; fireCycle(); advance(3)
-        lock = 81; fireCycle()
-        for i = 1, 5 do advance(0.5); env.events.GROUP_ROSTER_UPDATE() end
-        advance(0.5)
-        test.eq(shown(), true, "event storm cannot restart stable sampling window")
-        choose(false)
-        lock = 82; fireCycle()
-        for i = 1, 23 do
-            advance(0.5)
-            BG.raidRosterInfo[1].name = "churn" .. i
-            env.events.GROUP_ROSTER_UPDATE()
-        end
-        advance(1)
-        test.eq(shown(), false, "continuous membership churn never prompts from unstable evidence")
-        test.eq(#timers, 0, "membership retries stop within bounded twelve-second window")
-        test.eq(BG.ButtonStartNewBill.shown, true, "bounded retry exhaustion leaves manual entry")
-        BG.After = function(_, cb) cb() end
-        fresh()
-        joinDifferent(); fireCycle()
-        BiaoGe.MC.boss1.zhuangbei2 = "new entry"
-        -- The visible-only monitor also withdraws without a click.
-        for _, w in ipairs(env.widgets) do
-            if w.scripts.OnUpdate then w.scripts.OnUpdate(w, 0.3) end
-        end
-        test.eq(shown(), false, "visible bill modification actively withdraws prompt")
-        fresh()
-        BiaoGe.options.autoQingKong = 0
-        BiaoGe.options.foreverBillResetPrompt = 0
-        joinDifferent(); fireCycle()
-        test.eq(shown(), false, "disabled remains disabled")
+        test.eq(shown(), false, 'ESC keeps current team')
+        BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 0, 0
+        serverTime = serverTime + 21601; fireCycle()
+        test.eq(shown(), false, 'disabled remains disabled')
         BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 1, 1
-        inCombat = true; fireCycle()
-        test.eq(shown(), false, "combat never asks")
-        inCombat = false; env.events.PLAYER_REGEN_ENABLED()
-        test.eq(shown(), true, "fresh evidence rechecked after combat")
-        choose(false)
     end
     -- C3 uses the same qualification functions, with an independent sampler.
     BG.IsForever = true
@@ -457,15 +301,20 @@ return function(test)
     local pendingID = BG.BGNext.DB.startingBalance.pending.id
     hasContent.MC = true
     BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 1, 1
+    BiaoGe.MC.lastAccountingAt = serverTime
+    serverTime = serverTime + 21601
+    BiaoGe.MC.resetPromptKeptAt = nil
     lock = 607; fireCycle()
     lock = 608; fireCycle()
     test.eq(shown(), true, "clear reminder still asks independently")
     choose(false)
     test.eq(BG.BGNext.DB.startingBalance.confirmed, nil, "keep answer never confirms balance")
+    serverTime = serverTime + 21601
     lock = 609; fireCycle()
     test.eq(shown(), true, "partial clear control is exercised")
     frame().clearButton:Click()
     test.eq(BG.BGNext.DB.startingBalance.pending.id, pendingID, "partial clear never confirms or changes balance")
+    serverTime = serverTime + 21601
     lock = 610; fireCycle()
     test.eq(shown(), true, "whole clear control is exercised")
     frame().wholeButton:Click()

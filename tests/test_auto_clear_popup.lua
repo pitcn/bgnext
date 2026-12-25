@@ -145,7 +145,8 @@ return function(test)
     local currentInstanceID = 1234
     GetRealmID = function() return 1 end
     GetMoney = function() return 12340000 end
-    GetServerTime = function() return 987654 end
+    local serverTime = 987654
+    GetServerTime = function() return serverTime end
     IsAddOnLoaded = function() end
     GetLootMethod = function() end
     BIAOGE_TEXT_FONT = "Font"
@@ -225,7 +226,7 @@ return function(test)
         settlementCleared = settlementCleared + 1
     end }
     local function seed()
-        BiaoGe.ULDtitan = { tradeTbl = { "old" }, auctionLog = { "old" }, raidRoster = {} }
+        BiaoGe.ULDtitan = { lastAccountingAt = 900000, tradeTbl = { "old" }, auctionLog = { "old" }, raidRoster = {} }
         for b = 1, 18 do
             local saved, visible = {}, {}
             BiaoGe.ULDtitan["boss" .. b] = saved
@@ -254,6 +255,9 @@ return function(test)
     h.cancel("AUTO_QINGKONG_CONFIRM")
     test.eq(BiaoGe.ULDtitan.boss15.zhuangbei56, "old", "cancel retains last misc row")
     test.eq(settlementCleared, 0, "cancel retains settlement")
+    fireCycle()
+    test.eq(h.visible.AUTO_QINGKONG_CONFIRM, nil, "keep suppresses repeated entry")
+    serverTime = serverTime + 21601
     fireCycle()
     currentInstanceID = 1234
     h.alt("AUTO_QINGKONG_CONFIRM")
