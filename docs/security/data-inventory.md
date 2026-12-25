@@ -1,5 +1,42 @@
 # BGNext data inventory
 
+## Six-hour clear reminder and ordinary-trade confirmation (2026-12-25)
+
+This supersedes the 2026-12-18 clear reminder qualification only. Starting-balance
+sampling and legacy scalar sanitization remain independent.
+
+`BiaoGe[fb].lastAccountingAt` is one local server timestamp of the latest changed,
+nonempty equipment/amount write to that current bill, from existing edit handlers.
+Derived totals, same-value rendering and deletions do not refresh it. Missing or
+invalid values fall back to the existing `raidRoster.time` for old bills; no old
+history is read or migrated. `BiaoGe[fb].resetPromptKeptAt` is one local timestamp
+of the latest explicit keep or partial-clear answer, used to suppress repeated
+questions until another six idle hours or a further >40% team change. A keep
+replaces the existing current `raidRoster` (realm/time/at most 40 current names);
+the first accounting write may fill a missing current roster from the already
+available roster cache. No additional roster collection, second roster, identity
+hash, cross-raid archive, player profile or bill copy is persisted.
+
+Subject/source: current owner-visible bill edits, explicit answer, existing local
+current team cache and server clock. Purpose: only current-bill clearing advice.
+Storage: existing local bill table. Retention: follows that current scoped bill's
+existing lifecycle (no new history); explicit whole-table clear removes both
+timestamps and the roster, and new-bill construction never inherits them.
+Recipients: local owner UI only. Controls: existing reminder switches, explicit
+keep/partial/full clear and existing data-clear controls. Unknown/future timestamps
+do not fabricate age. A keep timestamp is a snooze, not an accounting entry.
+
+Ordinary-trade confirmation adds no persistent field. One pending request holds
+only a temporary bill/visible-row snapshot and the current trade for validation,
+discarded on answer, hide, new trade, combat or world leave. Expected post-success
+auction delivery flags are excluded from the bill snapshot; accounting-row changes
+are still rejected. Safe default/Esc/cancel adds no income; only explicit second-copy
+confirmation writes using the original row/bundle path. No message, recipient,
+trade-send operation, external export, archive or profiling is added. Risk: legitimate
+same-price second copies require one extra choice; changed state cancels safely
+and may require manual reconciliation. Live event ordering and layout remain
+unverified; automated tests use synthetic memory data only.
+
 ## Manual own-character visibility (2026-12-24 local test build)
 
 `BiaoGe.BGNext.roleOverviewHiddenCharacters[clientFamily][realmId][player]`
