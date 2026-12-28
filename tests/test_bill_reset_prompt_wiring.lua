@@ -1,8 +1,7 @@
 -- Loads the real Core/Module/ClearBiaoGe.lua and the real prompt modules and
--- drives the Forever event path end to end: RAID_INSTANCE_WELCOME ->
+-- drives both clients' event paths end to end: RAID_INSTANCE_WELCOME ->
 -- UPDATE_INSTANCE_INFO and GROUP_ROSTER_UPDATE. The old StaticPopup must stay
--- silent on Forever, the addon-owned frame must be the only prompt, and other
--- clients must keep the original popup path.
+-- silent, and the addon-owned frame must provide all four choices.
 
 local function readFile(path)
     local f = assert(io.open(path, "rb"))
@@ -168,15 +167,8 @@ return function(test)
     BG.ClearBiaoGeRange = function() ranges = ranges + 1; return true end
     local function shown() return popup ~= nil or BG.BGNext.BillResetPromptUI.isShown() end
     local function choose(clear)
-        if BG.IsForever then
-            local f = frame()
-            if clear then f.clearButton:Click() else f.keepButton:Click() end
-        else
-            local data = popup
-            local dialog = StaticPopupDialogs.AUTO_QINGKONG_CONFIRM
-            if clear then dialog.OnAccept(nil, data) else dialog.OnCancel(nil, data) end
-            popup = nil
-        end
+        local f = frame()
+        if clear then f.clearButton:Click() else f.keepButton:Click() end
     end
     local function fresh()
         serverTime = 1000
@@ -200,6 +192,36 @@ return function(test)
     for _, forever in ipairs({true, false}) do
         BG.IsForever = forever
         BiaoGe.options.autoQingKong = 1
+        fresh()
+        BiaoGe.MC.raidRoster = nil
+        fireCycle()
+        test.eq(shown(), true, 'untimed legacy bill opens prompt through real entry path')
+        choose(false)
+        fireCycle()
+        test.eq(shown(), false, 'untimed bill asks once after keep')
+        test.eq(BiaoGe.MC.resetPromptKeptAt, serverTime, 'keep stores current time')
+        fresh()
+        BiaoGe.MC.raidRoster = nil
+        BG.raidRosterInfo = {}
+        fireCycle()
+        test.eq(shown(), false, 'missing current roster still cannot open automatic prompt')
+        test.eq(BG.ButtonStartNewBill ~= nil, true, 'missing current roster offers existing manual entry')
+        fresh(); fireCycle()
+        BiaoGe.MC.boss1.zhuangbei2 = 'changed while shown'
+        frame().muteButton:Click()
+        test.eq(BiaoGe.MC.resetPromptMuted, nil, 'stale popup cannot mute changed bill')
+        fresh(); fireCycle()
+        test.eq(type(frame().muteButton), 'table', 'team mute button is visible on both clients')
+        frame().muteButton:Click()
+        test.eq(BiaoGe.MC.resetPromptMuted, true, 'mute choice is stored on current table')
+        serverTime = serverTime + 21601
+        env.events.PLAYER_ENTERING_WORLD(); fireCycle()
+        test.eq(shown(), false, 'same muted team stays quiet beyond six hours and world entry')
+        BG.raidRosterInfo = {{name='D'},{name='E'},{name='F'}}
+        fireCycle()
+        test.eq(shown(), true, 'changed team restores muted entry prompt')
+        test.eq(BiaoGe.MC.resetPromptMuted, nil, 'changed team forgets old mute')
+        choose(false)
         fresh()
         fireCycle()
         test.eq(shown(), true, 'different current bill roster asks without GROUP_LEFT or lockout')
@@ -235,10 +257,7 @@ return function(test)
         test.eq(shown(), false, 'outside instance suppressed')
         inInstance = true; fireCycle()
         test.eq(shown(), true, 'alive instance entry asks for old bill')
-        if not forever then
-            StaticPopupDialogs.AUTO_QINGKONG_CONFIRM.OnCancel(nil, popup)
-            popup = nil
-        else esc() end
+        esc()
         fireCycle()
         test.eq(shown(), false, 'ESC keeps current team')
         BiaoGe.options.autoQingKong, BiaoGe.options.foreverBillResetPrompt = 0, 0

@@ -6,6 +6,10 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"] = "Old bills without a timestamp now prompt for clearing. Keep resumes the normal six-hour and team-change rules."
+L["新增“本团不再提醒”：仅对本表生效，换团或清空后恢复，最长7天。"] = "Added Mute for this team: applies only to this table, resets on team change or clearing, and lasts at most seven days."
+L["本团不再提醒"] = "Mute for this team"
+L["本团不再提醒仅对本表生效；换团或清空后恢复，最长7天。"] = "Mute applies only to this table. Reminders resume on team change or clearing, or after seven days."
 L["在总览中显示"] = "Show in Overview"
 L["（已隐藏）"] = " (Hidden)"
 L["已隐藏 %d 个角色"] = "%d hidden characters"
@@ -345,7 +349,10 @@ L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处�
 L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"] = "Fixed clear confirmations after switching tables, wage rounding using another table, and stale raid confirmations affecting a new raid."
 L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"] = "Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation."
     ns.updateText_now = {
-        "BGNext 0.8.45",
+        "BGNext 0.8.46-test.1",
+        L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"],
+        L["新增“本团不再提醒”：仅对本表生效，换团或清空后恢复，最长7天。"],
+
         L["优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。"],
         L["新增普通交易防重确认：已有同买家、同装备、同金额记录时先询问，避免重复计入收入；购买多件相同装备仍可确认写入。"],
         L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档可安全回到账单。"],

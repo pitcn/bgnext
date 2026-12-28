@@ -1,5 +1,31 @@
 # BGNext data inventory
 
+## Untimed current-bill reminder and team mute (2026-12-28 local test)
+
+`BiaoGe[fb].resetPromptMuted` is an optional boolean `true`, written only by the
+owner's explicit "Mute for this team" choice. Subject/source: the current bill
+and explicit local answer. Purpose: suppress that bill's six-hour reminder for
+the accepted current team. Storage: existing local bill table, as authorized by
+ADR-0011. It reuses `resetPromptKeptAt` (actual answer time) and replaces the one
+existing `raidRoster` with at most 40 current cached names; no additional roster,
+identifier, history or player profile. Recipients: local owner UI only; never sent
+or exported. Controls/retention: any explicit row/range/table clear removes mute;
+whole clear removes timestamps/roster too. At the next qualification check, a
+below-0.6 overlap, unknown roster, invalid answer time or seven-day expiry removes
+mute. Reads never renew expiry. The current settlement's seven-day lifecycle is
+unchanged; mute does not authorize retaining any settlement record longer.
+Risk: reminders are suppressed during a long same-team session; scope and maximum
+duration are displayed before selection. Unknown evidence fails open to normal
+reminders, never to indefinite suppression.
+
+Old nonempty bills without a usable accounting, roster or answer timestamp now
+qualify once after the existing stable-current-roster entry checks. Keep records
+the actual server answer time and current cached roster; subsequent decisions use
+normal strict six-hour / below-0.6 rules. No age is fabricated and no file time,
+SavedVariables file, legacy history, mail/chat, account/device data or external
+source is read. Existing new-bill constructors do not inherit the field.
+No protocol, sending, transaction, migration or compatibility claim is added.
+
 ## Equipment catalog removal (2026-12-25, 0.8.45 local test)
 
 The standalone equipment catalog and all six ItemLibrary runtime modules are

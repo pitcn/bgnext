@@ -1,6 +1,6 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-b7d3a7ef9faeb41d76d35ea4bb6e8a816dc1228615116127a8689d896733b28c  BGLite.toc
+b3147474c5407dc9b56286897fcdd4086d8c11ab140d1c4f36d86fe515aee8fa  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
 185b43301c10db980f7016df1708a10f028ae12cdfdc11d5e7be312ba5efb209  Core/BiaoGe.lua
@@ -26,7 +26,7 @@ ee1d8d5ed33e798174162136729c21192c6472d257e0bb37f585a8284fc7598c  Core/FBUI/FBUI
 # 2026-12-12: skip secret arguments in independent auction receiver
 73bb257460985c6c363a319f57954a5028c61c33c23c1700ccba8709dfff85c1  Core/Module/AuctionWAEvent.lua
 # 2026-12-12: defer remaining startup popups until first use
-d1845c7a64e738afbf9c8328f9baab8f43367bac788428864988eb6b5981edde  Core/Module/ClearBiaoGe.lua
+1b3e16f15f186fad1b2d4a0ea757c391fd51558bfcb31c780906aa7a1603607d  Core/Module/ClearBiaoGe.lua
 4e9a30a516393dca3261b5f7410870a255e3c4f87d28c2800f5be89cb2edb29b  Core/Module/DuiZhang.lua
 a4b8b39c96aa70f46c785aa67ffc3d822e4c535c7304d0e3498ad8b6de2a3b9a  Core/Module/hooks.lua
 dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/ItemLib.lua
@@ -51,9 +51,9 @@ c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/L
 fe1c25533575333ef9934022382659bc0b470cef1fbb69ef0d45a9a52d2e9455  Libs/LibCustomGlow-1.0/LICENSE
 1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf  Libs/LibDataBroker-1.1/README.textile
 c780c7948b6d5b32cbafc6e44a1bd39c67a1896e67a315b795f019b44b0c7d62  Libs/UTF8/utf8data.lua
-8f6b618ef64ac41d54a18a5541ae510b2bacc1c5df68bb77bdf0143d7e85fbd2  Locales/enUS.lua
-919c00ac272f9709c9a77ddcc0551bb7dee8cb33c7b5c5d2a3be6dd243c59aaf  Locales/zhCN.lua
-6f44a686174058075496143f42e37d01d2efaa8cf38b6856b020ac2d339e6431  Locales/zhTW.lua
+c57b390e6e8e2e254bad06481b9a62dc753f66b638a625286c8c61a97f6acd74  Locales/enUS.lua
+756972195540a0fe7c0daee4ae848c87bc48364e8163a7796f8401b73a166129  Locales/zhCN.lua
+c28a8590de97878faab0baf688a3f32b351d0452fff01793f151cb5748aacb6a  Locales/zhTW.lua
 cc805549f61f1667a5859c112d26f9920d84e2bc2cdd80661f0188187c87cdc7  Media/icon/icon.tga
 d549c75f9eeb3637866429913c30e839a95cc773f8718a484c64185605572501  Core/DB/DB_Loot_BlackWhiteList.lua
 1b5b0ed42703e87638c242ba5a702048ef0f3443695d8d6c7e379125c34617dc  Core/DB/DB_Loot_CTM.lua
