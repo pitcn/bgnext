@@ -17,7 +17,10 @@ local GetLootMethod = GetLootMethod or C_PartyInfo.GetLootMethod
 
 function BG.ClearBiaoGeUI()
     function BG.ClearBiaoGeByIndex(FB, b)
-        if BiaoGe[FB] then BiaoGe[FB].resetPromptMuted = nil end
+        local prompt = BG.BGNext and BG.BGNext.BillResetPrompt
+        if BiaoGe[FB] then
+            if prompt then prompt.unmute(BiaoGe[FB]) else BiaoGe[FB].resetPromptMuted = nil end
+        end
         if b <= Maxb[FB] and BG.InvalidatePendingLoot then
             BG.InvalidatePendingLoot(FB)
         end
@@ -110,7 +113,6 @@ function BG.ClearBiaoGeUI()
             BiaoGe[FB].raidRoster = nil
             BiaoGe[FB].lastAccountingAt = nil
             BiaoGe[FB].resetPromptKeptAt = nil
-            BiaoGe[FB].resetPromptMuted = nil
             if BG.BGNext and BG.BGNext.CurrentSettlementRuntime then
                 BG.BGNext.CurrentSettlementRuntime.onTableCleared(BG.BGNext.DB, FB)
             end
@@ -355,7 +357,7 @@ function BG.ClearBiaoGeUI()
             pending = nil
             monitor:SetScript("OnUpdate", nil)
             if old then
-                old.preview, old.roster = nil, nil
+                old.bill, old.preview, old.roster = nil, nil, nil
                 UI.cancel()
             end
         end
@@ -363,7 +365,7 @@ function BG.ClearBiaoGeUI()
             local c = context()
             return req and c and c.fb == req.fb and c.id == req.id and c.diff == req.diff
                 and req.generation == (N.DB.billResetGeneration or 0)
-                and equal(req.preview, BiaoGe[req.fb]) and equal(req.roster, roster())
+                and req.bill == BiaoGe[req.fb] and equal(req.preview, req.bill) and equal(req.roster, roster())
                 and BG.BiaoGeHavedItem(req.fb, "onlyboss")
         end
         local function answer(req, clear, whole, mute)
@@ -371,7 +373,7 @@ function BG.ClearBiaoGeUI()
             if not valid(req) then cancel(); return end
             if mute then P.mute(BiaoGe[req.fb], req.roster, BG.realmName, GetServerTime())
             else P.keep(BiaoGe[req.fb], req.roster, BG.realmName, GetServerTime()) end
-            req.preview, req.roster = nil, nil
+            req.bill, req.preview, req.roster = nil, nil, nil
             pending = nil
             monitor:SetScript("OnUpdate", nil)
             if clear then
@@ -382,7 +384,8 @@ function BG.ClearBiaoGeUI()
         local function show(c)
             if pending or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
             c.generation = N.DB.billResetGeneration or 0
-            c.preview, c.roster = copy(BiaoGe[c.fb]), roster()
+            c.bill = BiaoGe[c.fb]
+            c.preview, c.roster = copy(c.bill), roster()
             pending = c
             local text = format(L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s），保留杂项及其他区间和共享结算；清空整表连杂项和共享结算一起清，支出按设置保留。"], BG.GetFBinfo(c.fb, "shortName"), c.first, c.last)
             -- Four explicit choices use the addon-owned frame on every client.
@@ -400,6 +403,7 @@ function BG.ClearBiaoGeUI()
                 end
             end)
         end
+        local queue
         local function hint(c)
             if not BG.ButtonStartNewBill then
                 local bt = BG.CreateButton(BG.FBMainFrame)
@@ -410,12 +414,12 @@ function BG.ClearBiaoGeUI()
             end
             BG.ButtonStartNewBill:SetScript("OnClick", function()
                 local now = context()
-                if now and now.id == c.id and now.diff == c.diff then show(now) end
+                if now and now.id == c.id and now.diff == c.diff then queue() end
             end)
             BG.ButtonStartNewBill:Show()
         end
         local queued = false
-        local function queue()
+        function queue()
             if balance then balance.queue() end
             if N.DB and lastGeneration ~= N.DB.billResetGeneration then
                 serial = serial + 1; queued = false
@@ -443,6 +447,7 @@ function BG.ClearBiaoGeUI()
                             return
                         end
                         queued = false
+                        if BG.ButtonStartNewBill then BG.ButtonStartNewBill:Hide() end
                         if not BG.BiaoGeHavedItem(c.fb, 'onlyboss') then return end
                         if P.needsReset(BiaoGe[c.fb], names, BG.realmName, GetServerTime()) then
                             show(c)

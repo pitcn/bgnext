@@ -206,10 +206,22 @@ return function(test)
         fireCycle()
         test.eq(shown(), false, 'missing current roster still cannot open automatic prompt')
         test.eq(BG.ButtonStartNewBill ~= nil, true, 'missing current roster offers existing manual entry')
+        BG.ButtonStartNewBill:Click()
+        test.eq(shown(), false, 'manual retry cannot offer mute or clear with no current roster')
+        BG.raidRosterInfo = {{name='A'},{name='B'},{name='C'}}
+        env.events.GROUP_ROSTER_UPDATE()
+        test.eq(shown(), true, 'stable roster recovery prompts for the untimed bill')
+        test.eq(BG.ButtonStartNewBill.shown, false, 'resolved roster retires retry button')
+        choose(false)
         fresh(); fireCycle()
         BiaoGe.MC.boss1.zhuangbei2 = 'changed while shown'
         frame().muteButton:Click()
         test.eq(BiaoGe.MC.resetPromptMuted, nil, 'stale popup cannot mute changed bill')
+        fresh(); fireCycle()
+        local previous = BiaoGe.MC
+        BiaoGe.MC = { boss1 = previous.boss1, raidRoster = previous.raidRoster }
+        frame().muteButton:Click()
+        test.eq(BiaoGe.MC.resetPromptMuted, nil, 'mute cannot follow an identical replacement bill')
         fresh(); fireCycle()
         test.eq(type(frame().muteButton), 'table', 'team mute button is visible on both clients')
         frame().muteButton:Click()

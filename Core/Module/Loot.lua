@@ -405,7 +405,10 @@ BG.Init(function()
                     numb = _numb
                     lasttime = GetTime()
                     start = nil
-                    BiaoGe[FB].raidRoster = { time = GetServerTime(), realm = BG.realmName, roster = {} }
+                    local now = GetServerTime()
+                    local prompt = BG.BGNext and BG.BGNext.BillResetPrompt
+                    if prompt then prompt.beforeRosterRefresh(BiaoGe[FB], now) end
+                    BiaoGe[FB].raidRoster = { time = now, realm = BG.realmName, roster = {} }
                     for i, v in ipairs(BG.raidRosterInfo) do
                         tinsert(BiaoGe[FB].raidRoster.roster, v.name)
                     end

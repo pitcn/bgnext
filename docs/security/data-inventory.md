@@ -7,7 +7,7 @@ owner's explicit "Mute for this team" choice. Subject/source: the current bill
 and explicit local answer. Purpose: suppress that bill's six-hour reminder for
 the accepted current team. Storage: existing local bill table, as authorized by
 ADR-0011. It reuses `resetPromptKeptAt` (actual answer time) and replaces the one
-existing `raidRoster` with at most 40 current cached names; no additional roster,
+existing `raidRoster` with at most 40 current cached names; no additional saved roster,
 identifier, history or player profile. Recipients: local owner UI only; never sent
 or exported. Controls/retention: any explicit row/range/table clear removes mute;
 whole clear removes timestamps/roster too. At the next qualification check, a
@@ -17,6 +17,14 @@ unchanged; mute does not authorize retaining any settlement record longer.
 Risk: reminders are suppressed during a long same-team session; scope and maximum
 duration are displayed before selection. Unknown evidence fails open to normal
 reminders, never to indefinite suppression.
+
+While a boss kill replaces the current settlement roster, the reminder can keep
+one memory-only reference to the accepted roster for the active muted bill.
+It reuses the same names only for stable overlap checks, with no recipients.
+The weak bill key cannot keep a replaced bill alive. Clear, an ordinary answer,
+mute revocation/expiry checks, a boss refresh for another bill or reload drops
+the reference. After reload, comparisons use the one saved roster, so turnover
+across that boundary is measured from the most recent saved team.
 
 Old nonempty bills without a usable accounting, roster or answer timestamp now
 qualify once after the existing stable-current-roster entry checks. Keep records

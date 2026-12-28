@@ -58,6 +58,7 @@ end
 return function(test)
     local required = {}
     for _, key in ipairs({
+        "本团不再提醒", "本团不再提醒仅对本表生效；换团或清空后恢复，最长7天。",
         "全部部位", "头部", "颈部", "肩部", "胸部", "腰部", "腿部", "脚部", "腕部", "手部", "手指", "饰品",
         "背部", "武器", "副手", "远程", "兑换物/其他", "待分类", "按Boss", "按部位", "已选",
         "周常", "祖格周常", "本周团本周常交付状态", "本周祖格周常交付状态",
@@ -173,7 +174,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.46-test.1", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.46-test.2", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
