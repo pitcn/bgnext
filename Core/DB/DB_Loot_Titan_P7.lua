@@ -7,8 +7,8 @@
 -- Display names and icons are read from the Titan client at runtime; five
 -- items were renamed there and will show the new names automatically.
 --
--- Legendary gear and its upgrade materials are expected to differ and are
--- NOT assigned to any boss. Seven Titan-only upgrade items (quality 5,
+-- The Titan base ring is listed only under Prince Malchezaar (see the
+-- 2026-12-13 P7 design, Dec 29 update). Seven Titan-only upgrade items (quality 5,
 -- descriptions "进行第N次升级") are listed only on the raid-wide 杂项 row
 -- of both tables, and also flagged as zaXiangItems so a real loot event
 -- during either raid is recorded there. Which boss (or even which of the
@@ -46,7 +46,7 @@ do
     -- 国际象棋
     BG.Loot[FB][hard].boss9 = { 28756, 28755, 28750, 28752, 28751, 28746, 28748, 28747, 28745, 28753, 28749, 28754, }
     -- 玛克扎尔王子
-    BG.Loot[FB][hard].boss10 = { 28765, 28766, 28764, 28762, 28763, 28757, 28770, 28768, 28767, 28773, 28771, 28772, 29760, 29761, 29759, }
+    BG.Loot[FB][hard].boss10 = { 28765, 28766, 28764, 28762, 28763, 28757, 28770, 28768, 28767, 28773, 28771, 28772, 29760, 29761, 29759, 292883, }
     -- 夜之魇
     BG.Loot[FB][hard].boss11 = { 28602, 28600, 28601, 28599, 28610, 28597, 28608, 28609, 28603, 28604, 28611, 28606, }
     -- 杂项（周年服卡拉赞区域/图纸等，另附未归属的橙装升级材料）

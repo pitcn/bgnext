@@ -204,6 +204,21 @@ return function(test)
         return s
     end
     local P, KZ, GL = loot.P7titan.N, loot.KZtitan.N, loot.GLtitan.N
+    for _, rows in ipairs({ KZ, P, GL }) do
+        local rings = 0
+        for key, items in pairs(rows) do
+            if key:match("^boss%d+$") then
+                for _, id in ipairs(items) do
+                    if id == 292883 then
+                        test.eq(key, "boss10", "base ring belongs only to Prince Malchezaar")
+                        rings = rings + 1
+                    end
+                    test.eq(id >= 292897 and id <= 292900, false, "upgraded rings are not direct drops")
+                end
+            end
+        end
+        test.eq(rings, rows == GL and 0 or 1, "one base ring in Karazhan and merged P7 only")
+    end
     for b = 1, 11 do test.eq(same(P["boss" .. b], KZ["boss" .. b]), true, "Karazhan boss " .. b .. " drops") end
     for b = 1, 3 do
         test.eq(same(P["boss" .. (11 + b)], GL["boss" .. b]), true, "Gruul-table boss " .. b .. " drops")

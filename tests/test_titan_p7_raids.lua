@@ -302,8 +302,13 @@ return function(test)
     local skipLeg = {}
     for _, id in ipairs(legendary) do skipLeg[id] = true end
     for b = 1, 11 do
-        test.eq(sameBasic(p7.KZtitan.N["boss" .. b], tbcLoot.KZ.N["boss" .. b]), true,
-            "Karazhan boss " .. b .. " matches anniversary assignment")
+        local expected = { unpack(tbcLoot.KZ.N["boss" .. b]) }
+        if b == 10 then
+            test.eq(has(expected, 292883), false, "base ring is Titan-only")
+            expected[#expected + 1] = 292883
+        end
+        test.eq(sameBasic(p7.KZtitan.N["boss" .. b], expected), true,
+            "Karazhan boss " .. b .. " matches anniversary plus the Titan Prince ring")
     end
     local skipMisc = { 30675, 30676, 30677, 30678, 30680, 30681, 30682, 30683, 30684, 30685, 30686, 30687 }
     for _, id in ipairs(skipMisc) do skipMisc[id] = true end
