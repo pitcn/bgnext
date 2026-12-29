@@ -634,16 +634,10 @@ local function resourceCell(column, snapshot, now, context)
         local percent = snapshot.restXpPercent
         if type(percent) ~= "number" or percent ~= percent or percent < 0 or percent >= math.huge then return cell end
         local current = snapshot.realmId == context.currentRealmId and snapshot.player == context.currentPlayer
-        local observedAt = snapshot.restXpObservedAt
-        if not current and type(now) == "number" and type(observedAt) == "number"
-            and observedAt >= 0 and observedAt < math.huge and type(snapshot.restXpResting) == "boolean" then
-            local rate = snapshot.restXpResting and 5 or 1.25
-            percent = percent + math.max(0, now - observedAt) / 28800 * rate
-        end
-        percent = math.min(150, percent)
-        cell.state, cell.value, cell.estimated = "value", percent, not current
-        local text = string.format("%.2f", percent):gsub("0+$", ""):gsub("%.$", "")
-        cell.text = (current and "" or L["约"]) .. text .. "%"
+        -- A last-seen rest area cannot establish this character's cap or rate.
+        cell.state, cell.value, cell.estimated = "value", percent, false
+        local text = string.format("%.2f", percent):gsub("0+$", ""):gsub("%.$", "") .. "%"
+        cell.text = current and text or string.format(L["上次%s"], text)
         return cell
     end
 

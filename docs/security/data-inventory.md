@@ -400,6 +400,14 @@ The whitelist stores only these two numbers. No skill name, icon, skill-line id,
 
 ## Rested XP and automatic row sorting (2026-11-17)
 
+Update (2026-12-29): the following original 150% limit and rate assumptions
+are retired for all families. The same latest snapshot stores the nonnegative
+finite measured percentage without truncation. Offline rows label that reading
+as last observed. Neither observation time nor rest area is used to infer
+growth. No new talent queries, fields, history or recipients. Old clipped values
+require another valid observation of that character.
+
+
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | `settings.roleOverviewSortMode` | Explicit owner choice: `default`, `class`, `itemLevel`, `level`, `name`, `updatedAt` | Account-wide display order; absent/invalid means existing default (including saved manual order) | Local `BiaoGe.BGNext.settings`, until changed/reset/cleared; no history | Owner UI only | Settings sort selector; default restores existing manual order | Low; uses existing own-character fields only |

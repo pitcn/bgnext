@@ -18,7 +18,7 @@ return function(test)
             GetRealmID = function() return 1 end,
             UnitLevel = function() return 20 end,
             GetMaxPlayerLevel = function() return 60 end,
-            GetXPExhaustion = function() return 750 end,
+            GetXPExhaustion = function() return player == "A Test" and 2250 or 750 end,
             UnitXPMax = function() return readable and 1000 or 0 end,
             IsResting = function() return true end,
             time = function() return stamp end,
@@ -41,7 +41,7 @@ return function(test)
             return result
         end
         Runtime.collectAndStore(deps)
-        test.eq(cells()["A Test"], "75%", "login observes actual rested XP")
+        test.eq(cells()["A Test"], "225%", "login observes actual rested XP")
         local handler
         Collector.installEvents({ family = family, frame = {
             RegisterEvent = function() end,
@@ -54,7 +54,7 @@ return function(test)
         deps.root = Lifecycle.ensureRoot(saved)
         Runtime.collectAndStore(deps)
         test.eq(cells()["B Test"], "75%", "second login observes its own actual value")
-        test.eq(cells()["A Test"], "约80%", "first character remains visible after second login")
+        test.eq(cells()["A Test"], "上次225%", "first character remains visible after second login")
         test.eq(Model.get(deps.root, family, 1, "A Test").restXpObservedAt, 1000,
             "failed observation never advances the estimation anchor")
 
@@ -62,7 +62,7 @@ return function(test)
         player, readable = "A Test", false
         Runtime.collectAndStore(deps)
         player = "B Test"
-        test.eq(cells()["A Test"], "约80%", "unreadable full refresh preserves the saved baseline")
+        test.eq(cells()["A Test"], "上次225%", "unreadable full refresh preserves the saved baseline")
         api.GetXPExhaustion = function() error("unavailable") end
         Runtime.collectAndStore(deps, { rested = true })
         test.eq(cells()["B Test"], "75%", "throwing API preserves the last observation")
@@ -86,7 +86,7 @@ return function(test)
         test.eq(latest.restXpObservedAt, stamp, "successful logout advances observation time")
         test.eq(latest.restXpResting, false, "successful logout records the current rest area state")
         player, stamp = "A Test", stamp + 28800
-        test.eq(cells()["B Test"], "约1.25%", "offline estimate uses the latest successful logout state")
+        test.eq(cells()["B Test"], "上次0%", "offline label preserves the measured zero")
         test.eq(cells()["Legacy Test"], "", "old missing fields never fabricate growth")
     end
 end
