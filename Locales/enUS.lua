@@ -348,8 +348,10 @@ L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档�
 L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。"] = "Updated two Forever raid loot associations for Barrow Deeps and Mount Hyjal."
 L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"] = "Fixed clear confirmations after switching tables, wage rounding using another table, and stale raid confirmations affecting a new raid."
 L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"] = "Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation."
+L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"] = "Fixed an error from protected names when Forever auctions end so sale recording can complete; in-game validation is pending."
     ns.updateText_now = {
-        "BGNext 0.8.46-test.2",
+        "BGNext 0.8.46-test.3",
+        L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"],
         L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"],
         L["新增“本团不再提醒”：仅对本表生效，换团或清空后恢复，最长7天。"],
     }

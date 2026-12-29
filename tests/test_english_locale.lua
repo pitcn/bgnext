@@ -174,7 +174,7 @@ return function(test)
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.46-test.2", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.46-test.3", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -185,7 +185,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"],
+        test.eq(releaseInfo.changelog[1], localized.L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"],
             "in-game release notes use the selected locale")
         -- Rule from 12/05: the in-game update notes list only the current release.
         test.eq(#localized.updateText_now, #releaseInfo.changelog + 1,

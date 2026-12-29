@@ -17,6 +17,7 @@ local info = {
     activityUrl = "https://m.ds.163.com/article/6a8e490b5b32bc1f3ab97aaa/?isNew=1",
     repositoryUrl = "https://github.com/pitcn/bgnext",
     changelog = {
+        L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"],
         L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"],
         L["新增“本团不再提醒”：仅对本表生效，换团或清空后恢复，最长7天。"],
     },
