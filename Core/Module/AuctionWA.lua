@@ -231,6 +231,8 @@ BG.Init(function()
     if BG.CanStartAuction and BG.CanStartAuction() then return true end
     player = wa.GN()
    end
+   if type(issecretvalue) == "function" and issecretvalue(player) then return false end
+   if type(player) ~= "string" or not player:find("%S") then return false end
    if (player == wa.raidLeader) or (player == wa.masterLooter) then
     return true
    end
