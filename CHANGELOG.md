@@ -2,6 +2,30 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.46-test.4 - 2026-12-29（仅本地测试）
+
+- 批量邮寄等游戏确认结束后再核对结果。遇到“待核对”请查扣款和到账，勿整批重寄。
+- 无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。
+- 休息经验可显示超过150%的读数，离线角色显示上次实测值。
+- 时光服卡拉赞王子和“P7三本”掉落列表补入基础版格罗玛什之戒。
+- 无限服手动最低加价与本档步长一致。金额等于步长时，减号归零。
+
+### 繁體中文
+
+- 批次郵寄等遊戲確認結束後再核對結果。遇到「待核對」請查扣款和到帳，勿整批重寄。
+- 無限服匯入名單保留姓名中的空格，請用換行或英文逗號分隔。
+- 休息經驗可顯示超過150%的讀數，離線角色顯示上次實測值。
+- 時光服卡拉贊王子和「P7三本」掉落清單補入基礎版格羅瑪什之戒。
+- 無限服手動最低加價與本檔幅度一致。金額等於加價幅度時，減號歸零。
+
+### English
+
+- Batch mail waits for the game prompt to close. If asked to verify a payment, check your balance and confirm receipt. Do not resend the batch.
+- Forever keeps spaces in imported names. Separate recipients with new lines or commas.
+- Rested XP can exceed 150%. Offline characters show the last measured value.
+- Titan lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table.
+- On Forever, the minimum manual raise matches the tier step. Subtracting a step from the same amount now gives zero.
+
 ## 0.8.46-test.3 - 2026-12-29（仅本地测试）
 
 - 修复无限服拍卖结束时，交易对象姓名受保护导致的报错；姓名暂不可读时仍完成成交收尾，不猜买家。
