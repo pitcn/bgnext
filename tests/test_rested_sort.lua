@@ -103,8 +103,9 @@ return function(test)
     test.eq(stored.restXpObservedAt, 1000, "storage permits rested observation time")
     test.eq(stored.restXpResting, false, "storage preserves false resting state")
 
-    local function restCell(level, percent, resting, now, current, maxLevel)
-        local value = View.project({ family = "forever", catalog = Catalog.forFamily("forever"),
+    local function restCell(level, percent, resting, now, current, maxLevel, family)
+        family = family or "forever"
+        local value = View.project({ family = family, catalog = Catalog.forFamily(family),
             snapshots = { { player = "Own", realmId = 1, level = level,
                 restXpPercent = percent, restXpObservedAt = 1000, restXpResting = resting } },
             currentRealmId = 1, currentPlayer = current and "Own" or "Other",
@@ -112,7 +113,7 @@ return function(test)
         for _, cell in ipairs(value.resource.rows[1].cells) do
             if cell.columnId == "restXp" then return cell end
         end
-        error("rested column must be default-visible on Forever")
+        error("rested column must be default-visible on " .. family)
     end
     test.eq(restCell(10, 75, true, 1000 + 28800, true).text, "75%", "current character is never estimated")
     test.eq(restCell(10, 225.25, true, 1000, true).text, "225.25%", "no display ceiling")
@@ -132,6 +133,19 @@ return function(test)
     for _, family in ipairs(Adapters.families) do
         local column = Catalog.column(family, "resource", "restXp")
         test.eq(column and column.defaultVisible, true, "rested column declared on " .. family)
+        if family ~= "forever" and Catalog.forFamily(family).status ~= "unverified" then
+            local function offlineCell(percent, resting, now)
+                return restCell(10, percent, resting, now or 29800, false, 60, family)
+            end
+            test.eq(offlineCell(75, true).text, "约80%", family .. " rested growth in eight hours")
+            test.eq(offlineCell(75, false).text, "约76.25%", family .. " outdoor growth")
+            test.eq(offlineCell(149, true).text, "约150%", "cap only estimates")
+            test.eq(offlineCell(225, true).text, "上次225%", "never lower a measurement")
+            test.eq(offlineCell(75, true, 500).value, 75, "clock rollback cannot reduce rest")
+            test.eq(offlineCell(75, nil).value, 75, "missing location cannot imply growth")
+            test.eq(offlineCell(75, true).estimated, true, "label the estimate")
+            test.eq(restCell(10, 75, true, 29800, true, 60, family).text, "75%", "online measurement")
+        end
     end
 
     local modelRoot = {}

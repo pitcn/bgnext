@@ -86,7 +86,8 @@ return function(test)
         test.eq(latest.restXpObservedAt, stamp, "successful logout advances observation time")
         test.eq(latest.restXpResting, false, "successful logout records the current rest area state")
         player, stamp = "A Test", stamp + 28800
-        test.eq(cells()["B Test"], "上次0%", "offline label preserves the measured zero")
+        test.eq(cells()["B Test"], family == "forever" and "上次0%" or "约1.25%",
+            "use the logout state only where ordinary offline rates apply")
         test.eq(cells()["Legacy Test"], "", "old missing fields never fabricate growth")
     end
 end

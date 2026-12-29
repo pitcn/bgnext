@@ -409,26 +409,27 @@ The whitelist stores only these two numbers. No skill name, icon, skill-line id,
 
 ## Rested XP and automatic row sorting (2026-11-17)
 
-Update (2026-12-29): the following original 150% limit and rate assumptions
-are retired for all families. The same latest snapshot stores the nonnegative
-finite measured percentage without truncation. Offline rows label that reading
-as last observed. Neither observation time nor rest area is used to infer
-growth. No new talent queries, fields, history or recipients. Old clipped values
-require another valid observation of that character.
+Update (2026-12-29, test.5): all families retain the latest finite nonnegative
+measurement without truncation. Forever snapshots cannot identify the rested
+talent reliably, so offline rows show the last measurement. Other families
+keep ordinary offline estimates unless inputs are missing or the measurement
+already exceeds 150%, in which case they also show the last reading. No new
+talent queries, fields, history or recipients. Old clipped values require
+another valid observation of that character.
 
 
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | `settings.roleOverviewSortMode` | Explicit owner choice: `default`, `class`, `itemLevel`, `level`, `name`, `updatedAt` | Account-wide display order; absent/invalid means existing default (including saved manual order) | Local `BiaoGe.BGNext.settings`, until changed/reset/cleared; no history | Owner UI only | Settings sort selector; default restores existing manual order | Low; uses existing own-character fields only |
-| `ownCharacters[clientFamily][realmId][player].restXpPercent` | Logged-in character only, `GetXPExhaustion()` / `UnitXPMax("player")` * 100 (existing modern reader fallback) | Latest real rested percentage, bounded 0–150; never backfilled from legacy raw XP without its denominator | Existing local snapshot, overwritten on relevant player events/login/logout; until re-observed or user deletes/clears; no historical series | Owner UI only; never sent/exported | Existing feature disable, character delete, family/all clear and column visibility | Local estimate may differ from server rules, particularly Forever; missing/protected API stays blank |
+| `ownCharacters[clientFamily][realmId][player].restXpPercent` | Logged-in character only, `GetXPExhaustion()` / `UnitXPMax("player")` * 100 (existing modern reader fallback) | Latest real rested percentage, finite and nonnegative; never backfilled from legacy raw XP without its denominator | Existing local snapshot, overwritten on relevant player events/login/logout; until re-observed or user deletes/clears; no historical series | Owner UI only; never sent/exported | Existing feature disable, character delete, family/all clear and column visibility | Local estimate may differ from server rules. A missing/protected API preserves the last valid reading if any |
 | `ownCharacters[clientFamily][realmId][player].restXpObservedAt` | Current client's epoch time for that rested observation | Anchor local offline estimate independently of unrelated snapshot updates | Same latest snapshot and retention as percentage; derived estimates are never persisted | Owner UI only | Same controls | Clock changes clamp elapsed time to zero; stale/missing inputs do not fabricate growth |
-| `ownCharacters[clientFamily][realmId][player].restXpResting` | `IsResting()` boolean for logged-in character, refreshed synchronously on logout | Choose ordinary offline rate: 5 percentage points/8h in rest area, 1.25/8h outside; cap 150% | Same latest snapshot and retention; stores no location, logout history or session identifiers | Owner UI only | Same controls | Last observed boolean cannot establish later server modifiers; offline values always marked approximate |
+| `ownCharacters[clientFamily][realmId][player].restXpResting` | `IsResting()` boolean for logged-in character, refreshed synchronously on logout | Choose ordinary offline rate: 5 percentage points/8h in rest area, 1.25/8h outside; cap 150% | Same latest snapshot and retention; stores no location, logout history or session identifiers | Owner UI only | Same controls | Last observed boolean cannot establish later server modifiers; estimates always marked approximate |
 
 The rested column is declared and default-visible for every catalog family,
 including Forever; existing explicit hide choices still win. Values are blank
 below level 10, at/above the current client's API/constant level cap, or when
 the cap/percentage is unavailable. Current-character values use real observations;
-only other locally observed characters are estimated. Ordinary rates are a local
+only eligible offline characters outside Forever are estimated. Ordinary rates are a local
 approximation, not a claim of live verification on any client. No other-player
 query, new messages, external transmission, raw API payload, XP denominator,
 account scan, filesystem SavedVariables access or migration is introduced.

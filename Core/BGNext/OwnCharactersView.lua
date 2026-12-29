@@ -634,10 +634,22 @@ local function resourceCell(column, snapshot, now, context)
         local percent = snapshot.restXpPercent
         if type(percent) ~= "number" or percent ~= percent or percent < 0 or percent >= math.huge then return cell end
         local current = snapshot.realmId == context.currentRealmId and snapshot.player == context.currentPlayer
-        -- A last-seen rest area cannot establish this character's cap or rate.
-        cell.state, cell.value, cell.estimated = "value", percent, false
+        -- Forever snapshots cannot establish this character's legacy talent.
+        -- The ordinary cap limits projected growth only, never a measurement.
+        local observedAt = snapshot.restXpObservedAt
+        local estimate = not current and context.family ~= "forever" and percent <= 150
+            and type(now) == "number" and now < math.huge and now >= 0
+            and type(observedAt) == "number" and observedAt >= 0 and observedAt < math.huge
+            and type(snapshot.restXpResting) == "boolean"
+        if estimate then
+            local rate = snapshot.restXpResting and 5 or 1.25
+            percent = math.min(150, percent + math.max(0, now - observedAt) / 28800 * rate)
+        end
+        cell.state, cell.value, cell.estimated = "value", percent, estimate
         local text = string.format("%.2f", percent):gsub("0+$", ""):gsub("%.$", "") .. "%"
-        cell.text = current and text or string.format(L["上次%s"], text)
+        if current then cell.text = text
+        elseif estimate then cell.text = L["约"] .. text
+        else cell.text = string.format(L["上次%s"], text) end
         return cell
     end
 
