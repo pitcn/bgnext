@@ -735,12 +735,22 @@ local function RoadSendMail()
             mainFrame.importFrame:SetShown(not mainFrame.importFrame:IsVisible())
         end)
 
+        local function ImportSeparator()
+            local split = BiaoGe.sendMail.split
+            if BG.IsForever and split == " " then return "\n" end
+            return split
+        end
+
         local function GetNameTbl()
             local parent = mainFrame.importFrame
-            local split = BiaoGe.sendMail.split
+            local split = ImportSeparator()
             local tbl = { strsplit(split, parent.edit:GetText()) }
             for i = #tbl, 1, -1 do
                 local name = tbl[i]
+                if BG.IsForever then
+                    name = name:match("^%s*(.-)%s*$")
+                    tbl[i] = name
+                end
                 if name:gsub(" ", "") == "" or string.utf8len(name) > MAXLETTER1 then
                     tremove(tbl, i)
                 end
@@ -777,7 +787,7 @@ local function RoadSendMail()
                 local edit = parent.edit
                 local text = ""
                 local key = BiaoGe.sendMail.member
-                local split = BiaoGe.sendMail.split
+                local split = ImportSeparator()
                 if type(BiaoGe.sendMail[key]) == "table" then
                     for i, name in ipairs(BiaoGe.sendMail[key]) do
                         if i == #BiaoGe.sendMail[key] then
@@ -886,6 +896,10 @@ local function RoadSendMail()
                     { key = " ", name = L["空格"], point = { x = 55, y = 0 } },
                     { key = ",", name = L["英文逗号"], point = { x = 110, y = 0 } },
                 }
+                if BG.IsForever then
+                    tremove(numOptions, 2)
+                    numOptions[2].point.x = 65
+                end
                 local buttonGroup = CreateFrame("Frame", nil, parent)
                 buttonGroup:SetPoint("BOTTOMLEFT", parent.frame, "TOPLEFT", 0, 5)
                 buttonGroup:SetSize(1, 1)
@@ -901,7 +915,7 @@ local function RoadSendMail()
                     bt.Text:SetText(v.name)
                     bt.Text:SetTextColor(1, .82, 0)
                     bt:SetHitRectInsets(0, -bt.Text:GetWidth(), -5, -5)
-                    if v.key == BiaoGe.sendMail.split then
+                    if v.key == ImportSeparator() then
                         bt:SetChecked(true)
                         bt.Text:SetTextColor(0, 1, 0)
                     end
@@ -987,7 +1001,7 @@ local function RoadSendMail()
                     if IsInRaid(1) then
                         BG.PlaySound(1)
                         local edit = parent.edit
-                        local split = BiaoGe.sendMail.split
+                        local split = ImportSeparator()
                         edit:SetText("")
                         for i, v in ipairs(BG.raidRosterInfo) do
                             if i == #BG.raidRosterInfo then
@@ -1386,6 +1400,46 @@ local function RoadSendMail()
             local sendIndex = 1
             local sendCount = 0
 
+            local function RecordSuccess(confirmed)
+                if not (confirmed and confirmed.colorName) then return end
+                updateFrame.awaitingElapsed = nil
+                updateFrame.elapsed = sendStartTime
+                sendIndex = sendIndex + 1
+                local money = tonumber(confirmed.money) or 0
+                success = success + 1
+                SendSystemMessage(format(L["已邮寄%s%s金。"], confirmed.colorName, ToGold(money)))
+                for _, bt in ipairs(BG.SendMailMemberFrame.buttons) do
+                    if bt.name then
+                        if confirmed.fullName == bt.name then
+                            bt.tex:SetTexture("interface/raidframe/readycheck-ready")
+                            break
+                        end
+                    end
+                end
+                -- BGNext: 收集本插件刚刚执行成功的这一封工资邮件，
+                -- 不读取收件箱，不保存主题或正文。
+                if BG.BGNext and BG.BGNext.CurrentSettlementRuntime then
+                    local goldAmount = money / 10000
+                    BG.BGNext.CurrentSettlementRuntime.notifyMailSent(
+                        BG.GSN(confirmed.fullName), goldAmount, BiaoGe.sendMail.member)
+                end
+            end
+
+            -- Both clients keep the dialog forbidden. Its OnHide calls this
+            -- public mail UI helper for either button. Never touch the dialog.
+            local observingClose
+            local function ObserveClose()
+                if observingClose then return true end
+                if type(SendMailFrame_EnableSendMailButton) ~= "function" then return false end
+                observingClose = pcall(hooksecurefunc, "SendMailFrame_EnableSendMailButton", function()
+                    if not mailAttempt:isConfirming() then return end
+                    mailAttempt:dialogClosed()
+                    mainFrame.topText:SetText(L["等待邮寄结果"])
+                    updateFrame.awaitingElapsed = 0
+                end)
+                return observingClose
+            end
+
             local function EnsureSendMail()
                 if StaticPopupDialogs["BiaoGe_SendMail"] then return end
                 StaticPopupDialogs["BiaoGe_SendMail"] = {
@@ -1436,6 +1490,12 @@ local function RoadSendMail()
                                 return
                             end
                             if mailAttempt:isPending() then
+                                if mailAttempt:isConfirming() then return end
+                                local result = mailAttempt:takeResult(GetMoney())
+                                if result then
+                                    RecordSuccess(result)
+                                    return
+                                end
                                 updateFrame.awaitingElapsed = (updateFrame.awaitingElapsed or 0) + elapsed
                                 if updateFrame.awaitingElapsed >= mailResultTimeOutCD then
                                     mainFrame.EndSend("timeout")
@@ -1533,6 +1593,8 @@ local function RoadSendMail()
 
             function mainFrame.EndSend(type)
                 if not mainFrame.isSending then return end
+                local uncertain = mailAttempt:isPending() and type ~= "MAIL_FAILED"
+                    and SendTbl[sendIndex].fullName
                 if type ~= "success" then
                     mainFrame.mailFailureReason = type or "interrupted"
                     mailAttempt:abort(mainFrame.mailFailureReason)
@@ -1545,11 +1607,19 @@ local function RoadSendMail()
                     BG.BGNext.CurrentSettlementRuntime.cancelMailAttempts()
                 end
                 mainFrame.isSending = nil
+                local warning
+                if uncertain then
+                    warning = format(L["%s 待核对。请核实扣款和到账，勿整批重寄。"], uncertain)
+                    SendSystemMessage(warning)
+                    mainFrame.topText:SetText(warning)
+                end
                 After(1, function()
                     mainFrame.disFrame:Hide()
                     mainFrame.startButton:SetText(mainFrame.startButton.text1)
                     local msg
-                    if type == "success" then
+                    if warning then
+                        msg = ""
+                    elseif type == "success" then
                         msg = format(L["批量邮寄已完成。\n邮寄人数：%s，成功：%s，失败：%s。"],
                             maxPlayer, success, maxPlayer - success)
                         SendSystemMessage(msg:gsub("\n", ""))
@@ -1565,6 +1635,8 @@ local function RoadSendMail()
                     if mainFrame.mailFailureReason then
                         local reasons = {
                             timeout = L["等待邮寄结果超时"],
+                            SECURE_TRANSFER_CANCEL = L["已取消邮寄确认"],
+                            unobservable = L["无法核实邮寄确认状态"],
                             MAIL_FAILED = L["客户端报告邮寄失败"],
                             MAIL_CLOSED = L["邮箱已关闭"],
                             PLAYER_LEAVING_WORLD = L["正在离开世界"],
@@ -1573,17 +1645,18 @@ local function RoadSendMail()
                             interrupted = L["邮寄已中断"],
                             noMoney = L["金币不足"],
                         }
-                        msg = msg .. "\n" .. (reasons[mainFrame.mailFailureReason] or L["邮寄已中断"])
+                        msg = (warning and "" or msg .. "\n") .. (reasons[mainFrame.mailFailureReason] or L["邮寄已中断"])
                             .. "\n" .. L["队列已锁定。请核对寄金结果后重载界面，勿重复寄金。"]
                         SendSystemMessage(msg:gsub("\n", " "))
                     end
-                    mainFrame.topText:SetText(msg)
                     for _, bt in ipairs(BG.SendMailMemberFrame.buttons) do
                         if bt.ischoose and bt.name and not bt.tex:GetTexture() then
-                            bt.tex:SetTexture("interface/raidframe/readycheck-notready")
+                            bt.tex:SetTexture(bt.name == uncertain and "interface/raidframe/readycheck-waiting"
+                                or "interface/raidframe/readycheck-notready")
                         end
                     end
                     BG.SendMailMemberFrame.cancelChooseButton.Click()
+                    mainFrame.topText:SetText(warning or msg)
                 end)
             end
 
@@ -1593,6 +1666,7 @@ local function RoadSendMail()
                     name = name,
                     colorName = colorName,
                     money = money,
+                    balance = (BG.IsForever or BG.IsTitan) and GetMoney() or nil,
                 })
                 if not attempt then
                     return false
@@ -1621,11 +1695,16 @@ local function RoadSendMail()
             local f = CreateFrame("Frame")
             -- Unsupported events are rejected by some client families.
             -- Use legacy text only when the native success event is unavailable.
-            local nativeSuccess = pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
+            local registered, supported = pcall(f.RegisterEvent, f, "MAIL_SEND_SUCCESS")
+            local nativeSuccess = registered and supported ~= false
+            pcall(f.RegisterEvent, f, "SECURE_TRANSFER_CONFIRM_SEND_MAIL")
+            pcall(f.RegisterEvent, f, "SECURE_TRANSFER_CANCEL")
             for _, event in ipairs({ "MAIL_FAILED", "MAIL_CLOSED", "PLAYER_LEAVING_WORLD", "UI_ERROR_MESSAGE" }) do
                 pcall(f.RegisterEvent, f, event)
             end
-            if not nativeSuccess then f:RegisterEvent("UI_INFO_MESSAGE") end
+            if not nativeSuccess and not (BG.IsForever or BG.IsTitan) then
+                f:RegisterEvent("UI_INFO_MESSAGE")
+            end
             mainFrame:HookScript("OnHide", function()
                 if mainFrame.isSending then mainFrame.EndSend("interrupted") end
             end)
@@ -1636,34 +1715,26 @@ local function RoadSendMail()
                     mainFrame.EndSend(event)
                     return
                 end
+                if not mailAttempt:isPending() then return end
+                if event == "SECURE_TRANSFER_CONFIRM_SEND_MAIL" then
+                    if not nativeSuccess or not ObserveClose() then
+                        mainFrame.EndSend("unobservable")
+                        return
+                    end
+                    mailAttempt:confirming()
+                    mainFrame.topText:SetText(L["请在游戏确认框中核对并决定是否寄出。"])
+                    return
+                elseif event == "SECURE_TRANSFER_CANCEL" then
+                    mainFrame.EndSend(event)
+                    return
+                end
                 local confirmed
                 if event == "MAIL_SEND_SUCCESS" then
-                    confirmed = mailAttempt:consume(event, "MAIL_SEND_SUCCESS")
+                    confirmed = mailAttempt:consume(event, "MAIL_SEND_SUCCESS", GetMoney())
                 elseif not nativeSuccess and event == "UI_INFO_MESSAGE" then
                     confirmed = mailAttempt:consume(message, ERR_MAIL_SENT)
                 end
-                if not (confirmed and confirmed.colorName) then return end
-                updateFrame.awaitingElapsed = nil
-                updateFrame.elapsed = sendStartTime
-                sendIndex = sendIndex + 1
-                local money = tonumber(confirmed.money) or 0
-                success = success + 1
-                SendSystemMessage(format(L["已邮寄%s%s金。"], confirmed.colorName, ToGold(money)))
-                for _, bt in ipairs(BG.SendMailMemberFrame.buttons) do
-                    if bt.name then
-                        if confirmed.fullName == bt.name then
-                            bt.tex:SetTexture("interface/raidframe/readycheck-ready")
-                            break
-                        end
-                    end
-                end
-                -- BGNext: 收集本插件刚刚执行成功的这一封工资邮件，
-                -- 不读取收件箱，不保存主题或正文。
-                if BG.BGNext and BG.BGNext.CurrentSettlementRuntime then
-                    local goldAmount = money / 10000
-                    BG.BGNext.CurrentSettlementRuntime.notifyMailSent(
-                        BG.GSN(confirmed.fullName), goldAmount, BiaoGe.sendMail.member)
-                end
+                RecordSuccess(confirmed)
             end)
 
         end

@@ -25,6 +25,11 @@ L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后�
 L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"] = "Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles."
 L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"] = "Pending in-game acceptance: character ordering and hover previews, actual mail results and nine-class presets."
 
+L["已取消邮寄确认"] = "Mail confirmation canceled"
+L["无法核实邮寄确认状态"] = "Mail confirmation status unavailable"
+L["请在游戏确认框中核对并决定是否寄出。"] = "Check the in-game prompt before sending."
+L["%s 待核对。请核实扣款和到账，勿整批重寄。"] = "Verify payment to %s with the recipient. Do not resend the batch."
+L["等待邮寄结果"] = "Waiting for the send result"
 L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
 L["客户端报告邮寄失败"] = "The client reported a mail failure"
 L["邮箱已关闭"] = "The mailbox was closed"

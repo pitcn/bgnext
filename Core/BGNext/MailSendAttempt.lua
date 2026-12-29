@@ -19,16 +19,45 @@ function M.new()
             name = values.name,
             colorName = values.colorName,
             money = tonumber(values.money),
+            balance = values.balance,
         }
         pending = snapshot
         return snapshot
     end
 
-    function tracker:consume(message, successMessage)
-        if message ~= successMessage or not pending then return nil end
+    function tracker:confirming()
+        if not pending then return end
+        pending.dialog = true
+        pending.receipt = nil
+    end
+
+    function tracker:isConfirming()
+        return pending and pending.dialog
+    end
+
+    function tracker:dialogClosed()
+        if pending then pending.dialog = nil end
+    end
+
+    -- These events carry no recipient or request ID. A fresh debit is a
+    -- corroborating signal only, never a substitute for the send receipt.
+    function tracker:takeResult(balance)
+        if not pending or pending.dialog or not pending.receipt then return nil end
+        if pending.balance then
+            -- Gold-only mail: allow waived postage or the same 30 copper
+            -- reserved by the queue. Other changes require reconciliation.
+            local debit = balance and pending.balance - balance
+            if debit ~= pending.money and debit ~= pending.money + 30 then return nil end
+        end
         local snapshot = pending
         pending = nil
         return snapshot
+    end
+
+    function tracker:consume(message, successMessage, balance)
+        if not successMessage or message ~= successMessage or not pending or pending.dialog then return nil end
+        pending.receipt = true
+        return self:takeResult(balance)
     end
 
     function tracker:isPending()

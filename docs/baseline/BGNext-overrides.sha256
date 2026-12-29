@@ -38,7 +38,7 @@ dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/It
 # 2026-12-12: defer and deduplicate ESC registration
 6a1ca2bf5141e0e2446bb2d1a17a5ab73076dcf9a0df0e0b3ed6008587c74495  Core/Module/QuickAccounting.lua
 # 2026-12-13: build the batch-mail tab on first mailbox open (login gamepad taint)
-4c7ee0b11a48ce8ad3497a883d68b653729dd9cdf037b3d4170d2097ca594b83  Core/Module/SendMail.lua
+44ad881bc0d63bbdd5717bb4fb361771c1ec5c092298038813ac9f65b9fa472f  Core/Module/SendMail.lua
 # 2026-12-12: defer remaining startup popups until first use
 # 2026-12-12: addon-owned copy-money option; no popup parenting or field writes
 82ab4ebaf27e4f6d5421ed013efc06734c38bd59e0c8a67e6007426f9b836c0a  Core/Module/Trade.lua
@@ -51,9 +51,9 @@ c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/L
 fe1c25533575333ef9934022382659bc0b470cef1fbb69ef0d45a9a52d2e9455  Libs/LibCustomGlow-1.0/LICENSE
 1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf  Libs/LibDataBroker-1.1/README.textile
 c780c7948b6d5b32cbafc6e44a1bd39c67a1896e67a315b795f019b44b0c7d62  Libs/UTF8/utf8data.lua
-a07dcb61d91c500c838a9daf66a061add07b8aac8d26eb06cb17ab8602cb27e1  Locales/enUS.lua
-7c3be08d7acc957533d95dad27defa250683fc907d6feaf8518231dbe35c5ff0  Locales/zhCN.lua
-93361cc66be1ef9075bf4ba4816a2a50827ad2c709c55ed8c5359be83d1ef677  Locales/zhTW.lua
+287fa849fc8d3a6c559262604f9e4ed6985530f04726a93a27db5af744b7afd9  Locales/enUS.lua
+6eb5e84f34ad5fb76430cba86889674b1eb949b4e3504ccae65e5669ba41b4c4  Locales/zhCN.lua
+f112d5840ddda127c67fe908c5201ef65685f25fca8ceaecd578a38e9f118dba  Locales/zhTW.lua
 cc805549f61f1667a5859c112d26f9920d84e2bc2cdd80661f0188187c87cdc7  Media/icon/icon.tga
 d549c75f9eeb3637866429913c30e839a95cc773f8718a484c64185605572501  Core/DB/DB_Loot_BlackWhiteList.lua
 1b5b0ed42703e87638c242ba5a702048ef0f3443695d8d6c7e379125c34617dc  Core/DB/DB_Loot_CTM.lua

@@ -28,7 +28,9 @@ return function(T)
         main.lastFocus = false; main.importFrame = false; main.isSending = false
         main.moneyEdit = frame(); main.moneyEdit.text = "100"
         main.Edit1 = frame(); main.Edit2 = frame()
-        local bg = { BGNext = {}, CreateButton = frame, GSN = function(n) return n end }
+        local closed, balance = nil, 10000000
+        local bg = { IsForever = stopEvent == "confirm" or stopEvent == "duplicate",
+            IsTitan = stopEvent == "secure-cancel" or stopEvent == "close" or stopEvent == "unreadable", BGNext = {}, CreateButton = frame, GSN = function(n) return n end }
         bg.SendMailMemberFrame = { buttons = {}, cancelChooseButton = { Click = function() end } }
         local env = setmetatable({ BG = bg, StaticPopupDialogs = {}, ERR_MAIL_SENT = "sent",
             BiaoGe = { sendMail = { member = "raid" } }, CreateFrame = frame,
@@ -37,7 +39,13 @@ return function(T)
                 if stopEvent == "send-error" then error("synthetic send exception") end
             end,
             ClearSendMail = function() end, SetSendMailMoney = function() end,
-            GetMoney = function() return 10000000 end,
+            GetMoney = function() return balance end,
+            SendMailFrame_EnableSendMailButton = function() error("never invoke Blizzard controls") end,
+            hooksecurefunc = function(name, fn)
+                T.eq(name, "SendMailFrame_EnableSendMailButton", "only observe the public outbound callback")
+                if stopEvent == "unreadable" then error("unavailable") end
+                closed = fn
+            end,
             C_FriendList = { GetFriendInfo = function() return nil end,
                 AddFriend = function() error("must not add friends") end },
             wipe = function(t) for k in pairs(t) do t[k] = nil end end,
@@ -66,6 +74,61 @@ return function(T)
         start(); tick(1)
         T.eq(#calls, 1, "nonfriend is sent without social side effects")
         tick(1); T.eq(#calls, 1, "unresolved request locks next payment")
+        if stopEvent == "confirm" or stopEvent == "close" or stopEvent == "secure-cancel"
+            or stopEvent == "unreadable" then
+            local records = 0
+            bg.BGNext.CurrentSettlementRuntime = {
+                cancelMailAttempts = function() end, notifyMailAttempt = function() end,
+                notifyMailSent = function() records = records + 1 end,
+            }
+            env.SecureTransferDialog = setmetatable({}, {
+                __index = function() error("forbidden frame") end,
+            })
+            event("SECURE_TRANSFER_CONFIRM_SEND_MAIL")
+            event("MAIL_SEND_SUCCESS"); tick(20)
+            T.eq(records, 0, "success while native dialog open cannot settle")
+            T.eq(#calls, 1, "never advance while confirming")
+            if stopEvent ~= "unreadable" then
+                T.eq(main.isSending, true, "confirmation pauses the ten-second timer")
+                closed()
+                if stopEvent == "secure-cancel" then event("SECURE_TRANSFER_CANCEL")
+                elseif stopEvent == "confirm" then
+                    balance = balance - 1000030
+                    tick(0.1)
+                    T.eq(records, 0, "discard early success even after close and debit")
+                    event("MAIL_SEND_SUCCESS"); event("MAIL_SEND_SUCCESS"); tick(0.1); tick(1)
+                    T.eq(records, 1, "one result after dialog closes")
+                    T.eq(#calls, 2, "resume only on real success")
+                    event("MAIL_FAILED")
+                    return
+                else
+                    tick(0.1); tick(11)
+                end
+            end
+            event("MAIL_SEND_SUCCESS"); tick(20)
+            for _, fn in ipairs(timers) do fn() end
+            T.eq(records, 0, "stopped confirmations never settle")
+            T.eq(#calls, 1, "no retry on cancel or silent close")
+            T.eq(main.topText.text:find("Alpha", 1, true) ~= nil, true, "identify uncertain recipient")
+            T.eq(main.topText.text:find("待核对", 1, true) ~= nil, true, "unknown result")
+            T.eq(main.topText.text:find("整批", 1, true) ~= nil, true, "warn against batch resend")
+            return
+        end
+        if stopEvent == "duplicate" then
+            event("MAIL_SEND_SUCCESS"); tick(0.1)
+            T.eq(#notices, 0, "wait for balance update when result comes first")
+            balance = balance - 1000030
+            tick(0.1); tick(1)
+            T.eq(#calls, 2, "first debit and receipt permit next attempt")
+            event("MAIL_SEND_SUCCESS"); tick(1)
+            balance = balance - 2000000
+            tick(0.1)
+            T.eq(#notices, 1, "stale success cannot cover a second payment with an unrelated debit")
+            tick(11)
+            for _, fn in ipairs(timers) do fn() end
+            T.eq(main.topText.text:find("Beta", 1, true) ~= nil, true, "verify second recipient")
+            return
+        end
         if stopEvent then
             if stopEvent == "timeout" then tick(20)
             elseif stopEvent == "hidden" then main.visible=false; tick(1)
@@ -79,6 +142,10 @@ return function(T)
             local reason = (stopEvent == "hidden" or stopEvent == "onhide" or stopEvent == "cancel")
                 and "interrupted" or stopEvent
             T.eq(main.mailFailureReason, reason, "stop exposes the specific failure reason")
+            if reason == "timeout" or reason == "MAIL_CLOSED" or reason == "interrupted" then
+                T.eq(main.topText.text:find("待核对", 1, true) ~= nil, true, "unknown recipient status")
+                T.eq(main.topText.text:find("未邮寄", 1, true), nil, "unknown is not unsent")
+            end
         else
             if not legacy then
                 event("UI_INFO_MESSAGE", 1, "sent"); tick(1)
@@ -91,7 +158,29 @@ return function(T)
         end
     end
     scenario()
+    scenario("duplicate")
+    for _, mode in ipairs({"confirm", "secure-cancel", "close", "unreadable"}) do scenario(mode) end
     for _, event in ipairs({ "MAIL_FAILED", "MAIL_CLOSED", "PLAYER_LEAVING_WORLD", "UI_ERROR_MESSAGE",
         "timeout", "hidden", "onhide", "cancel", "send-error" }) do scenario(event) end
     scenario(nil, true)
+
+    local parser = assert(source:match("(local function ImportSeparator%(%).-)%s*local function StartImport"))
+    local function imported(forever, split, text)
+        local env = setmetatable({
+            BG = { IsForever = forever }, BiaoGe = { sendMail = { split = split } },
+            mainFrame = { importFrame = { edit = { GetText = function() return text end } } },
+            string = { utf8len = string.len }, tinsert = table.insert, tremove = table.remove, MAXLETTER1 = 50,
+            strsplit = function(sep, value)
+                local parts = {}
+                for part in value:gmatch("[^" .. sep .. "]+") do parts[#parts+1] = part end
+                return unpack(parts)
+            end,
+        }, {__index = _G})
+        local chunk = assert(loadstring(parser .. "\nreturn GetNameTbl()"))
+        setfenv(chunk, env)
+        return table.concat(chunk(), "|")
+    end
+    T.eq(imported(true, " ", "First Last\nNext Person"), "First Last|Next Person", "legacy space defaults to lines")
+    T.eq(imported(true, ",", "First Last, Next Person,First Last"), "First Last|Next Person", "trim and deduplicate")
+    T.eq(imported(false, " ", "One Two"), "One|Two", "other clients retain space delimiter")
 end
