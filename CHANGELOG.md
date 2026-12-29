@@ -2,6 +2,21 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.46-test.6 - 2026-12-29（仅本地测试）
+
+- 无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍然有效。
+- 修复空姓名误显拍卖按钮的问题。本人姓名不可读时，暂停依赖该姓名的操作，避免误选收件人或写错角色数据。
+
+### 繁體中文
+
+- 無法確認交易對象時，整筆略過自動記帳並提示手動核對。同一筆交易已確認的姓名在關窗後仍然有效。
+- 修正空白姓名誤顯拍賣按鈕的問題。本人姓名無法讀取時，暫停需要該姓名的操作，避免誤選收件人或寫錯角色資料。
+
+### English
+
+- If the trade partner is unknown, BGNext skips the entire automatic entry and asks you to check the bill. A name confirmed earlier in the same trade remains valid after the window closes.
+- Missing names no longer reveal auction controls. Actions that need your own name pause when it is unavailable to avoid incorrect mail selections and character records.
+
 ## 0.8.46-test.5 - 2026-12-29（仅本地测试）
 
 - 普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。

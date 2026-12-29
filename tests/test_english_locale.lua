@@ -173,8 +173,10 @@ return function(test)
             "以今日交付日常任务为准；未学习对应专业时显示不适用。" }) do
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
+        test.eq(type(rawget(localized.L, "无法确认交易对象，已跳过自动记账，请手动核对账单。")), "string",
+            "manual trade check has an explicit translation")
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.46-test.5", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.46-test.6", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
