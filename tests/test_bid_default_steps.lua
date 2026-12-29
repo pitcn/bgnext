@@ -18,6 +18,8 @@ return function(test)
         {2000,100}, {4999,100}, {5000,500}, {10000,1000}, {20000,2000},
         {50000,5000}, {100000,10000}, {200000,20000}, {500000,50000}, {1000000,100000}}) do
         test.eq(wa.Addmoney(case[1], '+'), case[1] + case[2], 'Forever default at ' .. case[1])
+        test.eq(wa.TooSmallMoney(case[1]+case[2]-1, case[1]), case[2], 'minimum at ' .. case[1])
+        test.eq(wa.TooSmallMoney(case[1]+case[2], case[1]), false, 'allow plus at ' .. case[1])
     end
     test.eq(root.settings.bidIncrement, nil, 'no implicit legacy save')
     test.eq(root.settings.foreverBidSteps, nil, 'no implicit tier save')
@@ -29,10 +31,21 @@ return function(test)
     M.saveStep(root, '2000', '75')
     test.eq(wa.Addmoney(200, '+'), 275, 'new tier overrides legacy step')
     test.eq(wa.Addmoney(100, '+'), 125, 'neighbor is independent')
-    test.eq(wa.TooSmallMoney(224, 200), 25, 'tier editor leaves manual minimum unchanged')
+    test.eq(wa.TooSmallMoney(274, 200), 75, 'manual minimum follows edited step')
+    test.eq(wa.TooSmallMoney(275, 200), false, 'manual step accepted')
+    M.saveStep(root, '2000', 5)
+    test.eq(wa.TooSmallMoney(205, 200), false, 'small step replaces old minimum')
+    test.eq(wa.TooSmallMoney(204, 200), 5, 'cannot raise by less than the step')
     M.resetStep(root, '2000')
     test.eq(wa.Addmoney(200, '+'), 250, 'reset overrides legacy with new default')
     test.eq(root.settings.bidIncrement, 25, 'legacy value is never overwritten')
+    test.eq(wa.TooSmallMoney(249, 200), 50, 'reset updates local minimum')
+    M.saveStep(root, '50', 5)
+    test.eq(wa.Addmoney(5, '-'), 0, 'equal small step cannot go negative')
+    M.saveStep(root, '200', 100)
+    test.eq(wa.Addmoney(100, '-'), 0, 'equal large step subtracts exactly once')
+    M.resetStep(root, '50')
+    M.resetStep(root, '200')
     BG.BGNext.DB = root
     local oldCreateFrame = CreateFrame
     local function frame()
@@ -79,6 +92,8 @@ return function(test)
         local price = boundaries[i]
         M.saveStep(root, tier[1], '123')
         test.eq(wa.Addmoney(price, '+'), price + 123, 'independent tier save ' .. tier[1])
+        test.eq(wa.TooSmallMoney(price + 122, price), 123, 'edited minimum ' .. tier[1])
+        test.eq(wa.TooSmallMoney(price + 123, price), false, 'accept plus ' .. tier[1])
         test.eq(wa.Addmoney(price, '-'), math.max(0, price - 123), 'minus uses current price tier ' .. tier[1])
         M.resetStep(root, tier[1])
         test.eq(wa.Addmoney(price, '+'), price + tier[2], 'independent reset ' .. tier[1])
@@ -111,7 +126,7 @@ return function(test)
     for _, case in ipairs({{100,100,true,100}, {100,99,true,false},
         {199,1000,false,209}, {200,1000,false,250}, {1999,5000,false,2049},
         {2000,5000,false,2100}, {5000,10000,false,5500},
-        {200,225,false,225}, {200,209,false,false}, {2000,2050,false,false},
+        {200,225,false,false}, {200,209,false,false}, {2000,2050,false,false},
         {2000,2100,false,2100}, {200,200,false,false}}) do
         sent = nil
         wa.AutoSendMyMoney({money = case[1], autoMoney = case[2], start = case[3], isAuto = true})
@@ -129,6 +144,8 @@ return function(test)
     root = {settings = {foreverBidSteps = {['2000'] = 75, ['5000'] = 80}}}
     M.apply(root)
     test.eq(#wa.MiniMoneyTbl, 12, 'other client table is not split')
+    test.eq(wa.TooSmallMoney(2100, 2000), false, 'other clients retain existing lower minimum')
+    test.eq(wa.TooSmallMoney(2099, 2000), 100, 'other client minimum remains 100')
     test.eq(wa.Addmoney(200, '+'), 300, 'other client default remains 100')
     test.eq(wa.Addmoney(2000, '+'), 2200, 'other client higher tier remains 200')
     M.saveStep(root, '2000', 999)

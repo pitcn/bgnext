@@ -130,6 +130,13 @@ locale entries per language and the explicit local-test TOC version marker.
 
 ## Forever bid tiers (2026-12-24, local test)
 
+Update (2026-12-29): on Forever the effective step also supplies the local
+manual minimum and the existing automatic cap check for every tier. This
+supersedes the separate minimum rules below. Stored values, read precedence,
+receiver checks and the mixed-group wire protocol are unchanged. A cap too
+low for a full step now prevents that raise.
+
+
 `BiaoGe.BGNext.settings.foreverBidSteps`: explicit owner input only; a local
 map of at most 13 recognized tier keys (decimal exclusive upper bounds and
 `top`) to positive whole-number ordinary increments, bounded by Lua's exact

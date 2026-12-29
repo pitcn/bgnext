@@ -574,13 +574,7 @@ BG.Init(function()
    if op == "+" then
     return money + delta
    elseif op == "-" then
-    if money - delta > 0 then
-     return money - delta
-    elseif (money == delta) and money ~= 1 then
-     return money - 10
-    else
-     return 0
-    end
+    return math.max(0, money - delta)
    end
   end
   function wa.Addmoney(money, op)

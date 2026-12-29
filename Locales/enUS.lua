@@ -19,7 +19,7 @@ L["角色已隐藏或被等级筛选。请到“设置 → 角色总览”重新
 L["%d至%d金币"] = "%d to %d gold"
 L["%d金币及以上"] = "%d gold and above"
 L["恢复本档默认（%d）"] = "Reset tier (%d)"
-L["无限服：按加价前金额分档，影响自动出价和加减按钮。旧设置继续覆盖100至1999金币，直到逐档修改或恢复默认。最低加价保持原规则。输入正整数后回车保存；非法值恢复本档默认，Esc或关闭取消。"] = "Forever: tiers use the price before a raise and affect auto-bids and +/- buttons. Your old setting still covers 100-1999 gold until each tier is edited or reset. Minimum raises keep their existing rules. Enter a positive integer and press Enter to save; invalid input resets this tier. Esc or closing cancels edits."
+L["无限服按加价前的金额选档。每档步长同时用于手动最低加价、加减按钮和自动出价。100至1999金币沿用旧设置，直到逐档修改或恢复默认。输入正整数后按回车保存，无效值恢复本档默认，按Esc或关闭取消。"] = "Forever uses the price before the raise to select a tier. Its step sets the minimum manual raise, the +/- buttons and auto-bids. Your old setting applies from 100 to 1999 gold until you edit or reset each tier. Press Enter to save a positive integer. Invalid input resets that tier. Esc or closing cancels edits."
 L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"] = "Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews."
 L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"] = "Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading."
 L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"] = "Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles."
