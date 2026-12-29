@@ -329,5 +329,64 @@ return function(test)
     test.eq(billBuyer, "普通团员", "ordinary members use the targeted result writer")
     test.eq(billAmount, "800", "ordinary members do not depend on a full bill rebuild")
     test.eq(#delayed, 0, "ordinary-member bill writes are not deferred")
+    -- Use the real name reader at the auction completion boundary. Lua 5.1
+    -- cannot create VM secret strings; proxies model forbidden concatenation
+    -- and string inspection, and report string type as a WoW secret would.
+    local secretMeta = {
+        __eq = function() error("secret comparison") end,
+        __concat = function() error("secret concatenation") end,
+        __index = function() error("secret string inspection") end,
+    }
+    local secret = setmetatable({}, secretMeta)
+    test.eq(pcall(function() return secret == setmetatable({}, secretMeta) end), false,
+        "secret fixture rejects comparisons")
+    test.eq(pcall(function() return secret .. " suffix" end), false,
+        "secret fixture rejects concatenation")
+    local initFile = assert(io.open("Core/DB/Init.lua", "rb"))
+    local initSource = initFile:read("*a"):gsub("\r\n", "\n"); initFile:close()
+    local nameSource = assert(initSource:match("(function BG.GN%(unit%).-)\nBG.playerName"))
+    local first, surname, full = "Trade", "Partner", "Trade Partner"
+    local nameEnv = setmetatable({ BG = flowBG,
+        type = function(value) if rawequal(value, secret) then return "string" end return type(value) end,
+        issecretvalue = function(value) return rawequal(value, secret) end,
+        UnitName = function(unit) test.eq(unit, "NPC", "auction refresh queries the trade unit"); return first, surname end,
+        GetUnitName = function() return full end,
+    }, { __index = _G })
+    local loadName = assert(compile(nameSource)); setfenv(loadName, nameEnv); loadName()
+    flowBG.IsForever = true
+    local updates, tradeRefreshes = rendererCalls, 0
+    flowBG.tradelastAuctionFrame.frame.IsVisible = function() return true end
+    flowBG.GetTargetAuctionTradeItems = function() tradeRefreshes = tradeRefreshes + 1 end
+    flowBG.tradelastAuctionFrame.UpdateChooseType = function() end
+    flowBG.tradelastAuctionFrame.UpdateAutoButtons = function() end
+    local recordsBefore, savesBefore = #flowBiaoGe.TEST.auctionLog, saveCalls
+    for _, values in ipairs({ { secret, "Partner", full }, { "Trade", secret, full },
+        { secret, false, secret }, { false, false, secret } }) do
+        first, surname, full = values[1], values[2], values[3]
+        local completed, message = pcall(completeAuction, 1, "item:123", "真实买家", 900, {})
+        test.eq(completed, true, "secret trade name must not abort auction completion: " .. tostring(message))
+        test.eq(flowBG.GN("NPC"), nil, "protected name is unavailable, never guessed")
+        test.eq(billBuyer, "真实买家", "trade unit cannot replace the winning buyer")
+        test.eq(billAmount, "900", "winning amount survives unavailable trade name")
+    end
+    test.eq(#flowBiaoGe.TEST.auctionLog, recordsBefore + 4, "one record per distinct completed auction")
+    test.eq(saveCalls, savesBefore + 4, "leader accounting completes exactly once per sale")
+    test.eq(rendererCalls, updates + 4, "refresh after the name guard still completes")
+    test.eq(tradeRefreshes, 0, "unavailable trade identity never selects another buyer's items")
+    for _, record in ipairs(flowBiaoGe.TEST.auctionLog) do
+        for _, value in pairs(record) do test.eq(rawequal(value, secret), false, "secret is never stored") end
+    end
+    local count = #flowBiaoGe.TEST.auctionLog
+    for _, callback in ipairs(itemLoadCallbacks) do callback() end
+    test.eq(#flowBiaoGe.TEST.auctionLog, count, "cache completion cannot duplicate protected-name sales")
+    first, surname, full = "真实", "买家", "真实 买家"
+    test.eq(flowBG.GN("NPC"), "真实 买家", "ordinary Forever full names remain intact")
+    first, surname = nil, nil
+    test.eq(flowBG.GN("NPC"), full, "ordinary fallback full name remains available")
+    full = "ShortName"
+    test.eq(flowBG.GN("NPC"), nil, "Forever never falls back to a colliding short name")
+    nameEnv.issecretvalue = false
+    first, surname = "Legacy", "Partner"
+    test.eq(flowBG.GN("NPC"), "Legacy Partner", "clients without secret API retain ordinary names")
     BiaoGe, BG = completionOldBiaoGe, completionOldBG
 end
