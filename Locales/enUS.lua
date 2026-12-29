@@ -3892,6 +3892,7 @@ L["账单已有同买家、同装备、同金额的记录。本次是否购买�
 L["买了第二件，写入新行"] = "Second copy: record"
 L["已记过，不重复记账"] = "Already recorded: skip"
 L["发现可能重复的交易记录，等待确认；当前未增加收入。"] = "Possible duplicate trade: awaiting confirmation. No income has been added."
+L["无法确认交易对象，已跳过自动记账，请手动核对账单。"] = "Trade partner unknown. Automatic recording skipped. Please check the bill manually."
 L["交易重复确认已取消，请手动核对账单。"] = "Duplicate trade confirmation cancelled. Please check the bill manually."
 L["已有记录：%s / %s / %s金"] = "Existing entry: %s / %s / %s gold"
 

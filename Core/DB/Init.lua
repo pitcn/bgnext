@@ -243,6 +243,12 @@ function BG.GN(unit)
         -- Never substitute a colliding first name when the surname is unavailable.
         return type(full) == "string" and full:find("%s") and full or nil
     end
+    if unit == "NPC" then
+        local name = GetUnitName(unit, true)
+        if type(issecretvalue) == "function" and issecretvalue(name) then return end
+        if type(name) ~= "string" or not name:find("%S") then return end
+        return name
+    end
     return GetUnitName(unit, true)
 end
 
