@@ -2,7 +2,7 @@ return function(T)
     local sourceFile = assert(io.open("Core/Module/SendMail.lua", "rb"))
     local source = sourceFile:read("*a"):gsub("\r\n", "\n"); sourceFile:close()
     local block = assert(source:match("        %-%- 开始批量邮寄\n(.-)        %-%- 刷新框架"))
-    local function scenario(stopEvent, legacy)
+    local function scenario(stopEvent, legacy, family, order, postage)
         local frames, calls, notices, timers = {}, {}, {}, {}
         local function frame()
             local f = { scripts = {}, events = {}, text = "", visible = true }
@@ -29,8 +29,8 @@ return function(T)
         main.moneyEdit = frame(); main.moneyEdit.text = "100"
         main.Edit1 = frame(); main.Edit2 = frame()
         local closed, balance = nil, 10000000
-        local bg = { IsForever = stopEvent == "confirm" or stopEvent == "duplicate",
-            IsTitan = stopEvent == "secure-cancel" or stopEvent == "close" or stopEvent == "unreadable", BGNext = {}, CreateButton = frame, GSN = function(n) return n end }
+        local bg = { IsForever = family == "forever",
+            IsTitan = family == "titan", BGNext = {}, CreateButton = frame, GSN = function(n) return n end }
         bg.SendMailMemberFrame = { buttons = {}, cancelChooseButton = { Click = function() end } }
         local env = setmetatable({ BG = bg, StaticPopupDialogs = {}, ERR_MAIL_SENT = "sent",
             BiaoGe = { sendMail = { member = "raid" } }, CreateFrame = frame,
@@ -85,22 +85,40 @@ return function(T)
                 __index = function() error("forbidden frame") end,
             })
             event("SECURE_TRANSFER_CONFIRM_SEND_MAIL")
-            event("MAIL_SEND_SUCCESS"); tick(20)
-            T.eq(records, 0, "success while native dialog open cannot settle")
+            if stopEvent == "secure-cancel" then balance = balance - 1000030 end
+            if order then
+                -- R = native receipt, D = debit, C = observed close.
+                for i = 1, #order do
+                    local step = order:sub(i, i)
+                    if step == "R" then event("MAIL_SEND_SUCCESS")
+                    elseif step == "D" then balance = balance - 1000000 - postage
+                    elseif step == "C" then closed() end
+                    tick(0.1)
+                    if i < 3 then
+                        T.eq(records, 0, order .. ": incomplete evidence cannot settle")
+                        T.eq(#calls, 1, order .. ": wait before sending again")
+                    end
+                end
+                if stopEvent == "confirm" then
+                    T.eq(records, 1, order .. ": one receipt suffices at postage " .. postage)
+                    event("MAIL_SEND_SUCCESS"); tick(1)
+                    T.eq(#calls, 2, order .. ": resume exactly once")
+                    T.eq(records, 1, "duplicate receipt ignored")
+                    event("MAIL_SEND_SUCCESS"); tick(1)
+                    T.eq(records, 2, "ordinary next recipient needs no debit")
+                    T.eq(rawget(main, "isSending"), nil, "mixed queue completes")
+                    return
+                end
+            else
+                event("MAIL_SEND_SUCCESS")
+            end
+            tick(20)
+            T.eq(records, 0, "insufficient evidence never settles")
             T.eq(#calls, 1, "never advance while confirming")
-            if stopEvent ~= "unreadable" then
+            if not order and stopEvent ~= "unreadable" then
                 T.eq(main.isSending, true, "confirmation pauses the ten-second timer")
                 closed()
                 if stopEvent == "secure-cancel" then event("SECURE_TRANSFER_CANCEL")
-                elseif stopEvent == "confirm" then
-                    balance = balance - 1000030
-                    tick(0.1)
-                    T.eq(records, 0, "discard early success even after close and debit")
-                    event("MAIL_SEND_SUCCESS"); event("MAIL_SEND_SUCCESS"); tick(0.1); tick(1)
-                    T.eq(records, 1, "one result after dialog closes")
-                    T.eq(#calls, 2, "resume only on real success")
-                    event("MAIL_FAILED")
-                    return
                 else
                     tick(0.1); tick(11)
                 end
@@ -115,11 +133,13 @@ return function(T)
             return
         end
         if stopEvent == "duplicate" then
+            event("SECURE_TRANSFER_CONFIRM_SEND_MAIL"); closed()
             event("MAIL_SEND_SUCCESS"); tick(0.1)
             T.eq(#notices, 0, "wait for balance update when result comes first")
             balance = balance - 1000030
             tick(0.1); tick(1)
             T.eq(#calls, 2, "first debit and receipt permit next attempt")
+            event("SECURE_TRANSFER_CONFIRM_SEND_MAIL"); closed()
             event("MAIL_SEND_SUCCESS"); tick(1)
             balance = balance - 2000000
             tick(0.1)
@@ -158,8 +178,21 @@ return function(T)
         end
     end
     scenario()
-    scenario("duplicate")
-    for _, mode in ipairs({"confirm", "secure-cancel", "close", "unreadable"}) do scenario(mode) end
+    for _, family in ipairs({"forever", "titan"}) do
+        scenario(nil, false, family)
+        scenario(nil, true, family)
+        for _, order in ipairs({"RDC", "DRC", "RCD", "DCR", "CRD", "CDR"}) do
+            scenario("confirm", false, family, order, 30)
+        end
+        for _, postage in ipairs({0, 15, 45, 100}) do
+            scenario("confirm", false, family, "RDC", postage)
+        end
+        scenario("close", false, family, "RDC", 101) -- outside postage margin
+        scenario("close", false, family, "DC", 30) -- debit alone
+        scenario("close", false, family, "RDC", -1) -- short debit
+    end
+    scenario("duplicate", false, "forever")
+    for _, mode in ipairs({"secure-cancel", "close", "unreadable"}) do scenario(mode, false, "titan") end
     for _, event in ipairs({ "MAIL_FAILED", "MAIL_CLOSED", "PLAYER_LEAVING_WORLD", "UI_ERROR_MESSAGE",
         "timeout", "hidden", "onhide", "cancel", "send-error" }) do scenario(event) end
     scenario(nil, true)

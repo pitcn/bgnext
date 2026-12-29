@@ -1491,7 +1491,7 @@ local function RoadSendMail()
                             end
                             if mailAttempt:isPending() then
                                 if mailAttempt:isConfirming() then return end
-                                local result = mailAttempt:takeResult(GetMoney())
+                                local result = mailAttempt:takeResult(GetMoney)
                                 if result then
                                     RecordSuccess(result)
                                     return
@@ -1513,7 +1513,7 @@ local function RoadSendMail()
                                     local fullName = SendTbl[sendIndex].fullName
                                     local name = SendTbl[sendIndex].name
                                     local colorName = SendTbl[sendIndex].colorName
-                                    if not mainFrame.Send(fullName, name, colorName, money) then
+                                    if not mainFrame.Send(fullName, name, colorName, money, nowMoney) then
                                         mainFrame.EndSend()
                                         return
                                     end
@@ -1660,13 +1660,13 @@ local function RoadSendMail()
                 end)
             end
 
-            function mainFrame.Send(fullName, name, colorName, money)
+            function mainFrame.Send(fullName, name, colorName, money, balance)
                 local attempt = mailAttempt:begin({
                     fullName = fullName,
                     name = name,
                     colorName = colorName,
                     money = money,
-                    balance = (BG.IsForever or BG.IsTitan) and GetMoney() or nil,
+                    balance = balance,
                 })
                 if not attempt then
                     return false
@@ -1702,7 +1702,7 @@ local function RoadSendMail()
             for _, event in ipairs({ "MAIL_FAILED", "MAIL_CLOSED", "PLAYER_LEAVING_WORLD", "UI_ERROR_MESSAGE" }) do
                 pcall(f.RegisterEvent, f, event)
             end
-            if not nativeSuccess and not (BG.IsForever or BG.IsTitan) then
+            if not nativeSuccess then
                 f:RegisterEvent("UI_INFO_MESSAGE")
             end
             mainFrame:HookScript("OnHide", function()
@@ -1730,7 +1730,7 @@ local function RoadSendMail()
                 end
                 local confirmed
                 if event == "MAIL_SEND_SUCCESS" then
-                    confirmed = mailAttempt:consume(event, "MAIL_SEND_SUCCESS", GetMoney())
+                    confirmed = mailAttempt:consume(event, "MAIL_SEND_SUCCESS", GetMoney)
                 elseif not nativeSuccess and event == "UI_INFO_MESSAGE" then
                     confirmed = mailAttempt:consume(message, ERR_MAIL_SENT)
                 end

@@ -3,12 +3,14 @@
 ## Batch mail confirmation (2026-12-29, local test)
 
 For a user-confirmed queue, the existing in-memory attempt also tracks a dialog
-flag, a native send receipt and, on Forever/Titan, the owner's pre-send copper
-balance from GetMoney. These are discarded on completion or stop. A secure
-post-hook observes only the public mail button refresh on native dialog close.
-No dialog contents, protected functions or controls are accessed. A fresh receipt
-after close plus the corresponding net debit (gold with zero or 30 copper postage)
-is required on those clients. The legacy info fallback is for other clients only.
+flag, a send receipt and the owner's pre-send copper balance already read for
+the funds check. These are discarded on completion or stop. Ordinary attempts
+use the native receipt alone (exact legacy info only if registration fails).
+Only a native stranger prompt requires the secure post-hook on the public mail
+button refresh, native success and a matching net debit. No dialog contents,
+protected functions or controls are accessed. The receipt may precede close.
+Once closed, compare the current balance with the frozen amount, allowing 0–100
+copper for postage. This is a tolerance, not a claim about server fees.
 A matching unrelated debit and untagged receipt cannot be distinguished reliably.
 Uncertain attempts stop and lock the batch, identify the recipient locally for
 manual checking and never write a sent record. No retry, new recipient, protocol,

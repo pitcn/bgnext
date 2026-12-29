@@ -38,7 +38,7 @@ dfe83e95e29c0263f23cd8780adff6244ac07f9be965c43414c34739f8408dbc  Core/Module/It
 # 2026-12-12: defer and deduplicate ESC registration
 6a1ca2bf5141e0e2446bb2d1a17a5ab73076dcf9a0df0e0b3ed6008587c74495  Core/Module/QuickAccounting.lua
 # 2026-12-13: build the batch-mail tab on first mailbox open (login gamepad taint)
-44ad881bc0d63bbdd5717bb4fb361771c1ec5c092298038813ac9f65b9fa472f  Core/Module/SendMail.lua
+d0548666a4f594a2c158925badf827ed4617af6bf577704bc3df3eda9cbc3608  Core/Module/SendMail.lua
 # 2026-12-12: defer remaining startup popups until first use
 # 2026-12-12: addon-owned copy-money option; no popup parenting or field writes
 82ab4ebaf27e4f6d5421ed013efc06734c38bd59e0c8a67e6007426f9b836c0a  Core/Module/Trade.lua
