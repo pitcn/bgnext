@@ -725,6 +725,7 @@ BG.Init(function()
         if quest and not lootplayer then return end -- 是否获得了任务物品
         if not link then return end
         if not lootplayer then lootplayer = BG.playerName end
+        if not lootplayer then return end
         count = tonumber(count)
         if not count then count = 1 end
         if not GetItemID(link) then return end

@@ -168,6 +168,13 @@ return function(test)
     color:SaveMoney()
     test.eq(BiaoGe.MC.boss2.jine1,nil,'unreadable own buyer cannot leave an ownerless purchase')
     test.eq(notice,manual,'unknown buyer prompts manual check')
+    BG.trade.targetitems={}
+    BG.tradeSeeFrame.fakuanButton.isChoose=true
+    notice=nil
+    test.eq(BG.GetTradeSeeText(),manual,'unknown payer cannot be formatted in a fine preview')
+    color:SaveMoney()
+    test.eq(notice,manual,'unknown payer skips fine without modifying the bill')
+    BG.tradeSeeFrame.fakuanButton.isChoose=false
 
     reset()
     BG.trade.player='Leader'

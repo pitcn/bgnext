@@ -302,6 +302,7 @@ BG.Init(function()
                     Player = player
                     Money = playermoney
                 end
+                if not readableName(Player) then return missingIdentity() end
                 returntext = (format("|cff00BFFF" ..
                     L["< 交易记账成功 >|r\n项目：|cffff0000罚款|r\n玩家：%s\n金额：%s%d|rg"],
                     SetClassCFF(Player), "|cffFFD700",
@@ -1437,8 +1438,8 @@ BG.Init(function()
                     self:Show()
                     BG.tradeSeeFrame.fakuanButton:UpdateShow()
                     BG.tradeSeeFrame.refundButton:UpdateShow()
-                    local text = BG.GetTradeSeeText()
-                    BG.tradeSeeFrame.text:SetText(text)
+                    local previewText = BG.GetTradeSeeText()
+                    BG.tradeSeeFrame.text:SetText(previewText)
                 end
             end
 

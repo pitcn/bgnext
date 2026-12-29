@@ -105,6 +105,15 @@ return function(test)
         test.eq(env.BG.BGNext.DB.startingBalanceObservation ~= nil, known, "no ownerless starting balance observation")
     end
 
+    local function selfLoot(env, known)
+        env.GetItemID, env.CurrentLootBoss = one, one
+        env.LOOT_ITEM_SELF_MULTIPLE = "^loot (item:%d+) x(%d+)$"
+        local parse = block("Core/Module/Loot.lua", "local lootplayer, link, count\n        link, count = msg:match",
+            "        local WriteLootItem = AddLootItem")
+        local key = run('local msg, event = "loot item:1 x1", "CHAT_MSG_LOOT"\n' .. parse .. "return reminderKey", env)
+        test.eq(key, known and "CHAT_MSG_LOOT:item:1:Plain Test:1" or nil, "no reminder key for an unnamed looter")
+    end
+
     local function loot(env, known)
         local given = 0
         env.BG.autoLootButton = {}
@@ -146,7 +155,7 @@ return function(test)
 
     local errors = {}
     for name, scenario in pairs({ conflict=conflict, mail=mail, history=history, filters=filters,
-        character=character, balance=balance, loot=loot, preview=preview, solo=solo }) do
+        character=character, balance=balance, loot=loot, selfLoot=selfLoot, preview=preview, solo=solo }) do
         for _, known in ipairs({true, false}) do
             local ok, err = pcall(scenario, setup(known), known)
             if not ok then errors[#errors+1] = name .. "/" .. tostring(known) .. ": " .. tostring(err) end
