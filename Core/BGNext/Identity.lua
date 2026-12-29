@@ -3,7 +3,7 @@ BG.BGNext = BG.BGNext or {}
 
 local M = {
     projectName = "BGNext",
-    version = "0.8.46-test.4",
+    version = "0.8.46-test.5",
     upstreamName = "BGLite",
     upstreamVersion = "2.4.2",
     protocolVersion = "2.4.0",

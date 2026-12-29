@@ -4,7 +4,7 @@ return function(test)
     local info = dofile("Core/BGNext/ReleaseInfo.lua")
 
     test.eq(info.projectName, "BGNext", "project name")
-    test.eq(info.version, "0.8.46-test.4", "BGNext release version is independent")
+    test.eq(info.version, "0.8.46-test.5", "BGNext release version is independent")
     test.eq(info.upstreamVersion, "2.4.2", "official upstream version remains disclosed")
     test.eq(info.protocolVersion, "2.4.0", "mixed-group protocol version remains compatible")
     test.eq(info.author, "国服社区共创", "community author")
@@ -12,7 +12,7 @@ return function(test)
     test.eq(type(info.changelog), "table", "local changelog")
     local changelogItems = table.concat(info.changelog, "\n")
     test.eq(#info.changelog, 8, "test build describes current fixes and retained changes")
-    for _, text in ipairs({ "待核对", "英文逗号", "上次实测值", "格罗玛什之戒", "手动最低加价", "受保护姓名", "成交记录", "游戏内验收", "清账提醒", "6小时", "本团不再提醒", "仅对本表生效", "最长7天" }) do
+    for _, text in ipairs({ "普通邮寄", "核对扣款", "待核对", "英文逗号", "上次实测值", "离线估算", "格罗玛什之戒", "手动最低加价", "受保护姓名", "成交记录", "游戏内验收", "清账提醒", "6小时", "本团不再提醒", "仅对本表生效", "最长7天" }) do
         test.eq(changelogItems:find(text, 1, true) ~= nil, true, "in-game release notes cover " .. text)
     end
     test.eq(changelogItems:find("装备目录扩充", 1, true), nil,

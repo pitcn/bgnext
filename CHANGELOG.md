@@ -2,6 +2,21 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.46-test.5 - 2026-12-29（仅本地测试）
+
+- 普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。
+- 无限服离线角色显示上次实测值，其他客户端恢复休息经验离线估算。超过150%的实测值会保留。
+
+### 繁體中文
+
+- 一般郵寄收到成功通知就繼續，陌生人確認視窗關閉後還會核對扣款。遇到「待核對」請查扣款和到帳，勿整批重寄。
+- 無限服離線角色顯示上次實測值，其他用戶端恢復休息經驗離線估算。超過150%的實測值會保留。
+
+### English
+
+- Ordinary mail continues on a success notice. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch.
+- Offline rested XP shows the last reading on Forever. Other clients resume estimates. Readings above 150% are preserved.
+
 ## 0.8.46-test.4 - 2026-12-29（仅本地测试）
 
 - 批量邮寄等游戏确认结束后再核对结果。遇到“待核对”请查扣款和到账，勿整批重寄。

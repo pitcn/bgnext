@@ -31,9 +31,9 @@ L["请在游戏确认框中核对并决定是否寄出。"] = "Check the in-game
 L["%s 待核对。请核实扣款和到账，勿整批重寄。"] = "Verify payment to %s with the recipient. Do not resend the batch."
 L["等待邮寄结果"] = "Waiting for the send result"
 L["上次%s"] = "Last %s"
-L["批量邮寄等游戏确认结束后再核对结果。遇到“待核对”请查扣款和到账，勿整批重寄。"] = "Batch mail waits for the game prompt to close. If asked to verify a payment, check your balance and confirm receipt. Do not resend the batch."
+L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"] = "Ordinary mail continues on a success notice. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch."
 L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"] = "Forever keeps spaces in imported names. Separate recipients with new lines or commas."
-L["休息经验可显示超过150%的读数，离线角色显示上次实测值。"] = "Rested XP can exceed 150%. Offline characters show the last measured value."
+L["无限服离线角色显示上次实测值，其他客户端恢复休息经验离线估算。超过150%的实测值会保留。"] = "Offline rested XP shows the last reading on Forever. Other clients resume estimates. Readings above 150% are preserved."
 L["时光服卡拉赞王子和“P7三本”掉落列表补入基础版格罗玛什之戒。"] = "Titan lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table."
 L["无限服手动最低加价与本档步长一致。金额等于步长时，减号归零。"] = "On Forever, the minimum manual raise matches the tier step. Subtracting a step from the same amount now gives zero."
 L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
@@ -361,10 +361,10 @@ L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹�
 L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"] = "Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation."
 L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"] = "Fixed an error from protected names when Forever auctions end so sale recording can complete; in-game validation is pending."
     ns.updateText_now = {
-        "BGNext 0.8.46-test.4",
-        L["批量邮寄等游戏确认结束后再核对结果。遇到“待核对”请查扣款和到账，勿整批重寄。"],
+        "BGNext 0.8.46-test.5",
+        L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"],
         L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"],
-        L["休息经验可显示超过150%的读数，离线角色显示上次实测值。"],
+        L["无限服离线角色显示上次实测值，其他客户端恢复休息经验离线估算。超过150%的实测值会保留。"],
         L["时光服卡拉赞王子和“P7三本”掉落列表补入基础版格罗玛什之戒。"],
         L["无限服手动最低加价与本档步长一致。金额等于步长时，减号归零。"],
         L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"],
