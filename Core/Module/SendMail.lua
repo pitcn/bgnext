@@ -321,6 +321,7 @@ local function RoadSendMail()
 
         local function SetChoose(bt, _choose)
             if _choose == 1 then
+                if BG.IsForever and not player then return end
                 bt.ischoose = true
                 bt:SetBackdropColor(unpack(chooseBackdropColor))
                 bt:SetBackdropBorderColor(unpack(chooseBorderColor))
@@ -547,6 +548,7 @@ local function RoadSendMail()
         end
 
         function UpdateRaidFrame()
+            if BG.IsForever and not player then player = BG.GN("player") end
             local function UpdateNameSize(fontString)
                 fontString:SetFont(BIAOGE_TEXT_FONT, 13, "OUTLINE")
                 if fontString:IsTruncated() then

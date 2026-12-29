@@ -1177,7 +1177,7 @@ function BG.SetListmaijia(maijia, clearFocus, filter, isAuctionLogFrame, onlyNam
             if i > 1 then
                 bt:SetPoint("TOPLEFT", framedown, "BOTTOMLEFT", 0, -2)
             end
-            if not filter and not IsInRaid(1) and t == 1 and i == 1 then -- 单人时
+            if not filter and not IsInRaid(1) and t == 1 and i == 1 and BG.playerName then -- 单人时
                 bt:SetText(BG.playerName)
                 bt:SetCursorPosition(0)
                 bt:SetTextColor(GetClassRGB(BG.playerName))

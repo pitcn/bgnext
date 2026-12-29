@@ -1237,10 +1237,10 @@ BG.Init(function()
     if not BiaoGe.filterClassNum[realmID] then
         BiaoGe.filterClassNum[realmID] = {}
     end
-    if not BiaoGe.filterClassNum[realmID][player] then
+    if player and not BiaoGe.filterClassNum[realmID][player] then
         BiaoGe.filterClassNum[realmID][player] = 0
     end
-    if BiaoGeA and BiaoGeA.filterClassNum then
+    if player and BiaoGeA and BiaoGeA.filterClassNum then
         BiaoGe.filterClassNum[realmID][player] = BiaoGeA.filterClassNum
         BiaoGeA.filterClassNum = nil
     end
@@ -1257,14 +1257,16 @@ BG.Init(function()
     do
         BiaoGe.playerInfo = BiaoGe.playerInfo or {}
         BiaoGe.playerInfo[realmID] = BiaoGe.playerInfo[realmID] or {}
-        BiaoGe.playerInfo[realmID][player] = BiaoGe.playerInfo[realmID][player] or {}
-        BiaoGe.playerInfo[realmID][player].class = select(2, UnitClass("player"))
-        BiaoGe.playerInfo[realmID][player].raceID = select(3, UnitRace("player"))
-        BiaoGe.playerInfo[realmID][player].faction = UnitFactionGroup("player")
-        BiaoGe.playerInfo[realmID][player].iLevel = select(2, GetAverageItemLevel()) or 0
+        if player then
+            BiaoGe.playerInfo[realmID][player] = BiaoGe.playerInfo[realmID][player] or {}
+            BiaoGe.playerInfo[realmID][player].class = select(2, UnitClass("player"))
+            BiaoGe.playerInfo[realmID][player].raceID = select(3, UnitRace("player"))
+            BiaoGe.playerInfo[realmID][player].faction = UnitFactionGroup("player")
+            BiaoGe.playerInfo[realmID][player].iLevel = select(2, GetAverageItemLevel()) or 0
+        end
 
         local function UpdateLevel(level)
-            BiaoGe.playerInfo[realmID][player].level = level
+            if player then BiaoGe.playerInfo[realmID][player].level = level end
             BG.isFullLevel = level >= BG.fullLevel
         end
         UpdateLevel(UnitLevel("player"))
@@ -1278,6 +1280,7 @@ BG.Init(function()
         -- 天赋
         do
             local function GetTalent(_, event)
+                if not player then return end
                 local specIndex = BG.BGNext.ClientCompat.talentIndex(BG, _G)
                 BiaoGe.playerInfo[realmID][player].talent = specIndex
             end

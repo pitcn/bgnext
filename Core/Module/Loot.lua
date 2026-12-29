@@ -1054,7 +1054,7 @@ BG.Init2(function()
 
         for li = 1, GetNumLootItems() do
             for ci = 1, GetNumGroupMembers() do
-                if LootSlotHasItem(li) and GetMasterLootCandidate(li, ci) == BG.playerName then
+                if BG.playerName and LootSlotHasItem(li) and GetMasterLootCandidate(li, ci) == BG.playerName then
                     local itemLink = GetLootSlotLink(li)
                     if itemLink and GetItemID(itemLink) then
                         local name, link, quality, level, _, _, _, itemStackCount, _, Texture,

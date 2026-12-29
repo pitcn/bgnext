@@ -35,6 +35,7 @@ local suites = {
     "tests/test_split_division_guards.lua",
     "tests/test_forever_specialization.lua",
     "tests/test_forever_compat_fixes.lua",
+    "tests/test_unavailable_names.lua",
     "tests/test_rested_offline.lua",
     "tests/test_rested_sort.lua",
     "tests/test_forever_short_key_cleanup.lua",

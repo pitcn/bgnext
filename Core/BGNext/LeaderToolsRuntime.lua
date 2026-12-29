@@ -220,7 +220,9 @@ function M.captureCurrentHistory()
     local context = M.currentContext()
     if not context or not featureEnabled("local_history") then return 0 end
     local myName
-    if BG.IsForever then myName = BG.GN()
+    if BG.IsForever then
+        myName = BG.GN()
+        if not myName then return 0 end
     else myName = type(UnitName) == "function" and UnitName("player") or nil end
     local realm = type(GetRealmName) == "function" and GetRealmName() or nil
     local identity = BG.BGNext.PlayerIdentity
