@@ -1,8 +1,8 @@
 -- Titan P7 (Karazhan, Gruul's Lair, Magtheridon's Lair) basic drops.
 --
--- Source: anniversary TBC boss assignment (which boss drops which item IDs)
--- plus Pit's confirmation on 2026-12-04 that Karazhan is a 25-player raid
--- and that basic drops will not change. Only IDs that exist in the Titan
+-- Initial source: anniversary TBC boss assignment. Titan-specific updates
+-- (Dec 29): Curator drops leg tokens and Gruul drops glove tokens. See
+-- the P7 design for scope and provenance. Only IDs that exist in the Titan
 -- 3.80.2.70522 client are kept (every anniversary ID in these lists does).
 -- Display names and icons are read from the Titan client at runtime; five
 -- items were renamed there and will show the new names automatically.
@@ -36,7 +36,7 @@ do
     -- 歌剧院
     BG.Loot[FB][hard].boss4 = { 28586, 28585, 28587, 28588, 28582, 28583, 28584, 28581, 28578, 28579, 28572, 28573, 28594, 28591, 28589, 28593, 28590, 28592, }
     -- 馆长
-    BG.Loot[FB][hard].boss5 = { 28612, 28647, 28631, 28621, 28649, 28633, 29757, 29758, 29756, }
+    BG.Loot[FB][hard].boss5 = { 28612, 28647, 28631, 28621, 28649, 28633, 29766, 29767, 29765, }
     -- 特雷斯坦·邪蹄（插件短名「邪蹄」）
     BG.Loot[FB][hard].boss6 = { 28660, 28653, 28652, 28654, 28655, 28656, 28662, 28661, 28785, 28657, 28658, 28659, 22561, }
     -- 埃兰之影
@@ -74,13 +74,13 @@ do
     BG.Loot[FB].ExchangeItems = {
     }
 
-    -- 套装：周年服馆长/王子代币兑换，成品进入对应 boss 的 other 列表
+    -- 套装：时光服馆长/王子代币兑换，成品进入对应 boss 的 other 列表
     BG.InsertSetLoot(FB, {
         ["5"] = {
             ["N"] = {
-                [29757] = { 29065, 29067, 29072, 29048, 29032, 29034, 29039, },
-                [29758] = { 29090, 29092, 29020, 29017, 29097, 29057, 29055, },
-                [29756] = { 28968, 29085, 29080, },
+                [29766] = { 29042, 29046, 29069, 29030, 29074, 29063, 29036, },
+                [29767] = { 29088, 29059, 29094, 29022, 29015, 29053, 29099, },
+                [29765] = { 29078, 28966, 29083, },
             },
         },
         ["10"] = {
@@ -98,7 +98,7 @@ do
     -- 莫加尔大王
     BG.Loot[FB][hard].boss1 = { 28797, 28799, 28796, 28801, 28795, 28800, 29763, 29764, 29762, }
     -- 屠龙者格鲁尔
-    BG.Loot[FB][hard].boss2 = { 28804, 28803, 28828, 28827, 28810, 28824, 28822, 28823, 28830, 31750, 29766, 29767, 29765, 28802, 28794, 28825, 28826, }
+    BG.Loot[FB][hard].boss2 = { 28804, 28803, 28828, 28827, 28810, 28824, 28822, 28823, 28830, 31750, 29757, 29758, 29756, 28802, 28794, 28825, 28826, }
     -- 玛瑟里顿
     BG.Loot[FB][hard].boss3 = { 28777, 28780, 28776, 28778, 28775, 28779, 28789, 28781, 28774, 28782, 29458, 28783, 29754, 29753, 29755, 32385, 34845, 34846, }
     -- 杂项（周年服虚空水晶，另附未归属的橙装升级材料）
@@ -125,9 +125,9 @@ do
         },
         ["2"] = {
             ["N"] = {
-                [29766] = { 29042, 29046, 29069, 29030, 29074, 29063, 29036, },
-                [29767] = { 29088, 29059, 29094, 29022, 29015, 29053, 29099, },
-                [29765] = { 29078, 28966, 29083, },
+                [29757] = { 29065, 29067, 29072, 29048, 29032, 29034, 29039, },
+                [29758] = { 29090, 29092, 29020, 29017, 29097, 29057, 29055, },
+                [29756] = { 28968, 29085, 29080, },
             },
         },
         ["3"] = {

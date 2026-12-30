@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-29",
+  "base": "63dd995c6871b9a410b7e543767bd1ecfd8c1aec",
+  "scope": "Local 0.8.46 preparation. Public item IDs and boss associations only. No third-party implementation, assets, descriptions, drop rates or client dependency. Live drops unverified.",
+  "sources": [
+    {
+      "version": "DungeonsForever 2.3.7",
+      "url": "https://www.curseforge.com/wow/addons/dungeonsforever/files/10723647",
+      "sha256": "99dddb200de3f6a4da5a62647639144149edc737ab3b9bddcb2299a0682b5ef1"
+    },
+    {
+      "version": "AtlasLootMY v2.7.3 / DungeonsAndRaids v3.0.0 (80)",
+      "url": "https://www.curseforge.com/wow/addons/atlaslootclassic-titan/files/10570694",
+      "sha256": "8647e552b345a57b3df1513ea661d17dff1371db4c82c405939ab9050a52df9c"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "DungeonsForever/Core/Data/Data_DungeonLoot.lua",
+      "bytes": 197366,
+      "sha256": "5eeda49588a006fa4b05b9ae16751523999db36d2b84dd57083e125848bb335b"
+    },
+    {
+      "path": "DungeonsForever/Core/Data/zhTW/Data_DungeonLoot.lua",
+      "bytes": 197468,
+      "sha256": "99a3bff362aefb372a72eabbed005aa5b826b18b4369ac04018465870b9ed771"
+    },
+    {
+      "path": "DungeonsForever/Core/Data/enUS/Data_DungeonLoot.lua",
+      "bytes": 196611,
+      "sha256": "5fb8ad1ee1f540905603ce7ba90e4a88c89d6c0849f3dd6f0b791062e2b0d234"
+    },
+    {
+      "path": "AtlasLootMY_DungeonsAndRaids/data-wrath.lua",
+      "bytes": 531620,
+      "sha256": "f0f5edfa02f8300368c213d92159d7c34bfb7a82c089bbd69f42a5de6a50101f"
+    }
+  ],
+  "changes": {
+    "BDforever": {
+      "8": {
+        "add": [
+          278987
+        ]
+      },
+      "9": {
+        "add": [
+          278685,
+          278915,
+          278989
+        ]
+      }
+    },
+    "HSforever": {
+      "2": {
+        "remove": [
+          272403
+        ]
+      },
+      "3": {
+        "retain": [
+          278259,
+          278269
+        ]
+      },
+      "8": {
+        "retain": [
+          278540
+        ]
+      },
+      "10": {
+        "remove": [
+          278411
+        ]
+      },
+      "11": {
+        "add": [
+          278411
+        ],
+        "remove": [
+          278408,
+          278259,
+          278269
+        ]
+      },
+      "12": {
+        "add": [
+          278408,
+          278452
+        ]
+      }
+    },
+    "KZtitan:5 / P7titan:5": {
+      "tokensWithExistingProducts": [
+        29765,
+        29766,
+        29767
+      ]
+    },
+    "GLtitan:2 / P7titan:13": {
+      "tokensWithExistingProducts": [
+        29756,
+        29757,
+        29758
+      ]
+    }
+  },
+  "limits": "Forever recorder follows the listed rows. 278987 follows DungeonsForever despite conflicting references. Exclude 278948, trash recipes and unattributed groups. Keep Titan 270905 in misc. No standalone equipment catalog."
+}

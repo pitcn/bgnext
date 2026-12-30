@@ -299,16 +299,24 @@ return function(test)
         end
         return true
     end
+    local function titanTokens(list, replacements)
+        local expected = {}
+        for i, id in ipairs(list) do expected[i] = replacements[id] or id end
+        return expected
+    end
     local skipLeg = {}
     for _, id in ipairs(legendary) do skipLeg[id] = true end
     for b = 1, 11 do
         local expected = { unpack(tbcLoot.KZ.N["boss" .. b]) }
+        if b == 5 then
+            expected = titanTokens(expected, { [29756] = 29765, [29757] = 29766, [29758] = 29767 })
+        end
         if b == 10 then
             test.eq(has(expected, 292883), false, "base ring is Titan-only")
             expected[#expected + 1] = 292883
         end
         test.eq(sameBasic(p7.KZtitan.N["boss" .. b], expected), true,
-            "Karazhan boss " .. b .. " matches anniversary plus the Titan Prince ring")
+            "Karazhan boss " .. b .. " matches anniversary with Titan legs and Prince ring")
     end
     local skipMisc = { 30675, 30676, 30677, 30678, 30680, 30681, 30682, 30683, 30684, 30685, 30686, 30687 }
     for _, id in ipairs(skipMisc) do skipMisc[id] = true end
@@ -316,8 +324,12 @@ return function(test)
     test.eq(sameBasic(p7.KZtitan.N.boss12, tbcLoot.KZ.N.boss12, skipMisc), true,
         "Karazhan misc keeps anniversary items")
     for b = 1, 3 do
-        test.eq(sameBasic(p7.GLtitan.N["boss" .. b], tbcLoot.GL.N["boss" .. b]), true,
-            "Gruul-table boss " .. b .. " matches anniversary assignment")
+        local expected = tbcLoot.GL.N["boss" .. b]
+        if b == 2 then
+            expected = titanTokens(expected, { [29765] = 29756, [29766] = 29757, [29767] = 29758 })
+        end
+        test.eq(sameBasic(p7.GLtitan.N["boss" .. b], expected), true,
+            "Gruul-table boss " .. b .. " matches anniversary with Titan gloves")
     end
     test.eq(sameBasic(p7.GLtitan.N.boss4, tbcLoot.GL.N.boss4, skipLeg), true,
         "Gruul misc keeps anniversary items")
@@ -355,7 +367,7 @@ return function(test)
     test.eq(p7.itemToBoss.GLtitan, nil, "Gruul table has no fixed item rows")
     test.eq(p7.itemToBoss.TOCtitan[19961], 5, "existing Titan fixed rows are kept")
     test.eq(has(p7.GLtitan.ExchangeItems[32385] or {}, 28792), true, "Magtheridon token still exchanges")
-    test.eq(has(p7.KZtitan.N.boss5other, 29065), true, "Curator set pieces land in other")
+    test.eq(has(p7.KZtitan.N.boss5other, 29042), true, "Curator set pieces land in other")
     test.eq(has(p7.GLtitan.N.boss1other, 29037), true, "Maulgar set pieces land in other")
     local other = loadLoot("Core/DB/DB_Loot_Titan_P7.lua", { IsTBC = true }, { "KZtitan" })
     test.eq(other.KZtitan.N.boss1, nil, "other families do not load the Titan P7 file")

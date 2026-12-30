@@ -46,17 +46,15 @@ return function(test)
             for _, id in ipairs(ids) do
                 total = total + 1
                 test.eq(inPool[id], true, raid .. " boss" .. index .. " has " .. id)
-                -- A source item can belong to more than one reference pool.
-                included[raid][id] = (X.shared[raid] and X.shared[raid][id]) or index
+                test.eq(included[raid][id], nil, raid .. " multiple bosses for " .. id)
+                included[raid][id] = index
                 if raid ~= "ONYforever" then
                     test.eq(map[id], included[raid][id], raid .. " item " .. id .. " has deterministic attribution")
                 end
             end
         end
     end
-    test.eq(total, 112 + 230 + 25, "all 367 source boss/item associations")
-    -- Duplicate source assignments remain visible in both reference pools.
-    -- The single-target recorder retains its established first-boss choice.
+    test.eq(total, 116 + 228 + 25, "all 369 approved boss/item associations")
     -- (2) item-to-boss tables hold exactly the included items (Onyxia uses its encounter row instead)
     for _, raid in ipairs({ "BDforever", "HSforever" }) do
         local n = 0
@@ -97,7 +95,7 @@ return function(test)
             test.eq(#pool, 0, raid .. " boss" .. index .. " stays empty")
         end
     end
-    test.eq(#bg.Loot.BDforever.N.boss9, 21, "hidden boss has twenty-one candidate drops")
+    test.eq(#bg.Loot.BDforever.N.boss9, 24, "hidden boss has 24 candidate drops")
     test.eq(#bg.ForeverRaids[2].bosses, 9, "Barrow Deeps includes the hidden boss")
 
     -- (5) rare ilvl 75 pieces are kept
