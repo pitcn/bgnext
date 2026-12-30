@@ -152,7 +152,7 @@ return function(test)
             local raidId, maxb = raid[1], raid[2]
             for index, ids in pairs(X.included[raidId]) do
                 for _, id in ipairs(ids) do
-                    test.eq(dropInto(raidId, nil, id, 4, full, maxb), (X.shared[raidId] and X.shared[raidId][id]) or index,
+                    test.eq(dropInto(raidId, nil, id, 4, full, maxb), index,
                         raidId .. " item " .. id .. " goes to boss " .. index)
                 end
             end
