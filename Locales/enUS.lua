@@ -6,8 +6,6 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
-L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"] = "Old bills without a timestamp now prompt for clearing. Keep resumes the normal six-hour and team-change rules."
-L["新增“本团不再提醒”：仅对本表生效，换团或清空后恢复，最长7天。"] = "Added Mute for this team: applies only to this table, resets on team change or clearing, and lasts at most seven days."
 L["本团不再提醒"] = "Mute for this team"
 L["本团不再提醒仅对本表生效；换团或清空后恢复，最长7天。"] = "Mute applies only to this table. Reminders resume on team change or clearing, or after seven days."
 L["在总览中显示"] = "Show in Overview"
@@ -31,11 +29,6 @@ L["请在游戏确认框中核对并决定是否寄出。"] = "Check the in-game
 L["%s 待核对。请核实扣款和到账，勿整批重寄。"] = "Verify payment to %s with the recipient. Do not resend the batch."
 L["等待邮寄结果"] = "Waiting for the send result"
 L["上次%s"] = "Last %s"
-L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"] = "Ordinary mail continues on a success notice. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch."
-L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"] = "Forever keeps spaces in imported names. Separate recipients with new lines or commas."
-L["无限服离线角色显示上次实测值，其他客户端恢复休息经验离线估算。超过150%的实测值会保留。"] = "Offline rested XP shows the last reading on Forever. Other clients resume estimates. Readings above 150% are preserved."
-L["时光服卡拉赞王子和“P7三本”掉落列表补入基础版格罗玛什之戒。"] = "Titan lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table."
-L["无限服手动最低加价与本档步长一致。金额等于步长时，减号归零。"] = "On Forever, the minimum manual raise matches the tier step. Subtracting a step from the same amount now gives zero."
 L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
 L["客户端报告邮寄失败"] = "The client reported a mail failure"
 L["邮箱已关闭"] = "The mailbox was closed"
@@ -359,20 +352,33 @@ L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档�
 L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。"] = "Updated two Forever raid loot associations for Barrow Deeps and Mount Hyjal."
 L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"] = "Fixed clear confirmations after switching tables, wage rounding using another table, and stale raid confirmations affecting a new raid."
 L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"] = "Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation."
-L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"] = "Fixed an error from protected names when Forever auctions end so sale recording can complete; in-game validation is pending."
 L["无法确认交易对象，已跳过自动记账，请手动核对账单。"] = "Trade partner unknown. Automatic recording skipped. Please check the bill manually."
-L["无法确认交易对象时，跳过自动记账并提示手动核对。拍卖按钮不再因空姓名误显。"] = "If the trade partner is unknown, BGNext skips automatic recording and asks you to check the bill. Missing names no longer reveal auction controls."
+
+-- BGNext 0.8.46 release notes
+L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"] = "Batch mail advances on a success receipt. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch."
+L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"] = "Forever preserves spaces in imported names. Separate recipients with line breaks or commas."
+L["无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍可用于记账。"] = "If the trade partner is unknown, BGNext skips the entire automatic entry and asks you to check the bill. A name confirmed during the same trade stays valid after the window closes."
+L["修复无限服拍卖结束时受保护姓名引发的报错，保留成交记录。姓名为空时不再误显拍卖控制按钮。"] = "Protected names no longer interrupt auction completion on Forever. The sale stays on the bill. Missing names no longer reveal auction controls."
+L["本人姓名暂时不可读时，暂停需要本人姓名的操作，避免误选收件人或写错角色数据。"] = "When your own name is unavailable, actions that need it pause to avoid selecting the wrong recipients or updating the wrong character."
+L["无限服手动最低加价跟随当前档位的步长。距上限不足一步时，自动出价不再加价。减号最低减到零。"] = "On Forever, the minimum manual raise matches the current tier. Auto-bidding skips a raise if a full step would exceed the cap. The minus button stops at zero."
+L["旧账缺少有效时间时也会弹出清账提醒。选择保留后，超过6小时未记账或团队成员变动超过40%时会再提醒。"] = "Old bills without a valid timestamp now trigger a reminder. After you keep a bill, reminders resume after more than 6 hours without an entry or a roster change of over 40%."
+L["新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。"] = "“Mute for this team” applies only to this bill for up to 7 days. Reminders resume if the team changes, you clear the bill, or the roster cannot be verified."
+L["角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。"] = "The overview preserves measured rested XP above 150%. Offline characters show the last reading on Forever. Other clients estimate gains when the data is complete and the reading is at most 150%."
+L["时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。"] = "Titan now lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table."
+L["清账提醒、混团拍卖、真实交易、寄金和掉落仍待游戏内验收。"] = "Bill reminders, mixed-group auctions, trades, gold mail and loot still need in-game verification."
     ns.updateText_now = {
-        "BGNext 0.8.46-test.6",
+        "BGNext 0.8.46",
         L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"],
         L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"],
-        L["无限服离线角色显示上次实测值，其他客户端恢复休息经验离线估算。超过150%的实测值会保留。"],
-        L["时光服卡拉赞王子和“P7三本”掉落列表补入基础版格罗玛什之戒。"],
-        L["无限服手动最低加价与本档步长一致。金额等于步长时，减号归零。"],
-        L["修复无限服拍卖结束时受保护姓名引发的报错，保证成交记录完成；仍待游戏内验收。"],
-        L["无法确认交易对象时，跳过自动记账并提示手动核对。拍卖按钮不再因空姓名误显。"],
-        L["修复旧账缺少时间时不弹清账提醒；选择保留后按正常6小时及换团规则提醒。"],
-        L["新增“本团不再提醒”：仅对本表生效，换团或清空后恢复，最长7天。"],
+        L["无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍可用于记账。"],
+        L["修复无限服拍卖结束时受保护姓名引发的报错，保留成交记录。姓名为空时不再误显拍卖控制按钮。"],
+        L["本人姓名暂时不可读时，暂停需要本人姓名的操作，避免误选收件人或写错角色数据。"],
+        L["无限服手动最低加价跟随当前档位的步长。距上限不足一步时，自动出价不再加价。减号最低减到零。"],
+        L["旧账缺少有效时间时也会弹出清账提醒。选择保留后，超过6小时未记账或团队成员变动超过40%时会再提醒。"],
+        L["新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。"],
+        L["角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。"],
+        L["时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。"],
+        L["清账提醒、混团拍卖、真实交易、寄金和掉落仍待游戏内验收。"],
     }
 end
 

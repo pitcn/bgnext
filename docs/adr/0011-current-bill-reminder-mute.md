@@ -1,6 +1,6 @@
 # ADR-0011: Current-bill reminder mute
 
-- Status: Accepted for local 0.8.46 testing
+- Status: Accepted for 0.8.46 release preparation. Publication and in-game validation remain pending.
 - Date: 2026-12-28
 
 ## Decision

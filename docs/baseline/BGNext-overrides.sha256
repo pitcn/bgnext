@@ -1,6 +1,6 @@
 # Explicit BGNext changes to official upstream BGLite 2.4.2 files.
 # Format: SHA-256, two spaces, repository-relative path.
-d4104d1b0848c75f9b40ee82522c2f455f8e8107312f3cc15129d419a02881b6  BGLite.toc
+3765116988740526360d572ba8555f2005d6071211926ab43e945cefbd5e6cd7  BGLite.toc
 6686c508bb020bdf0135c48d63b10287c844c635454e63d61dce77f24afcfa14  Bindings.xml
 # 2026-12-12: defer ESC and difficulty popup; skip secret chat
 f9fd20b76ebf222040b043bc2f81213e8c5d5ffb9d6bd0f28b68b212c8189c13  Core/BiaoGe.lua
@@ -51,9 +51,9 @@ c50d05066fedc3e8a3ea3846f01517ab52d3e036285c0e28e3458dfc66ca7435  Core/TongBao/L
 fe1c25533575333ef9934022382659bc0b470cef1fbb69ef0d45a9a52d2e9455  Libs/LibCustomGlow-1.0/LICENSE
 1824b7091f7535e822d3fc0138013e0370eb894efcf7cc2ef1babb81f7997fcf  Libs/LibDataBroker-1.1/README.textile
 c780c7948b6d5b32cbafc6e44a1bd39c67a1896e67a315b795f019b44b0c7d62  Libs/UTF8/utf8data.lua
-514e94faaeb2ba0eee75680c134c7680f56860878f9ce369df6d56dff1068eca  Locales/enUS.lua
-802040b4ac5cff721b553a4cc2946b0ee766e77d7e7049e27aadf6fb81e6c58d  Locales/zhCN.lua
-df6f90f6ac51a5bee11cd546ecf43a9fbb8a05cfc67e14fbc1ca934148a8ac5f  Locales/zhTW.lua
+4262be7a737df296ce7bf41a2d6c1c5006e6145ee686e27cc158afc3afe6eb08  Locales/enUS.lua
+8780cc58fee026f2852f40fdca2282c0dabbe5a2f9c6e764bbb7bce97febfbe8  Locales/zhCN.lua
+245c309b9112a2ea99c36f289585c54b69e3d15a38cf5d829b8336261db5f8d7  Locales/zhTW.lua
 cc805549f61f1667a5859c112d26f9920d84e2bc2cdd80661f0188187c87cdc7  Media/icon/icon.tga
 d549c75f9eeb3637866429913c30e839a95cc773f8718a484c64185605572501  Core/DB/DB_Loot_BlackWhiteList.lua
 1b5b0ed42703e87638c242ba5a702048ef0f3443695d8d6c7e379125c34617dc  Core/DB/DB_Loot_CTM.lua

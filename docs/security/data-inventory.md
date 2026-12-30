@@ -1,6 +1,6 @@
 # BGNext data inventory
 
-## Batch mail confirmation (2026-12-29, local test)
+## Batch mail confirmation (2026-12-29, 0.8.46)
 
 For a user-confirmed queue, the existing in-memory attempt also tracks a dialog
 flag, a send receipt and the owner's pre-send copper balance already read for
@@ -18,7 +18,7 @@ persistent field, export or change to the seven-day settlement scope. Forever
 treats a saved space separator as newline without rewriting the preference.
 This updates the December 21 handling below. Real event order remains unverified.
 
-## Untimed current-bill reminder and team mute (2026-12-28 local test)
+## Untimed current-bill reminder and team mute (2026-12-28, 0.8.46)
 
 `BiaoGe[fb].resetPromptMuted` is an optional boolean `true`, written only by the
 owner's explicit "Mute for this team" choice. Subject/source: the current bill
@@ -409,7 +409,7 @@ The whitelist stores only these two numbers. No skill name, icon, skill-line id,
 
 ## Rested XP and automatic row sorting (2026-11-17)
 
-Update (2026-12-29, test.5): all families retain the latest finite nonnegative
+Update (2026-12-29, 0.8.46): all families retain the latest finite nonnegative
 measurement without truncation. Forever snapshots cannot identify the rested
 talent reliably, so offline rows show the last measurement. Other families
 keep ordinary offline estimates unless inputs are missing or the measurement

@@ -2,64 +2,47 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
-## 0.8.46-test.6 - 2026-12-29（仅本地测试）
-
-- 无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍然有效。
-- 修复空姓名误显拍卖按钮的问题。本人姓名不可读时，暂停依赖该姓名的操作，避免误选收件人或写错角色数据。
-
-### 繁體中文
-
-- 無法確認交易對象時，整筆略過自動記帳並提示手動核對。同一筆交易已確認的姓名在關窗後仍然有效。
-- 修正空白姓名誤顯拍賣按鈕的問題。本人姓名無法讀取時，暫停需要該姓名的操作，避免誤選收件人或寫錯角色資料。
-
-### English
-
-- If the trade partner is unknown, BGNext skips the entire automatic entry and asks you to check the bill. A name confirmed earlier in the same trade remains valid after the window closes.
-- Missing names no longer reveal auction controls. Actions that need your own name pause when it is unavailable to avoid incorrect mail selections and character records.
-
-## 0.8.46-test.5 - 2026-12-29（仅本地测试）
+## 0.8.46 - 2026-12-29
 
 - 普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。
-- 无限服离线角色显示上次实测值，其他客户端恢复休息经验离线估算。超过150%的实测值会保留。
+- 无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。
+- 无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍可用于记账。
+- 修复无限服拍卖结束时受保护姓名引发的报错，保留成交记录。姓名为空时不再误显拍卖控制按钮。
+- 本人姓名暂时不可读时，暂停需要本人姓名的操作，避免误选收件人或写错角色数据。
+- 无限服手动最低加价跟随当前档位的步长。距上限不足一步时，自动出价不再加价。减号最低减到零。
+- 旧账缺少有效时间时也会弹出清账提醒。选择保留后，超过6小时未记账或团队成员变动超过40%时会再提醒。
+- 新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。
+- 角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。
+- 时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。
+- 清账提醒、混团拍卖、真实交易、寄金和掉落仍待游戏内验收。
 
 ### 繁體中文
 
 - 一般郵寄收到成功通知就繼續，陌生人確認視窗關閉後還會核對扣款。遇到「待核對」請查扣款和到帳，勿整批重寄。
-- 無限服離線角色顯示上次實測值，其他用戶端恢復休息經驗離線估算。超過150%的實測值會保留。
+- 無限服匯入名單時會保留姓名中的空格，請用換行或英文逗號分隔。
+- 無法確認交易對象時，整筆略過自動記帳並提示手動核對。同一筆交易已確認的姓名在關窗後仍可用於記帳。
+- 修正無限服拍賣結束時受保護姓名引發的錯誤，保留成交紀錄。姓名空白時不再誤顯拍賣控制按鈕。
+- 暫時無法讀取自己的姓名時，會暫停需要該姓名的操作，避免誤選收件人或寫錯角色資料。
+- 無限服手動最低加價依目前級距的加價幅度而定。若再加一次就會超過上限，自動出價會停止加價。減號最低減至零。
+- 舊帳缺少有效時間時也會顯示清帳提醒。選擇保留後，超過6小時未記帳或團隊成員變動超過40%時會再次提醒。
+- 新增「本團不再提醒」，僅對本表生效，最長7天。換團、清帳或無法核對名單時恢復提醒。
+- 角色總覽保留超過150%的休息經驗實測值。無限服離線角色顯示上次實測值，其他用戶端在資料齊全且實測值不超過150%時顯示離線估算。
+- 時光服卡拉贊和「P7三本」在馬克札爾王子名下補列基礎版「戰歌迴盪，格羅瑪什之戒」。
+- 清帳提醒、混團拍賣、實際交易、寄金和掉落仍待遊戲內驗收。
 
 ### English
 
-- Ordinary mail continues on a success notice. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch.
-- Offline rested XP shows the last reading on Forever. Other clients resume estimates. Readings above 150% are preserved.
-
-## 0.8.46-test.4 - 2026-12-29（仅本地测试）
-
-- 批量邮寄等游戏确认结束后再核对结果。遇到“待核对”请查扣款和到账，勿整批重寄。
-- 无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。
-- 休息经验可显示超过150%的读数，离线角色显示上次实测值。
-- 时光服卡拉赞王子和“P7三本”掉落列表补入基础版格罗玛什之戒。
-- 无限服手动最低加价与本档步长一致。金额等于步长时，减号归零。
-
-### 繁體中文
-
-- 批次郵寄等遊戲確認結束後再核對結果。遇到「待核對」請查扣款和到帳，勿整批重寄。
-- 無限服匯入名單保留姓名中的空格，請用換行或英文逗號分隔。
-- 休息經驗可顯示超過150%的讀數，離線角色顯示上次實測值。
-- 時光服卡拉贊王子和「P7三本」掉落清單補入基礎版格羅瑪什之戒。
-- 無限服手動最低加價與本檔幅度一致。金額等於加價幅度時，減號歸零。
-
-### English
-
-- Batch mail waits for the game prompt to close. If asked to verify a payment, check your balance and confirm receipt. Do not resend the batch.
-- Forever keeps spaces in imported names. Separate recipients with new lines or commas.
-- Rested XP can exceed 150%. Offline characters show the last measured value.
-- Titan lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table.
-- On Forever, the minimum manual raise matches the tier step. Subtracting a step from the same amount now gives zero.
-
-## 0.8.46-test.3 - 2026-12-29（仅本地测试）
-
-- 修复无限服拍卖结束时，交易对象姓名受保护导致的报错；姓名暂不可读时仍完成成交收尾，不猜买家。
-- 保留 test.2 的清账提醒调整。尚待游戏内验证拍卖结束、账单、交易及结果卡片表现。
+- Batch mail advances on a success receipt. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch.
+- Forever preserves spaces in imported names. Separate recipients with line breaks or commas.
+- If the trade partner is unknown, BGNext skips the entire automatic entry and asks you to check the bill. A name confirmed during the same trade stays valid after the window closes.
+- Protected names no longer interrupt auction completion on Forever. The sale stays on the bill. Missing names no longer reveal auction controls.
+- When your own name is unavailable, actions that need it pause to avoid selecting the wrong recipients or updating the wrong character.
+- On Forever, the minimum manual raise matches the current tier. Auto-bidding skips a raise if a full step would exceed the cap. The minus button stops at zero.
+- Old bills without a valid timestamp now trigger a reminder. After you keep a bill, reminders resume after more than 6 hours without an entry or a roster change of over 40%.
+- “Mute for this team” applies only to this bill for up to 7 days. Reminders resume if the team changes, you clear the bill, or the roster cannot be verified.
+- The overview preserves measured rested XP above 150%. Offline characters show the last reading on Forever. Other clients estimate gains when the data is complete and the reading is at most 150%.
+- Titan now lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table.
+- Bill reminders, mixed-group auctions, trades, gold mail and loot still need in-game verification.
 
 ## 0.8.45 - 2026-12-25
 
