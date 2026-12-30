@@ -32,6 +32,29 @@ return function(test)
     local mailName = run(assert(read("Core/Module/SendMail.lua"):match("(local player = [^\n]+)")) .. "\nreturn player", env)
     test.eq(mailName, "Fixture Surname", "mail self-exclusion and template share complete name")
 
+    local auction = read("Core/Module/AuctionWA.lua")
+    local wa = { raidLeader = "Leader Test", GN = env.BG.GN }
+    local live = false
+    env.wa = wa
+    env.BG.CanStartAuction = function() return live end
+    run(assert(auction:match("(function wa.IsML%(player%).-)function wa.UpdateRaidRosterInfo")), env)
+    local secret = {}
+    env.issecretvalue = function(value) return value == secret end
+    local known = env.UnitName
+    env.UnitName = function() return secret, "Surname" end
+    test.eq(not wa.IsML(), true, "missing own name cannot match an absent master looter")
+    wa.masterLooter = ""
+    test.eq(not wa.IsML(""), true, "empty names never identify auction controllers")
+    wa.masterLooter = " "
+    test.eq(not wa.IsML(" "), true, "whitespace cannot identify a controller")
+    live = true
+    test.eq(wa.IsML(), true, "live authority still takes priority")
+    live = false
+    env.UnitName = known
+    wa.masterLooter = "Fixture Surname"
+    test.eq(wa.IsML(), true, "known master looter retains controls")
+    test.eq(wa.IsML(wa.raidLeader), true, "known leader retains controls")
+
     local tradeEnv = { BG = env.BG, UnitName = env.UnitName }
     local target = run(assert(read("Core/BGNext/TradeCapture.lua"):match("(local function readTradeTarget%(%)%-?.-)\nlocal function readTradeMoney")) .. "\nreturn readTradeTarget()", tradeEnv)
     test.eq(target, "Fixture Surname", "trade fallback keeps surname without preferred API")

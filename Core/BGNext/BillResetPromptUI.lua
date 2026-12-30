@@ -1,7 +1,7 @@
 BG = BG or {}
 BG.BGNext = BG.BGNext or {}
 
--- Addon-owned prompt frame for the Forever "clear the previous bill?" question.
+-- Addon-owned prompt frame shared by all clients for the bill question.
 -- Created lazily on first display; never touches StaticPopup, Blizzard globals,
 -- secure functions or keyboard handling. Closing it without choosing (Esc via
 -- UISpecialFrames, hide) is the same as "keep". A /reload or logout while it is
@@ -20,7 +20,8 @@ local function decide(choice)
     request.decided = true
     current = nil
     if frame then frame:Hide() end
-    local callback = choice == "clear" and request.onClear or choice == "whole" and request.onWhole or request.onKeep
+    local callback = choice == "clear" and request.onClear or choice == "whole" and request.onWhole
+        or choice == "mute" and request.onMute or request.onKeep
     if type(callback) == "function" then callback() end
 end
 
@@ -56,6 +57,8 @@ local function ensureFrame()
     frame.wholeButton:SetScript("OnClick", function() decide("whole") end)
     frame.keepButton = BG.CreateButton(frame)
     frame.keepButton:SetScript("OnClick", function() decide("keep") end)
+    frame.muteButton = BG.CreateButton(frame)
+    frame.muteButton:SetScript("OnClick", function() decide("mute") end)
 
     -- Preview look only; the classic theme keeps the backdrop above untouched.
     local Style = BG.BGNext.UIStyle
@@ -87,17 +90,24 @@ local function messageKey(opts)
     return "检测到你进入了新团队。表格< %s >仍有上次的账单内容，要清空上次账单吗？"
 end
 
--- opts: fbName, newTeam, reset, onClear, onKeep. Returns true when shown.
+-- opts: fbName, newTeam, reset, onClear, onKeep, optional onWhole/onMute.
 function M.show(opts)
     if type(opts) ~= "table" or current then return false end
     local f = ensureFrame()
-    current = { onClear = opts.onClear, onKeep = opts.onKeep, onWhole = opts.onWhole }
+    current = { onClear = opts.onClear, onKeep = opts.onKeep, onWhole = opts.onWhole, onMute = opts.onMute }
 
     f.title:SetText(L["清空上次账单？"])
     f.message:SetWidth(380)
     f.message:SetText(opts.message or string.format(L[messageKey(opts)], tostring(opts.fbName or "")))
     f.clearButton:SetText(opts.clearLabel or L["清空上次账单"])
     f.keepButton:SetText(L["保留"])
+    local muteWidth = 0
+    if opts.onMute then
+        f.muteButton:SetText(L["本团不再提醒"])
+        muteWidth = math.max(110, f.muteButton:GetFontString():GetStringWidth() + 30)
+        f.muteButton:SetSize(muteWidth, 25)
+        f.muteButton:Show()
+    else f.muteButton:Hide() end
     local clearWidth = math.max(110, f.clearButton:GetFontString():GetStringWidth() + 30)
     local keepWidth = math.max(90, f.keepButton:GetFontString():GetStringWidth() + 30)
     f.clearButton:SetSize(clearWidth, 25)
@@ -110,14 +120,17 @@ function M.show(opts)
         f.wholeButton:Show()
     else f.wholeButton:Hide() end
     local total = clearWidth + keepWidth + 10 + (wholeWidth > 0 and wholeWidth + 10 or 0)
-    local width = math.max(420, total + 40)
+    local width = math.max(420, total + 40, muteWidth + 40)
     f.message:SetWidth(width - 40)
-    f:SetSize(width, 40 + f.message:GetStringHeight() + 25 + 25 + 12)
+    local extra = muteWidth > 0 and 35 or 0
+    f:SetSize(width, 40 + f.message:GetStringHeight() + 25 + 25 + 12 + extra)
     f.clearButton:ClearAllPoints()
-    f.clearButton:SetPoint("BOTTOMLEFT", f, "BOTTOM", -total / 2, 12)
+    f.clearButton:SetPoint("BOTTOMLEFT", f, "BOTTOM", -total / 2, 12 + extra)
     f.keepButton:ClearAllPoints()
     f.keepButton:SetPoint("LEFT", f.clearButton, "RIGHT", 10, 0)
     f.wholeButton:SetPoint("LEFT", f.keepButton, "RIGHT", 10, 0)
+    f.muteButton:ClearAllPoints()
+    f.muteButton:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
     f:Show()
     return true
 end

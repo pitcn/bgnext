@@ -61,15 +61,20 @@ local function copyItems(list)
     return out
 end
 
+local function readableName(name)
+    if type(issecretvalue) == "function" and issecretvalue(name) then return false end
+    return type(name) == "string" and name:find("%S") ~= nil
+end
+
 local function snapshotOf(raw, targetFallback)
     if type(raw) ~= "table" then
         return nil
     end
     local target = raw.target
-    if type(target) ~= "string" or target:find("%S") == nil then
+    if not readableName(target) then
         target = targetFallback
     end
-    if type(target) ~= "string" or target:find("%S") == nil then
+    if not readableName(target) then
         return nil
     end
     return {
@@ -94,13 +99,14 @@ local function readTradeTarget()
     if BG.IsForever then return BG.GN("NPC") end
     if type(GetUnitName) == "function" then
         local ok, name = pcall(GetUnitName, "NPC", true)
-        if ok and type(name) == "string" and name:find("%S") then
+        if ok and type(issecretvalue) == "function" and issecretvalue(name) then return nil end
+        if ok and readableName(name) then
             return name
         end
     end
     if type(UnitName) == "function" then
         local name = UnitName("NPC")
-        if type(name) == "string" and name:find("%S") then
+        if readableName(name) then
             return name
         end
     end

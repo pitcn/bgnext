@@ -52,6 +52,10 @@ local function makePopup()
         return which
     end
     function h.accept(which)
+        local request = h.visible[which]
+        if request and request.options then
+            request.options.onClear(); h.visible[which] = nil; return
+        end
         local info = h.dialogs[which]
         local cur = h.visible[which]
         if info and info.OnAccept and cur then
@@ -60,6 +64,10 @@ local function makePopup()
         end
     end
     function h.cancel(which)
+        local request = h.visible[which]
+        if request and request.options then
+            request.options.onKeep(); h.visible[which] = nil; return
+        end
         local info = h.dialogs[which]
         local cur = h.visible[which]
         if info and info.OnCancel and cur then
@@ -68,6 +76,10 @@ local function makePopup()
         end
     end
     function h.alt(which)
+        local request = h.visible[which]
+        if request and request.options then
+            request.options.onWhole(); h.visible[which] = nil; return
+        end
         local info = h.dialogs[which]
         local cur = h.visible[which]
         if info and info.OnAlt and cur then
@@ -94,7 +106,10 @@ return function(test)
     -- Runtime namespace: register the guard exactly as a TOC load would.
     dofile("Core/BGNext/AutoClearGuard.lua")
     dofile("Core/BGNext/BillResetPrompt.lua")
-    BG.BGNext.BillResetPromptUI = { cancel = function() end }
+    BG.BGNext.BillResetPromptUI = {
+        cancel = function() h.visible.AUTO_QINGKONG_CONFIRM = nil end,
+        show = function(opts) h.visible.AUTO_QINGKONG_CONFIRM = { options = opts }; return true end,
+    }
     BG.BGNext.DB = {}
     IsInRaid = function() return true end
     InCombatLockdown = function() return false end
@@ -329,6 +344,22 @@ return function(test)
     test.eq(BiaoGe.ULDtitan.boss14.jine40, nil, "current-raid action still clears boss rows")
     test.eq(BiaoGe.ULDtitan.boss15.jine56, "old", "current-raid action still preserves misc")
     test.eq(settlementCleared, 3, "partial action does not clear current settlement")
+
+    seed()
+    local P = BG.BGNext.BillResetPrompt
+    P.mute(BiaoGe.ULDtitan, {'Synthetic'}, BG.realmName, serverTime)
+    BG.ClearBiaoGe('biaoge', 'ULDtitan')
+    test.eq(BiaoGe.ULDtitan.resetPromptMuted, nil, 'real full clear removes team mute')
+    test.eq(BiaoGe.ULDtitan.resetPromptKeptAt, nil, 'real full clear removes answer time')
+    test.eq(BiaoGe.ULDtitan.lastAccountingAt, nil, 'real full clear removes accounting time')
+    BiaoGe.ULDtitan.boss1.zhuangbei1 = 'new synthetic bill'
+    BG.Frame.ULDtitan.boss1.zhuangbei1:SetText('new synthetic bill')
+    fireCycle()
+    test.eq(h.visible.AUTO_QINGKONG_CONFIRM ~= nil, true, 'new untimed bill after clear can prompt again')
+    h.cancel('AUTO_QINGKONG_CONFIRM')
+    P.mute(BiaoGe.ULDtitan, {'Synthetic'}, BG.realmName, serverTime)
+    BG.ClearBiaoGeByIndex('ULDtitan', 1)
+    test.eq(BiaoGe.ULDtitan.resetPromptMuted, nil, 'manual partial clear also restores reminders')
 
     BG.BGNext.BillResetPrompt = nil
     -- Runtime dependencies are captured at startup: exercise missing dependency

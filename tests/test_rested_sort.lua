@@ -67,8 +67,10 @@ return function(test)
     test.eq(Adapters.readRestedSnapshot(api).restXpPercent, 0, "successful nil exhaustion means zero")
     api.GetXPExhaustion = function() error("protected") end
     test.eq(Adapters.readRestedSnapshot(api), nil, "failed API stays unknown")
-    api.GetXPExhaustion = function() return 2000 end
-    test.eq(Adapters.readRestedSnapshot(api).restXpPercent, 150, "real percentage bounded")
+    api.GetXPExhaustion = function() return 2250 end
+    test.eq(Adapters.readRestedSnapshot(api).restXpPercent, 225, "retain real values above 150%")
+    api.UnitXPMax = function() return 1e-308 end
+    test.eq(Adapters.readRestedSnapshot(api), nil, "overflow is not a measurement")
     api.UnitXPMax = function() return 0 end
     test.eq(Adapters.readRestedSnapshot(api), nil, "zero denominator stays unknown")
     test.eq(Adapters.readRestedSnapshot({}), nil, "missing APIs stay unknown")
@@ -101,8 +103,9 @@ return function(test)
     test.eq(stored.restXpObservedAt, 1000, "storage permits rested observation time")
     test.eq(stored.restXpResting, false, "storage preserves false resting state")
 
-    local function restCell(level, percent, resting, now, current, maxLevel)
-        local value = View.project({ family = "forever", catalog = Catalog.forFamily("forever"),
+    local function restCell(level, percent, resting, now, current, maxLevel, family)
+        family = family or "forever"
+        local value = View.project({ family = family, catalog = Catalog.forFamily(family),
             snapshots = { { player = "Own", realmId = 1, level = level,
                 restXpPercent = percent, restXpObservedAt = 1000, restXpResting = resting } },
             currentRealmId = 1, currentPlayer = current and "Own" or "Other",
@@ -110,23 +113,39 @@ return function(test)
         for _, cell in ipairs(value.resource.rows[1].cells) do
             if cell.columnId == "restXp" then return cell end
         end
-        error("rested column must be default-visible on Forever")
+        error("rested column must be default-visible on " .. family)
     end
     test.eq(restCell(10, 75, true, 1000 + 28800, true).text, "75%", "current character is never estimated")
-    test.eq(restCell(10, 75, true, 1000 + 28800).text, "约80%", "rest area grows five points in eight hours")
-    test.eq(restCell(10, 75, false, 1000 + 28800).text, "约76.25%", "outside grows quarter rate")
-    test.eq(restCell(10, 149, true, 1000 + 28800).text, "约150%", "estimate capped at 150")
+    test.eq(restCell(10, 225.25, true, 1000, true).text, "225.25%", "no display ceiling")
+    local offline = restCell(10, 225.25, true, 1000 + 28800)
+    test.eq(offline.text, "上次225.25%", "label the last measured percentage")
+    test.eq(offline.estimated, false, "no unverified talent estimates")
+    test.eq(restCell(10, 75, false, 1000 + 28800).text, "上次75%", "no invented outdoor rate")
+    test.eq(restCell(10, 149, true, 1000 + 28800).text, "上次149%", "do not top up to an assumed cap")
     test.eq(restCell(9, 75, true, 1000).text, "", "below ten blank")
     test.eq(restCell(59, 75, true, 1000, true).text, "75%", "below cap visible")
     test.eq(restCell(60, 75, true, 1000).text, "", "at cap blank")
     test.eq(restCell(61, 75, true, 1000).text, "", "above cap blank")
-    test.eq(restCell(10, 75, true, 500).text, "约75%", "backwards clock cannot subtract rest")
+    test.eq(restCell(10, 75, true, 500).text, "上次75%", "backwards clock cannot subtract rest")
     test.eq(restCell(10, nil, true, 2000).text, "", "legacy raw XP never guessed as percentage")
-    test.eq(restCell(10, 75, nil, 1000 + 28800).text, "约75%", "unknown rest area cannot fabricate growth")
+    test.eq(restCell(10, 75, nil, 1000 + 28800).text, "上次75%", "unknown rest area cannot fabricate growth")
     test.eq(restCell(10, 75, true, 1000, false, 0/0).text, "", "invalid cap cannot imply eligibility")
     for _, family in ipairs(Adapters.families) do
         local column = Catalog.column(family, "resource", "restXp")
         test.eq(column and column.defaultVisible, true, "rested column declared on " .. family)
+        if family ~= "forever" and Catalog.forFamily(family).status ~= "unverified" then
+            local function offlineCell(percent, resting, now)
+                return restCell(10, percent, resting, now or 29800, false, 60, family)
+            end
+            test.eq(offlineCell(75, true).text, "约80%", family .. " rested growth in eight hours")
+            test.eq(offlineCell(75, false).text, "约76.25%", family .. " outdoor growth")
+            test.eq(offlineCell(149, true).text, "约150%", "cap only estimates")
+            test.eq(offlineCell(225, true).text, "上次225%", "never lower a measurement")
+            test.eq(offlineCell(75, true, 500).value, 75, "clock rollback cannot reduce rest")
+            test.eq(offlineCell(75, nil).value, 75, "missing location cannot imply growth")
+            test.eq(offlineCell(75, true).estimated, true, "label the estimate")
+            test.eq(restCell(10, 75, true, 29800, true, 60, family).text, "75%", "online measurement")
+        end
     end
 
     local modelRoot = {}

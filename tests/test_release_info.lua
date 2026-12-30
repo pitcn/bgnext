@@ -4,29 +4,35 @@ return function(test)
     local info = dofile("Core/BGNext/ReleaseInfo.lua")
 
     test.eq(info.projectName, "BGNext", "project name")
-    test.eq(info.version, "0.8.45", "BGNext release version is independent")
+    test.eq(info.version, "0.8.46", "BGNext release version is independent")
     test.eq(info.upstreamVersion, "2.4.2", "official upstream version remains disclosed")
     test.eq(info.protocolVersion, "2.4.0", "mixed-group protocol version remains compatible")
     test.eq(info.author, "国服社区共创", "community author")
     test.eq(info.official, false, "independent project")
     test.eq(type(info.changelog), "table", "local changelog")
     local changelogItems = table.concat(info.changelog, "\n")
-    for _, text in ipairs({ "清账提醒", "6小时", "40%", "普通交易防重", "装备库页面", "两处团本掉落", "工资抹零", "尚待游戏内验收" }) do
+    test.eq(#info.changelog, 13, "formal release covers the updates since 0.8.45")
+    for _, text in ipairs({ "普通邮寄", "核对扣款", "待核对", "英文逗号", "上次实测值", "离线估算", "格罗玛什之戒", "手动最低加价", "受保护姓名", "成交记录", "发送失败", "Alt+Z", "深穴", "海加尔峰", "馆长", "护腿", "格鲁尔", "手套", "清账提醒", "6小时", "本团不再提醒", "仅对本表生效", "最长7天", "无法确认交易对象", "手动核对", "同一笔交易", "本人姓名", "自动出价", "40%", "P7三本" }) do
         test.eq(changelogItems:find(text, 1, true) ~= nil, true, "in-game release notes cover " .. text)
     end
+    test.eq(changelogItems:find("游戏内验收", 1, true), nil, "current player notes avoid internal QA status")
     test.eq(changelogItems:find("装备目录扩充", 1, true), nil,
         "release notes no longer advertise the removed catalog")
     test.eq(type(info.history), "table", "historical release notes are available")
-    local expectedHistory = { "0.8.44", "0.8.43", "0.8.42", "0.8.41", "0.8.40", "0.8.39", "0.8.38", "0.8.37", "0.8.36", "0.8.35", "0.8.34", "0.8.33", "0.8.32", "0.8.31", "0.8.30", "0.8.29", "0.8.28", "0.8.27", "0.8.26", "0.8.25", "0.8.24", "0.8.23", "0.8.22", "0.8.21", "0.8.20", "0.8.19", "0.8.18", "0.8.17", "0.8.16", "0.8.15", "0.8.14", "0.8.13", "0.8.12", "0.8.11", "0.8.10", "0.8.9", "0.8.8", "0.8.7", "0.8.6", "0.8.5", "0.8.4", "0.8.3", "0.8.2", "0.8.1", "0.8.0", "0.7.0", "0.6.0", "0.5.0", "0.4.0", "0.3.1", "0.3.0", "0.2.3", "0.2.2", "0.2.1", "0.2.0", "0.1.0" }
+    local previous = table.concat(info.history[1].changelog, "\n")
+    for _, text in ipairs({ "清账提醒", "6小时", "40%", "普通交易防重", "装备库页面", "两处团本掉落", "工资抹零", "尚待游戏内验收" }) do
+        test.eq(previous:find(text, 1, true) ~= nil, true, "0.8.45 history retains " .. text)
+    end
+    local expectedHistory = { "0.8.45", "0.8.44", "0.8.43", "0.8.42", "0.8.41", "0.8.40", "0.8.39", "0.8.38", "0.8.37", "0.8.36", "0.8.35", "0.8.34", "0.8.33", "0.8.32", "0.8.31", "0.8.30", "0.8.29", "0.8.28", "0.8.27", "0.8.26", "0.8.25", "0.8.24", "0.8.23", "0.8.22", "0.8.21", "0.8.20", "0.8.19", "0.8.18", "0.8.17", "0.8.16", "0.8.15", "0.8.14", "0.8.13", "0.8.12", "0.8.11", "0.8.10", "0.8.9", "0.8.8", "0.8.7", "0.8.6", "0.8.5", "0.8.4", "0.8.3", "0.8.2", "0.8.1", "0.8.0", "0.7.0", "0.6.0", "0.5.0", "0.4.0", "0.3.1", "0.3.0", "0.2.3", "0.2.2", "0.2.1", "0.2.0", "0.1.0" }
     for index, version in ipairs(expectedHistory) do
         test.eq(info.history[index] and info.history[index].version, version,
             "historical release order includes " .. version)
         test.eq(type(info.history[index] and info.history[index].changelog), "table",
             "historical release has player notes for " .. version)
     end
-    test.eq(info.history[52].changelog[1]:find("正式服心愿", 1, true) ~= nil, true,
+    test.eq(info.history[53].changelog[1]:find("正式服心愿", 1, true) ~= nil, true,
         "0.2.3 history describes its Retail display fixes")
-    test.eq(info.history[53].changelog[1]:find("跨客户端拍卖编号", 1, true) ~= nil, true,
+    test.eq(info.history[54].changelog[1]:find("跨客户端拍卖编号", 1, true) ~= nil, true,
         "0.2.2 history describes its auction compatibility fixes")
     test.eq(changelogItems:find("Shift+点击", 1, true), nil,
         "release notes do not promise unverified chat-link Shift-click capture")

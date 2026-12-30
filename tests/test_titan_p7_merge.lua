@@ -204,6 +204,21 @@ return function(test)
         return s
     end
     local P, KZ, GL = loot.P7titan.N, loot.KZtitan.N, loot.GLtitan.N
+    for _, rows in ipairs({ KZ, P, GL }) do
+        local rings = 0
+        for key, items in pairs(rows) do
+            if key:match("^boss%d+$") then
+                for _, id in ipairs(items) do
+                    if id == 292883 then
+                        test.eq(key, "boss10", "base ring belongs only to Prince Malchezaar")
+                        rings = rings + 1
+                    end
+                    test.eq(id >= 292897 and id <= 292900, false, "upgraded rings are not direct drops")
+                end
+            end
+        end
+        test.eq(rings, rows == GL and 0 or 1, "one base ring in Karazhan and merged P7 only")
+    end
     for b = 1, 11 do test.eq(same(P["boss" .. b], KZ["boss" .. b]), true, "Karazhan boss " .. b .. " drops") end
     for b = 1, 3 do
         test.eq(same(P["boss" .. (11 + b)], GL["boss" .. b]), true, "Gruul-table boss " .. b .. " drops")
@@ -224,17 +239,45 @@ return function(test)
         test.eq(loot.itemToBoss.KZtitan[id], 12, "rare " .. id .. " still fixed on old Karazhan misc")
     end
     -- Tokens and set pieces follow the renumbered boss.
-    test.eq(set(P.boss5other)[29065], true, "Curator set pieces stay on Curator")
+    local function checkTier(fb, bossIndex, tokens, absent)
+        local rows = loot[fb].N
+        local drops, other = set(rows["boss" .. bossIndex]), set(rows["boss" .. bossIndex .. "other"])
+        local rewards = 0
+        for token, sample in pairs(tokens) do
+            test.eq(drops[token], true, fb .. " row " .. bossIndex .. " token " .. token)
+            local products = loot[fb].ExchangeItems[token]
+            test.eq(set(products)[sample], true, fb .. " correct set slot for " .. token)
+            for _, id in ipairs(products) do
+                test.eq(other[id], true, fb .. " exchange item " .. id .. " follows " .. token)
+                rewards = rewards + 1
+            end
+        end
+        test.eq(rewards, 17, fb .. " full tier slot")
+        test.eq(#rows["boss" .. bossIndex .. "other"], rewards, fb .. " no stale products")
+        for token in pairs(absent) do
+            test.eq(drops[token], nil, fb .. " old token removed " .. token)
+            if fb ~= "P7titan" then test.eq(loot[fb].ExchangeItems[token], nil, fb .. " old exchange removed") end
+        end
+    end
+    local legs = { [29765] = 29078, [29766] = 29042, [29767] = 29088 }
+    local gloves = { [29756] = 28968, [29757] = 29065, [29758] = 29090 }
+    checkTier("KZtitan", 5, legs, gloves)
+    checkTier("GLtitan", 2, gloves, legs)
+    checkTier("P7titan", 5, legs, gloves)
+    checkTier("P7titan", 13, gloves, legs)
+    for rows, index in pairs({ [KZ] = 12, [GL] = 4, [P] = 15 }) do
+        for b = 1, index do
+            test.eq(set(rows["boss" .. b])[270905] == true, b == index, "portal fragment stays in misc only")
+        end
+    end
     test.eq(set(P.boss10other)[29028], true, "Prince set pieces stay on Prince")
     test.eq(set(P.boss12other)[29037], true, "Maulgar set pieces on combined row 12")
-    test.eq(set(P.boss13other)[29042], true, "Gruul set pieces on combined row 13")
     test.eq(set(P.boss14other)[29029], true, "Magtheridon set pieces on combined row 14")
     test.eq(set(P.boss14other)[28792], true, "Magtheridon head exchange on combined row 14")
     test.eq(set(loot.P7titan.ExchangeItems[32385])[28790], true, "Magtheridon exchange list")
     test.eq(P.boss3other, nil, "nothing lands on Maiden by accident")
     -- Old catalogs are unchanged.
     test.eq(set(GL.boss3other)[28792], true, "old Gruul table keeps its exchange row")
-    test.eq(set(KZ.boss5other)[29065], true, "old Karazhan table keeps its set row")
 
     ----------------------------------------------------------------------
     -- Auction start price (bag auctions): the combined table and its source

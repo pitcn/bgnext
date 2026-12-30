@@ -92,6 +92,7 @@ return function(test)
             end
         end
         e.BG = bg
+        f.env = e
         for _, key in ipairs({ "LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM", "LOOT_ITEM_PUSHED",
             "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_MULTIPLE",
             "LOOT_ITEM_PUSHED_MULTIPLE", "LOOT_ITEM_BONUS_ROLL_SELF", "LOOT_ITEM_BONUS_ROLL_SELF_MULTIPLE" }) do
@@ -130,6 +131,27 @@ return function(test)
             end
         end
         return f
+    end
+
+    -- Boss kills must refresh settlement membership without moving a mute to
+    -- a different team while combat prevents the normal stable roster check.
+    do
+        local raid = fixture()
+        local P = setfenv(assert(loadfile("Core/BGNext/BillResetPrompt.lua")), raid.env)()
+        local bill, bg = raid.env.BiaoGe.KZtitan, raid.env.BG
+        P.mute(bill, {"A","B","C","D","E"}, "Realm", raid.now)
+        raid.wait(1)
+        bg.raidRosterInfo = {{name="A"},{name="B"},{name="C"},{name="X"},{name="Y"}}
+        raid.kill(652)
+        test.eq(bill.raidRoster.roster[5], "Y", "settlement uses the latest boss roster")
+        test.eq(bill.raidRoster.time, raid.now, "boss still refreshes the settlement timestamp")
+        test.eq(P.needsReset(bill, {"A","B","C","X","Y"}, "Realm", raid.now), false,
+            "exactly sixty percent still muted after boss")
+        bg.raidRosterInfo = {{name="A"},{name="W"},{name="Z"},{name="X"},{name="Y"}}
+        raid.kill(653)
+        test.eq(P.needsReset(bill, {"A","W","Z","X","Y"}, "Realm", raid.now), true,
+            "boss roster updates cannot transfer the mute to a different team")
+        test.eq(bill.resetPromptMuted, nil, "changed team releases mute")
     end
 
     -- Unchanged: a known kill records on its row; trash before any boss goes to misc.

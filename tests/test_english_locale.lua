@@ -58,6 +58,7 @@ end
 return function(test)
     local required = {}
     for _, key in ipairs({
+        "本团不再提醒", "本团不再提醒仅对本表生效；换团或清空后恢复，最长7天。",
         "全部部位", "头部", "颈部", "肩部", "胸部", "腰部", "腿部", "脚部", "腕部", "手部", "手指", "饰品",
         "背部", "武器", "副手", "远程", "兑换物/其他", "待分类", "按Boss", "按部位", "已选",
         "周常", "祖格周常", "本周团本周常交付状态", "本周祖格周常交付状态",
@@ -172,8 +173,10 @@ return function(test)
             "以今日交付日常任务为准；未学习对应专业时显示不适用。" }) do
             test.eq(type(rawget(localized.L, key)), "string", "profession daily text is explicitly translated: " .. key)
         end
+        test.eq(type(rawget(localized.L, "无法确认交易对象，已跳过自动记账，请手动核对账单。")), "string",
+            "manual trade check has an explicit translation")
         test.eq(type(localized.updateText_now), "table", "current in-game update notes are available")
-        test.eq(localized.updateText_now[1], "BGNext 0.8.45", "current in-game update notes use the release version")
+        test.eq(localized.updateText_now[1], "BGNext 0.8.46", "current in-game update notes use the release version")
         for index, value in ipairs(localized.updateText_now) do
             test.eq(type(value), "string", "current in-game update note is text at index " .. index)
         end
@@ -184,7 +187,7 @@ return function(test)
         BG = { BGNext = {} }
         dofile("Core/BGNext/Identity.lua")
         local releaseInfo = assert(loadfile("Core/BGNext/ReleaseInfo.lua"))("BGNext", localized)
-        test.eq(releaseInfo.changelog[1], localized.L["优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。"],
+        test.eq(releaseInfo.changelog[1], localized.L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"],
             "in-game release notes use the selected locale")
         -- Rule from 12/05: the in-game update notes list only the current release.
         test.eq(#localized.updateText_now, #releaseInfo.changelog + 1,

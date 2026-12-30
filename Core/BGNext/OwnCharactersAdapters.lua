@@ -391,11 +391,13 @@ function M.readRestedSnapshot(api)
     if xp == nil then xp = 0 end
     local maxXp = M.safeCall(api.UnitXPMax, "player")
     if not finiteNumber(xp) or xp < 0 or not finiteNumber(maxXp) or maxXp <= 0 then return nil end
+    local percent = xp / maxXp * 100
+    if not finiteNumber(percent) then return nil end
     local resting = M.safeCall(api.IsResting)
     if type(issecretvalue) == "function" and issecretvalue(resting) then resting = nil end
     if type(resting) ~= "boolean" then resting = nil end
     return {
-        restXpPercent = math.min(150, xp / maxXp * 100),
+        restXpPercent = percent,
         restXpObservedAt = M.readNow(api),
         restXpResting = resting,
     }

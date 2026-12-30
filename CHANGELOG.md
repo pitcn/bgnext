@@ -2,6 +2,54 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.46 - 2026-12-29
+
+- 普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。
+- 无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。
+- 无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍可用于记账。
+- 修复无限服拍卖结束时受保护姓名引发的报错，保留成交记录。姓名为空时不再误显拍卖控制按钮。
+- 本人姓名暂时不可读时，暂停需要本人姓名的操作，避免误选收件人或写错角色数据。
+- 无限服手动最低加价跟随当前档位的步长。距上限不足一步时，自动出价不再加价。减号最低减到零。
+- 旧账缺少有效时间时也会弹出清账提醒。选择保留后，超过6小时未记账或团队成员变动超过40%时会再提醒。
+- 新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。
+- 角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。
+- 时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。
+- 出价被游戏限流时会重试两次，仍发送失败或被明确拒绝则停止；离团、关闭拍卖卡片时也会停止并提示原因。收起自动出价面板不影响出价。Alt+Z、过场动画和载入画面只暂停，恢复后只跟进仍在拍卖的原物品。
+- 无限服补齐深穴索尼娅、翁布里诺斯和海加尔峰尼苏斯的掉落，修正海加尔峰两件腿甲的记账归属，移除多列的掉落。
+- 时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换物。对应套装和“P7三本”同步调整。
+
+### 繁體中文
+
+- 一般郵寄收到成功通知就繼續，陌生人確認視窗關閉後還會核對扣款。遇到「待核對」請查扣款和到帳，勿整批重寄。
+- 無限服匯入名單時會保留姓名中的空格，請用換行或英文逗號分隔。
+- 無法確認交易對象時，整筆略過自動記帳並提示手動核對。同一筆交易已確認的姓名在關窗後仍可用於記帳。
+- 修正無限服拍賣結束時受保護姓名引發的錯誤，保留成交紀錄。姓名空白時不再誤顯拍賣控制按鈕。
+- 暫時無法讀取自己的姓名時，會暫停需要該姓名的操作，避免誤選收件人或寫錯角色資料。
+- 無限服手動最低加價依目前級距的加價幅度而定。若再加一次就會超過上限，自動出價會停止加價。減號最低減至零。
+- 舊帳缺少有效時間時也會顯示清帳提醒。選擇保留後，超過6小時未記帳或團隊成員變動超過40%時會再次提醒。
+- 新增「本團不再提醒」，僅對本表生效，最長7天。換團、清帳或無法核對名單時恢復提醒。
+- 角色總覽保留超過150%的休息經驗實測值。無限服離線角色顯示上次實測值，其他用戶端在資料齊全且實測值不超過150%時顯示離線估算。
+- 時光服卡拉贊和「P7三本」在馬克札爾王子名下補列基礎版「戰歌迴盪，格羅瑪什之戒」。
+- 出價遭遊戲限流時會重試兩次，仍傳送失敗或被明確拒絕則停止；離團、關閉拍賣卡片時也會停止並提示原因。收起自動出價面板不影響出價。Alt+Z、過場動畫和載入畫面只暫停，恢復後只跟進仍在拍賣的原物品。
+- 無限服補齊深穴索尼婭、翁布里諾斯和海加爾峰尼蘇斯的掉落，修正海加爾峰兩件腿甲的記帳歸屬，移除多列的掉落。
+- 時光服卡拉贊館長改列護腿兌換物，格魯爾改列手套兌換物。對應套裝和「P7三本」同步調整。
+
+### English
+
+- Batch mail advances on a success receipt. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch.
+- Forever preserves spaces in imported names. Separate recipients with line breaks or commas.
+- If the trade partner is unknown, BGNext skips the entire automatic entry and asks you to check the bill. A name confirmed during the same trade stays valid after the window closes.
+- Protected names no longer interrupt auction completion on Forever. The sale stays on the bill. Missing names no longer reveal auction controls.
+- When your own name is unavailable, actions that need it pause to avoid selecting the wrong recipients or updating the wrong character.
+- On Forever, the minimum manual raise matches the current tier. Auto-bidding skips a raise if a full step would exceed the cap. The minus button stops at zero.
+- Old bills without a valid timestamp now trigger a reminder. After you keep a bill, reminders resume after more than 6 hours without an entry or a roster change of over 40%.
+- “Mute for this team” applies only to this bill for up to 7 days. Reminders resume if the team changes, you clear the bill, or the roster cannot be verified.
+- The overview preserves measured rested XP above 150%. Offline characters show the last reading on Forever. Other clients estimate gains when the data is complete and the reading is at most 150%.
+- Titan now lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table.
+- If the game throttles a bid, auto-bid retries twice and then stops. It also stops with a reason if the game rejects a bid, you leave the raid, or you close the auction card. Collapsing the auto-bid panel does not affect bidding. Alt+Z, cinematics and loading screens only pause it, and it resumes only for the same auction while still valid.
+- Forever adds drops for Sonya, Umbrinoth and Nythus in Barrow Deeps and Hyjal Summit, corrects the ledger rows for two leg pieces in Hyjal, and removes incorrect listings.
+- On Titan, the Curator now lists leg tokens and Gruul lists glove tokens. The matching set pieces and combined P7 table follow the same change.
+
 ## 0.8.45 - 2026-12-25
 
 - 优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。

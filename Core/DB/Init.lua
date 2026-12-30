@@ -232,12 +232,22 @@ function BG.GN(unit)
     end
     if BG.IsForever then
         local first, surname = UnitName(unit)
+        -- Init runs before BG.IsSecret is loaded. Never compare or join a
+        -- protected name, or guess an identity from only its readable part.
+        if type(issecretvalue) == "function" and (issecretvalue(first) or issecretvalue(surname)) then return end
         if type(first) == "string" and first ~= "" and type(surname) == "string" and surname ~= "" then
             return first .. " " .. surname
         end
         local full = GetUnitName(unit, true)
+        if type(issecretvalue) == "function" and issecretvalue(full) then return end
         -- Never substitute a colliding first name when the surname is unavailable.
         return type(full) == "string" and full:find("%s") and full or nil
+    end
+    if unit == "NPC" then
+        local name = GetUnitName(unit, true)
+        if type(issecretvalue) == "function" and issecretvalue(name) then return end
+        if type(name) ~= "string" or not name:find("%S") then return end
+        return name
     end
     return GetUnitName(unit, true)
 end

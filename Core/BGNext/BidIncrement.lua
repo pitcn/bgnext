@@ -74,13 +74,9 @@ function M.apply(root)
         if rows[3] and rows[3][1] == 2000 then
             table.insert(rows, 3, {200, 10, 10})
         end
-        local settings = type(root) == 'table' and root.settings
-        local legacy = normalize(type(settings) == 'table' and settings.bidIncrement)
         for _, row in ipairs(rows) do
-            row[2] = M.readStep(root, row[1] and tostring(row[1]) or 'top')
-            if row[1] == 200 or row[1] == 2000 then
-                row[3] = legacy
-            end
+            local step = M.readStep(root, row[1] and tostring(row[1]) or 'top')
+            row[2], row[3] = step, step
         end
         return
     end
@@ -110,7 +106,7 @@ local function buildForeverPanel(parent, y)
     note:SetFont(BIAOGE_TEXT_FONT, 13, 'OUTLINE')
     note:SetPoint('TOPLEFT', title, 'BOTTOMLEFT', 0, -10)
     note:SetWidth(560); note:SetJustifyH('LEFT')
-    note:SetText(L['无限服：按加价前金额分档，影响自动出价和加减按钮。旧设置继续覆盖100至1999金币，直到逐档修改或恢复默认。最低加价保持原规则。输入正整数后回车保存；非法值恢复本档默认，Esc或关闭取消。'])
+    note:SetText(L['无限服按加价前的金额选档。每档步长同时用于手动最低加价、加减按钮和自动出价。100至1999金币沿用旧设置，直到逐档修改或恢复默认。输入正整数后按回车保存，无效值恢复本档默认，按Esc或关闭取消。'])
     local controls, lower = {}, 0
     local offset = y - title:GetStringHeight() - note:GetStringHeight() - 25
     for i, tier in ipairs(M.tiers) do

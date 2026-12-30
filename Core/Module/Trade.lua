@@ -172,6 +172,15 @@ BG.Init(function()
 
         -- Ordinary trade confirmation owns one memory-only, single-use request.
         local pendingOrdinary
+        local function readableName(name)
+            if type(issecretvalue) == "function" and issecretvalue(name) then return false end
+            return type(name) == "string" and name:find("%S") ~= nil
+        end
+        local manualCheck = L["无法确认交易对象，已跳过自动记账，请手动核对账单。"]
+        local function missingIdentity()
+            BG.tradeSeeFrame.frame:SetFalseColor()
+            return manualCheck, true
+        end
         local function copyOrdinary(value)
             if type(value) ~= 'table' then return value end
             local out = {}
@@ -266,6 +275,9 @@ BG.Init(function()
             if BG.IsAutoCreateBill() then
                 return returntext
             end
+            -- TradeCapture restores this window's accepted name before completion.
+            -- The NPC unit may already be gone. Never resolve it again here.
+            if not readableName(target) then return missingIdentity() end
             local qiankuan = 0
             if BG.tradeQianKuanEdit and tonumber(BG.tradeQianKuanEdit:GetText()) then
                 qiankuan = qiankuan + tonumber(BG.tradeQianKuanEdit:GetText())
@@ -290,6 +302,7 @@ BG.Init(function()
                     Player = player
                     Money = playermoney
                 end
+                if not readableName(Player) then return missingIdentity() end
                 returntext = (format("|cff00BFFF" ..
                     L["< 交易记账成功 >|r\n项目：|cffff0000罚款|r\n玩家：%s\n金额：%s%d|rg"],
                     SetClassCFF(Player), "|cffFFD700",
@@ -427,6 +440,11 @@ BG.Init(function()
                 return returntext
             end
 
+            -- Validate all buyers before writing even the first auction row.
+            for _, entry in ipairs(BG.trade.autoAuction) do
+                if not readableName(entry.player) then return missingIdentity() end
+            end
+
             -- 使用自动拍卖的记账
             if next(BG.trade.autoAuction) then
                 local returnText = ""
@@ -501,6 +519,7 @@ BG.Init(function()
                 if (targetitems[1] and playeritems[1] and Money ~= 0)                 -- 双方都有装备，但玩家出了金
                     or (Items[1] and not Items2[1] and (Money ~= 0 or qiankuan ~= 0)) -- 其中一方有装备且金额不等于0
                 then
+                    if not readableName(Player) then return missingIdentity() end
                     local function writeOrdinary()
                         local isFirstItem = true
                         for items = 1, #Items do
@@ -592,6 +611,10 @@ BG.Init(function()
                             local request = req
                             req = nil
                             if not second then return end
+                            if not readableName(BG.trade.target) or (ii == 1 and not readableName(BG.trade.player)) then
+                                BG.SendSystemMessage(manualCheck)
+                                return
+                            end
                             if InCombatLockdown() or BG.FB1 ~= FB or BiaoGe[FB] ~= request.bill
                                 or BG.realmName ~= request.realm or BiaoGe.options.autoTrade ~= 1 or not IsInRaid(1)
                                 or not equalOrdinary(request.snapshot, ordinaryBill(FB))
@@ -1078,6 +1101,7 @@ BG.Init(function()
                 end
                 local unit = "NPC"
                 local target = BG.GN(unit)
+                if not target then return end
                 local class = select(2, UnitClass(unit))
                 local color = select(4, GetClassColor(class))
                 EnsureClearAllQianKuan()
@@ -1414,7 +1438,8 @@ BG.Init(function()
                     self:Show()
                     BG.tradeSeeFrame.fakuanButton:UpdateShow()
                     BG.tradeSeeFrame.refundButton:UpdateShow()
-                    BG.tradeSeeFrame.text:SetText(BG.GetTradeSeeText())
+                    local previewText = BG.GetTradeSeeText()
+                    BG.tradeSeeFrame.text:SetText(previewText)
                 end
             end
 
@@ -1442,7 +1467,11 @@ BG.Init(function()
                             BG.CancelGuanZhuAndHopeInTrade(itemID)
                         end
                     else
-                        local text = BG.GetTradeSeeText("saved")
+                        local text, skipped = BG.GetTradeSeeText("saved")
+                        if skipped then
+                            BG.SendSystemMessage(text)
+                            return
+                        end
                         BG.FinishTradeAccounting(text)
                     end
                 end
@@ -3099,7 +3128,9 @@ BG.Init(function()
             FlashClientIcon()
         end
         BG.trade.showedOverpayWarning = nil
-        BG.GetTargetAuctionTradeItems(BG.ImMLorLeader() and BG.GN("NPC") or player)
+        local tradeName = player
+        if BG.ImMLorLeader() then tradeName = BG.GN("NPC") end
+        if tradeName then BG.GetTargetAuctionTradeItems(tradeName) end
         BG.ResetAuctionTradeMoneyText()
         BG.ResetTradeInfo()
         BG.tradeQianKuanEdit:Update()

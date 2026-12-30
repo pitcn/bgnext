@@ -6,6 +6,8 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["本团不再提醒"] = "Mute for this team"
+L["本团不再提醒仅对本表生效；换团或清空后恢复，最长7天。"] = "Mute applies only to this table. Reminders resume on team change or clearing, or after seven days."
 L["在总览中显示"] = "Show in Overview"
 L["（已隐藏）"] = " (Hidden)"
 L["已隐藏 %d 个角色"] = "%d hidden characters"
@@ -15,12 +17,18 @@ L["角色已隐藏或被等级筛选。请到“设置 → 角色总览”重新
 L["%d至%d金币"] = "%d to %d gold"
 L["%d金币及以上"] = "%d gold and above"
 L["恢复本档默认（%d）"] = "Reset tier (%d)"
-L["无限服：按加价前金额分档，影响自动出价和加减按钮。旧设置继续覆盖100至1999金币，直到逐档修改或恢复默认。最低加价保持原规则。输入正整数后回车保存；非法值恢复本档默认，Esc或关闭取消。"] = "Forever: tiers use the price before a raise and affect auto-bids and +/- buttons. Your old setting still covers 100-1999 gold until each tier is edited or reset. Minimum raises keep their existing rules. Enter a positive integer and press Enter to save; invalid input resets this tier. Esc or closing cancels edits."
+L["无限服按加价前的金额选档。每档步长同时用于手动最低加价、加减按钮和自动出价。100至1999金币沿用旧设置，直到逐档修改或恢复默认。输入正整数后按回车保存，无效值恢复本档默认，按Esc或关闭取消。"] = "Forever uses the price before the raise to select a tier. Its step sets the minimum manual raise, the +/- buttons and auto-bids. Your old setting applies from 100 to 1999 gold until you edit or reset each tier. Press Enter to save a positive integer. Invalid input resets that tier. Esc or closing cancels edits."
 L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"] = "Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews."
 L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"] = "Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading."
 L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"] = "Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles."
 L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"] = "Pending in-game acceptance: character ordering and hover previews, actual mail results and nine-class presets."
 
+L["已取消邮寄确认"] = "Mail confirmation canceled"
+L["无法核实邮寄确认状态"] = "Mail confirmation status unavailable"
+L["请在游戏确认框中核对并决定是否寄出。"] = "Check the in-game prompt before sending."
+L["%s 待核对。请核实扣款和到账，勿整批重寄。"] = "Verify payment to %s with the recipient. Do not resend the batch."
+L["等待邮寄结果"] = "Waiting for the send result"
+L["上次%s"] = "Last %s"
 L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
 L["客户端报告邮寄失败"] = "The client reported a mail failure"
 L["邮箱已关闭"] = "The mailbox was closed"
@@ -344,14 +352,37 @@ L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档�
 L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。"] = "Updated two Forever raid loot associations for Barrow Deeps and Mount Hyjal."
 L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"] = "Fixed clear confirmations after switching tables, wage rounding using another table, and stale raid confirmations affecting a new raid."
 L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"] = "Pending in-game acceptance: bill reminders, real trade confirmation, old saved page fallback, loot and three-language/two-theme layouts. Automated tests do not replace live validation."
+L["无法确认交易对象，已跳过自动记账，请手动核对账单。"] = "Trade partner unknown. Automatic recording skipped. Please check the bill manually."
+
+-- BGNext 0.8.46 release notes
+L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"] = "Batch mail advances on a success receipt. After a stranger prompt closes, BGNext also checks the debit. If asked to verify, check payment and delivery. Do not resend the batch."
+L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"] = "Forever preserves spaces in imported names. Separate recipients with line breaks or commas."
+L["无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍可用于记账。"] = "If the trade partner is unknown, BGNext skips the entire automatic entry and asks you to check the bill. A name confirmed during the same trade stays valid after the window closes."
+L["修复无限服拍卖结束时受保护姓名引发的报错，保留成交记录。姓名为空时不再误显拍卖控制按钮。"] = "Protected names no longer interrupt auction completion on Forever. The sale stays on the bill. Missing names no longer reveal auction controls."
+L["本人姓名暂时不可读时，暂停需要本人姓名的操作，避免误选收件人或写错角色数据。"] = "When your own name is unavailable, actions that need it pause to avoid selecting the wrong recipients or updating the wrong character."
+L["无限服手动最低加价跟随当前档位的步长。距上限不足一步时，自动出价不再加价。减号最低减到零。"] = "On Forever, the minimum manual raise matches the current tier. Auto-bidding skips a raise if a full step would exceed the cap. The minus button stops at zero."
+L["旧账缺少有效时间时也会弹出清账提醒。选择保留后，超过6小时未记账或团队成员变动超过40%时会再提醒。"] = "Old bills without a valid timestamp now trigger a reminder. After you keep a bill, reminders resume after more than 6 hours without an entry or a roster change of over 40%."
+L["新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。"] = "“Mute for this team” applies only to this bill for up to 7 days. Reminders resume if the team changes, you clear the bill, or the roster cannot be verified."
+L["角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。"] = "The overview preserves measured rested XP above 150%. Offline characters show the last reading on Forever. Other clients estimate gains when the data is complete and the reading is at most 150%."
+L["时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。"] = "Titan now lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table."
+L["出价被游戏限流时会重试两次，仍发送失败或被明确拒绝则停止；离团、关闭拍卖卡片时也会停止并提示原因。收起自动出价面板不影响出价。Alt+Z、过场动画和载入画面只暂停，恢复后只跟进仍在拍卖的原物品。"] = "If the game throttles a bid, auto-bid retries twice and then stops. It also stops with a reason if the game rejects a bid, you leave the raid, or you close the auction card. Collapsing the auto-bid panel does not affect bidding. Alt+Z, cinematics and loading screens only pause it, and it resumes only for the same auction while still valid."
+L["无限服补齐深穴索尼娅、翁布里诺斯和海加尔峰尼苏斯的掉落，修正海加尔峰两件腿甲的记账归属，移除多列的掉落。"] = "Forever adds drops for Sonya, Umbrinoth and Nythus in Barrow Deeps and Hyjal Summit, corrects the ledger rows for two leg pieces in Hyjal, and removes incorrect listings."
+L["时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换物。对应套装和“P7三本”同步调整。"] = "On Titan, the Curator now lists leg tokens and Gruul lists glove tokens. The matching set pieces and combined P7 table follow the same change."
     ns.updateText_now = {
-        "BGNext 0.8.45",
-        L["优化清账提醒：活着进本有旧账时，距上次记账超过6小时或换团超过40%会直接询问；选择保留后，同团跑尸、灭团和重载不再重复打扰，并清楚区分单副本清理与清空整表。"],
-        L["新增普通交易防重确认：已有同买家、同装备、同金额记录时先询问，避免重复计入收入；购买多件相同装备仍可确认写入。"],
-        L["移除体验不佳的装备库页面，保持界面清爽流畅；旧存档可安全回到账单。"],
-        L["同步无限服深穴翱布里诺斯、海加尔峰缚梦者尼苏斯两处团本掉落资料。"],
-        L["修复切表清空确认、工资抹零跨表串值，以及旧团确认弹窗误作用到新团等问题。"],
-        L["尚待游戏内验收：清账提醒、真实交易防重、旧存档回退、掉落及三语双主题布局；自动测试不能代替实机。"],
+        "BGNext 0.8.46",
+        L["普通邮寄收到成功回执就继续，陌生人确认框关闭后还会核对扣款。遇到“待核对”请查扣款和到账，勿整批重寄。"],
+        L["无限服导入名单保留姓名中的空格，请用换行或英文逗号分隔。"],
+        L["无法确认交易对象时，整笔跳过自动记账并提示手动核对。同一笔交易已确认的姓名在关窗后仍可用于记账。"],
+        L["修复无限服拍卖结束时受保护姓名引发的报错，保留成交记录。姓名为空时不再误显拍卖控制按钮。"],
+        L["本人姓名暂时不可读时，暂停需要本人姓名的操作，避免误选收件人或写错角色数据。"],
+        L["无限服手动最低加价跟随当前档位的步长。距上限不足一步时，自动出价不再加价。减号最低减到零。"],
+        L["旧账缺少有效时间时也会弹出清账提醒。选择保留后，超过6小时未记账或团队成员变动超过40%时会再提醒。"],
+        L["新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。"],
+        L["角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。"],
+        L["时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。"],
+        L["出价被游戏限流时会重试两次，仍发送失败或被明确拒绝则停止；离团、关闭拍卖卡片时也会停止并提示原因。收起自动出价面板不影响出价。Alt+Z、过场动画和载入画面只暂停，恢复后只跟进仍在拍卖的原物品。"],
+        L["无限服补齐深穴索尼娅、翁布里诺斯和海加尔峰尼苏斯的掉落，修正海加尔峰两件腿甲的记账归属，移除多列的掉落。"],
+        L["时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换物。对应套装和“P7三本”同步调整。"],
     }
 end
 
@@ -2561,6 +2592,12 @@ do
     L["设置心理价格"] = "Set Max Bid"
     L["开启自动出价"] = "Auto-Bid On"
     L["取消自动出价"] = "Auto-Bid Off"
+    L["自动出价已停止，出价发送失败。"] = "Auto-bid stopped. Your bid could not be sent."
+    L["自动出价已停止，已到上限或不足一次加价。"] = "Auto-bid stopped. The cap was reached or the next raise would exceed it."
+    L["自动出价已停止，拍卖卡片或窗口已关闭。"] = "Auto-bid stopped. The auction card or window was closed."
+    L["自动出价已停止，拍卖已结束。"] = "Auto-bid stopped. The auction ended."
+    L["自动出价已停止，已离开团队。"] = "Auto-bid stopped. You left the raid."
+    L["自动出价已停止，拍品或拍卖状态异常。"] = "Auto-bid stopped. The item changed or the auction data is invalid."
     L["自动出价"] = "Auto-Bid"
     L[">>正在自动出价<<"] = ">>Bidding<<"
     L["心理价格锁定中"] = "Maximum Bid Locked"

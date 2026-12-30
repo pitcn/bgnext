@@ -17,6 +17,10 @@ local GetLootMethod = GetLootMethod or C_PartyInfo.GetLootMethod
 
 function BG.ClearBiaoGeUI()
     function BG.ClearBiaoGeByIndex(FB, b)
+        local prompt = BG.BGNext and BG.BGNext.BillResetPrompt
+        if BiaoGe[FB] then
+            if prompt then prompt.unmute(BiaoGe[FB]) else BiaoGe[FB].resetPromptMuted = nil end
+        end
         if b <= Maxb[FB] and BG.InvalidatePendingLoot then
             BG.InvalidatePendingLoot(FB)
         end
@@ -353,23 +357,23 @@ function BG.ClearBiaoGeUI()
             pending = nil
             monitor:SetScript("OnUpdate", nil)
             if old then
-                old.preview, old.roster = nil, nil
+                old.bill, old.preview, old.roster = nil, nil, nil
                 UI.cancel()
-                if not BG.IsForever and type(StaticPopup_Hide) == "function" then StaticPopup_Hide("AUTO_QINGKONG_CONFIRM") end
             end
         end
         local function valid(req)
             local c = context()
             return req and c and c.fb == req.fb and c.id == req.id and c.diff == req.diff
                 and req.generation == (N.DB.billResetGeneration or 0)
-                and equal(req.preview, BiaoGe[req.fb]) and equal(req.roster, roster())
+                and req.bill == BiaoGe[req.fb] and equal(req.preview, req.bill) and equal(req.roster, roster())
                 and BG.BiaoGeHavedItem(req.fb, "onlyboss")
         end
-        local function answer(req, clear, whole)
+        local function answer(req, clear, whole, mute)
             if pending ~= req then return end
             if not valid(req) then cancel(); return end
-            P.keep(BiaoGe[req.fb], req.roster, BG.realmName, GetServerTime())
-            req.preview, req.roster = nil, nil
+            if mute then P.mute(BiaoGe[req.fb], req.roster, BG.realmName, GetServerTime())
+            else P.keep(BiaoGe[req.fb], req.roster, BG.realmName, GetServerTime()) end
+            req.bill, req.preview, req.roster = nil, nil, nil
             pending = nil
             monitor:SetScript("OnUpdate", nil)
             if clear then
@@ -380,27 +384,16 @@ function BG.ClearBiaoGeUI()
         local function show(c)
             if pending or not BG.BiaoGeHavedItem(c.fb, "onlyboss") then return end
             c.generation = N.DB.billResetGeneration or 0
-            c.preview, c.roster = copy(BiaoGe[c.fb]), roster()
+            c.bill = BiaoGe[c.fb]
+            c.preview, c.roster = copy(c.bill), roster()
             pending = c
             local text = format(L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s），保留杂项及其他区间和共享结算；清空整表连杂项和共享结算一起清，支出按设置保留。"], BG.GetFBinfo(c.fb, "shortName"), c.first, c.last)
-            if BG.IsForever then
-                UI.show({ message = text, clearLabel = L["只清当前副本"],
-                    onClear = function() answer(c, true, false) end,
-                    onWhole = function() answer(c, true, true) end,
-                    onKeep = function() answer(c, false) end })
-            else
-                if not StaticPopupDialogs.AUTO_QINGKONG_CONFIRM then
-                    StaticPopupDialogs.AUTO_QINGKONG_CONFIRM = {
-                        text = "%s", button1 = L["只清当前副本"], button2 = L["保留"], button3 = L["清空表格"],
-                        OnAccept = function(_, data) answer(data, true, false) end,
-                        OnCancel = function(_, data) answer(data, false) end,
-                        OnAlt = function(_, data) answer(data, true, true) end,
-                        OnHide = function() if pending then answer(pending, false) end end,
-                        timeout = 0, whileDead = false, hideOnEscape = true, enterClicksFirstButton = false, preferredIndex = 3,
-                    }
-                end
-                StaticPopup_Show("AUTO_QINGKONG_CONFIRM", text, nil, c)
-            end
+            -- Four explicit choices use the addon-owned frame on every client.
+            UI.show({ message = text .. "\n\n" .. L["本团不再提醒仅对本表生效；换团或清空后恢复，最长7天。"], clearLabel = L["只清当前副本"],
+                onClear = function() answer(c, true, false) end,
+                onWhole = function() answer(c, true, true) end,
+                onKeep = function() answer(c, false) end,
+                onMute = function() answer(c, false, false, true) end })
             local elapsed = 0
             monitor:SetScript("OnUpdate", function(_, delta)
                 elapsed = elapsed + delta
@@ -410,6 +403,7 @@ function BG.ClearBiaoGeUI()
                 end
             end)
         end
+        local queue
         local function hint(c)
             if not BG.ButtonStartNewBill then
                 local bt = BG.CreateButton(BG.FBMainFrame)
@@ -420,12 +414,12 @@ function BG.ClearBiaoGeUI()
             end
             BG.ButtonStartNewBill:SetScript("OnClick", function()
                 local now = context()
-                if now and now.id == c.id and now.diff == c.diff then show(now) end
+                if now and now.id == c.id and now.diff == c.diff then queue() end
             end)
             BG.ButtonStartNewBill:Show()
         end
         local queued = false
-        local function queue()
+        function queue()
             if balance then balance.queue() end
             if N.DB and lastGeneration ~= N.DB.billResetGeneration then
                 serial = serial + 1; queued = false
@@ -453,6 +447,7 @@ function BG.ClearBiaoGeUI()
                             return
                         end
                         queued = false
+                        if BG.ButtonStartNewBill then BG.ButtonStartNewBill:Hide() end
                         if not BG.BiaoGeHavedItem(c.fb, 'onlyboss') then return end
                         if P.needsReset(BiaoGe[c.fb], names, BG.realmName, GetServerTime()) then
                             show(c)

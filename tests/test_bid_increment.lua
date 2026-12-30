@@ -20,8 +20,8 @@ return function(test)
         if BG.IsForever then
             table.insert(baseline, 3, {200, 10, 10})
             baseline[4][2] = root.settings.bidIncrement == nil and 50 or expected
-            baseline[4][3] = expected
             baseline[5][2] = 100
+            for _, row in ipairs(baseline) do row[3] = row[2] end
         end
         for i, row in ipairs(baseline) do
             for col = 1, 3 do

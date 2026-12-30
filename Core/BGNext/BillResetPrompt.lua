@@ -12,23 +12,60 @@ local M = {}
 local MAX_AGE = 7 * 86400
 
 local function timestamp(value, now)
-    return type(value) == 'number' and value >= 0 and value <= now
+    return type(value) == 'number' and value > 0 and value <= now
 end
 
 -- One current bill only. A keep answer replaces its team, never appends history.
-function M.needsReset(bill, names, realm, now)
-    local old = bill.raidRoster
-    local last = bill.lastAccountingAt
-    if not timestamp(last, now) then last = type(old) == 'table' and old.time end
-    local kept = bill.resetPromptKeptAt
-    if timestamp(kept, now) and (not timestamp(last, now) or kept > last) then last = kept end
-    if timestamp(last, now) and now - last > 21600 then return true end
+local function changedTeam(old, names, realm)
     if type(old) ~= 'table' or old.realm ~= realm or type(old.roster) ~= 'table'
-        or #old.roster == 0 or type(names) ~= 'table' or #names == 0 then return false end
+        or #old.roster == 0 or type(names) ~= 'table' or #names == 0 then return nil end
     local same, seen = 0, {}
     for _, name in ipairs(old.roster) do seen[name] = true end
     for _, name in ipairs(names) do if seen[name] then same = same + 1; seen[name] = nil end end
     return same / math.max(#names, #old.roster) < 0.6
+end
+
+-- Settlement follows the latest boss roster. Keep the accepted roster by
+-- reference for stable comparisons while this bill's mute is active.
+-- No second list is saved, and a replaced bill is not kept alive here.
+local muteTeam = setmetatable({}, { __mode = "k" })
+
+local function activeMute(bill, now)
+    return bill.resetPromptMuted == true and timestamp(bill.resetPromptKeptAt, now)
+        and now - bill.resetPromptKeptAt < MAX_AGE
+end
+
+function M.unmute(bill)
+    muteTeam[bill] = nil
+    bill.resetPromptMuted = nil
+end
+
+function M.beforeRosterRefresh(bill, now)
+    local accepted = muteTeam[bill] or bill.raidRoster
+    for previous in pairs(muteTeam) do muteTeam[previous] = nil end
+    if activeMute(bill, now) and type(accepted) == 'table' and type(accepted.roster) == 'table'
+        and #accepted.roster > 0 and accepted.realm == BG.realmName then
+        muteTeam[bill] = accepted
+    else
+        M.unmute(bill)
+    end
+end
+
+function M.needsReset(bill, names, realm, now)
+    local old = bill.raidRoster
+    local changed = changedTeam(old, names, realm)
+    if bill.resetPromptMuted ~= nil then
+        if activeMute(bill, now) and changed ~= nil then
+            if muteTeam[bill] then changed = changedTeam(muteTeam[bill], names, realm) end
+            if changed == false then return false end
+        end
+        M.unmute(bill)
+    end
+    local last = bill.lastAccountingAt
+    if not timestamp(last, now) then last = type(old) == 'table' and old.time end
+    local kept = bill.resetPromptKeptAt
+    if timestamp(kept, now) and (not timestamp(last, now) or kept > last) then last = kept end
+    return not timestamp(last, now) or now - last > 21600 or changed == true
 end
 
 function M.keep(bill, names, realm, now)
@@ -36,6 +73,12 @@ function M.keep(bill, names, realm, now)
     for i, name in ipairs(names) do if i <= 40 then roster[i] = name end end
     bill.raidRoster = { time = now, realm = realm, roster = roster }
     bill.resetPromptKeptAt = now
+    M.unmute(bill)
+end
+
+function M.mute(bill, names, realm, now)
+    M.keep(bill, names, realm, now)
+    bill.resetPromptMuted = true
 end
 
 function M.record(bill, field, before, after, now)

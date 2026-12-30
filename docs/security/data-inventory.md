@@ -1,5 +1,57 @@
 # BGNext data inventory
 
+## Batch mail confirmation (2026-12-29, 0.8.46)
+
+For a user-confirmed queue, the existing in-memory attempt also tracks a dialog
+flag, a send receipt and the owner's pre-send copper balance already read for
+the funds check. These are discarded on completion or stop. Ordinary attempts
+use the native receipt alone (exact legacy info only if registration fails).
+Only a native stranger prompt requires the secure post-hook on the public mail
+button refresh, native success and a matching net debit. No dialog contents,
+protected functions or controls are accessed. The receipt may precede close.
+Once closed, compare the current balance with the frozen amount, allowing 0–100
+copper for postage. This is a tolerance, not a claim about server fees.
+A matching unrelated debit and untagged receipt cannot be distinguished reliably.
+Uncertain attempts stop and lock the batch, identify the recipient locally for
+manual checking and never write a sent record. No retry, new recipient, protocol,
+persistent field, export or change to the seven-day settlement scope. Forever
+treats a saved space separator as newline without rewriting the preference.
+This updates the December 21 handling below. Real event order remains unverified.
+
+## Untimed current-bill reminder and team mute (2026-12-28, 0.8.46)
+
+`BiaoGe[fb].resetPromptMuted` is an optional boolean `true`, written only by the
+owner's explicit "Mute for this team" choice. Subject/source: the current bill
+and explicit local answer. Purpose: suppress that bill's six-hour reminder for
+the accepted current team. Storage: existing local bill table, as authorized by
+ADR-0011. It reuses `resetPromptKeptAt` (actual answer time) and replaces the one
+existing `raidRoster` with at most 40 current cached names; no additional saved roster,
+identifier, history or player profile. Recipients: local owner UI only; never sent
+or exported. Controls/retention: any explicit row/range/table clear removes mute;
+whole clear removes timestamps/roster too. At the next qualification check, a
+below-0.6 overlap, unknown roster, invalid answer time or seven-day expiry removes
+mute. Reads never renew expiry. The current settlement's seven-day lifecycle is
+unchanged; mute does not authorize retaining any settlement record longer.
+Risk: reminders are suppressed during a long same-team session; scope and maximum
+duration are displayed before selection. Unknown evidence fails open to normal
+reminders, never to indefinite suppression.
+
+While a boss kill replaces the current settlement roster, the reminder can keep
+one memory-only reference to the accepted roster for the active muted bill.
+It reuses the same names only for stable overlap checks, with no recipients.
+The weak bill key cannot keep a replaced bill alive. Clear, an ordinary answer,
+mute revocation/expiry checks, a boss refresh for another bill or reload drops
+the reference. After reload, comparisons use the one saved roster, so turnover
+across that boundary is measured from the most recent saved team.
+
+Old nonempty bills without a usable accounting, roster or answer timestamp now
+qualify once after the existing stable-current-roster entry checks. Keep records
+the actual server answer time and current cached roster; subsequent decisions use
+normal strict six-hour / below-0.6 rules. No age is fabricated and no file time,
+SavedVariables file, legacy history, mail/chat, account/device data or external
+source is read. Existing new-bill constructors do not inherit the field.
+No protocol, sending, transaction, migration or compatibility claim is added.
+
 ## Equipment catalog removal (2026-12-25, 0.8.45 local test)
 
 The standalone equipment catalog and all six ItemLibrary runtime modules are
@@ -79,6 +131,13 @@ runtime algorithm is imported. Baseline overrides are limited to six new
 locale entries per language and the explicit local-test TOC version marker.
 
 ## Forever bid tiers (2026-12-24, local test)
+
+Update (2026-12-29): on Forever the effective step also supplies the local
+manual minimum and the existing automatic cap check for every tier. This
+supersedes the separate minimum rules below. Stored values, read precedence,
+receiver checks and the mixed-group wire protocol are unchanged. A cap too
+low for a full step now prevents that raise.
+
 
 `BiaoGe.BGNext.settings.foreverBidSteps`: explicit owner input only; a local
 map of at most 13 recognized tier keys (decimal exclusive upper bounds and
@@ -350,18 +409,27 @@ The whitelist stores only these two numbers. No skill name, icon, skill-line id,
 
 ## Rested XP and automatic row sorting (2026-11-17)
 
+Update (2026-12-29, 0.8.46): all families retain the latest finite nonnegative
+measurement without truncation. Forever snapshots cannot identify the rested
+talent reliably, so offline rows show the last measurement. Other families
+keep ordinary offline estimates unless inputs are missing or the measurement
+already exceeds 150%, in which case they also show the last reading. No new
+talent queries, fields, history or recipients. Old clipped values require
+another valid observation of that character.
+
+
 | Field | Subject/source | Purpose | Storage and retention | Recipients | User control | Risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | `settings.roleOverviewSortMode` | Explicit owner choice: `default`, `class`, `itemLevel`, `level`, `name`, `updatedAt` | Account-wide display order; absent/invalid means existing default (including saved manual order) | Local `BiaoGe.BGNext.settings`, until changed/reset/cleared; no history | Owner UI only | Settings sort selector; default restores existing manual order | Low; uses existing own-character fields only |
-| `ownCharacters[clientFamily][realmId][player].restXpPercent` | Logged-in character only, `GetXPExhaustion()` / `UnitXPMax("player")` * 100 (existing modern reader fallback) | Latest real rested percentage, bounded 0–150; never backfilled from legacy raw XP without its denominator | Existing local snapshot, overwritten on relevant player events/login/logout; until re-observed or user deletes/clears; no historical series | Owner UI only; never sent/exported | Existing feature disable, character delete, family/all clear and column visibility | Local estimate may differ from server rules, particularly Forever; missing/protected API stays blank |
+| `ownCharacters[clientFamily][realmId][player].restXpPercent` | Logged-in character only, `GetXPExhaustion()` / `UnitXPMax("player")` * 100 (existing modern reader fallback) | Latest real rested percentage, finite and nonnegative; never backfilled from legacy raw XP without its denominator | Existing local snapshot, overwritten on relevant player events/login/logout; until re-observed or user deletes/clears; no historical series | Owner UI only; never sent/exported | Existing feature disable, character delete, family/all clear and column visibility | Local estimate may differ from server rules. A missing/protected API preserves the last valid reading if any |
 | `ownCharacters[clientFamily][realmId][player].restXpObservedAt` | Current client's epoch time for that rested observation | Anchor local offline estimate independently of unrelated snapshot updates | Same latest snapshot and retention as percentage; derived estimates are never persisted | Owner UI only | Same controls | Clock changes clamp elapsed time to zero; stale/missing inputs do not fabricate growth |
-| `ownCharacters[clientFamily][realmId][player].restXpResting` | `IsResting()` boolean for logged-in character, refreshed synchronously on logout | Choose ordinary offline rate: 5 percentage points/8h in rest area, 1.25/8h outside; cap 150% | Same latest snapshot and retention; stores no location, logout history or session identifiers | Owner UI only | Same controls | Last observed boolean cannot establish later server modifiers; offline values always marked approximate |
+| `ownCharacters[clientFamily][realmId][player].restXpResting` | `IsResting()` boolean for logged-in character, refreshed synchronously on logout | Choose ordinary offline rate: 5 percentage points/8h in rest area, 1.25/8h outside; cap 150% | Same latest snapshot and retention; stores no location, logout history or session identifiers | Owner UI only | Same controls | Last observed boolean cannot establish later server modifiers; estimates always marked approximate |
 
 The rested column is declared and default-visible for every catalog family,
 including Forever; existing explicit hide choices still win. Values are blank
 below level 10, at/above the current client's API/constant level cap, or when
 the cap/percentage is unavailable. Current-character values use real observations;
-only other locally observed characters are estimated. Ordinary rates are a local
+only eligible offline characters outside Forever are estimated. Ordinary rates are a local
 approximation, not a claim of live verification on any client. No other-player
 query, new messages, external transmission, raw API payload, XP denominator,
 account scan, filesystem SavedVariables access or migration is introduced.

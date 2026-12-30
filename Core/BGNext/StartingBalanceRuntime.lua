@@ -18,6 +18,7 @@ function M.install(api)
         return N.StartingBalance.offer(N.DB, c, money, GetServerTime(), "entry")
     end
     local function observe(c, names, lock)
+        if not BG.playerName then return end
         local now = GetServerTime()
         N.StartingBalance.prune(N.DB, now)
         local different = api.different(c.fb, names)

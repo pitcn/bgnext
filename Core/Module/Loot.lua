@@ -405,7 +405,10 @@ BG.Init(function()
                     numb = _numb
                     lasttime = GetTime()
                     start = nil
-                    BiaoGe[FB].raidRoster = { time = GetServerTime(), realm = BG.realmName, roster = {} }
+                    local now = GetServerTime()
+                    local prompt = BG.BGNext and BG.BGNext.BillResetPrompt
+                    if prompt then prompt.beforeRosterRefresh(BiaoGe[FB], now) end
+                    BiaoGe[FB].raidRoster = { time = now, realm = BG.realmName, roster = {} }
                     for i, v in ipairs(BG.raidRosterInfo) do
                         tinsert(BiaoGe[FB].raidRoster.roster, v.name)
                     end
@@ -722,6 +725,7 @@ BG.Init(function()
         if quest and not lootplayer then return end -- 是否获得了任务物品
         if not link then return end
         if not lootplayer then lootplayer = BG.playerName end
+        if not lootplayer then return end
         count = tonumber(count)
         if not count then count = 1 end
         if not GetItemID(link) then return end
@@ -1051,7 +1055,7 @@ BG.Init2(function()
 
         for li = 1, GetNumLootItems() do
             for ci = 1, GetNumGroupMembers() do
-                if LootSlotHasItem(li) and GetMasterLootCandidate(li, ci) == BG.playerName then
+                if BG.playerName and LootSlotHasItem(li) and GetMasterLootCandidate(li, ci) == BG.playerName then
                     local itemLink = GetLootSlotLink(li)
                     if itemLink and GetItemID(itemLink) then
                         local name, link, quality, level, _, _, _, itemStackCount, _, Texture,
