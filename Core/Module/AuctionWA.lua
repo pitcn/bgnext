@@ -447,7 +447,7 @@ BG.Init(function()
   for i, part in ipairs({ ... }) do
    buffer = buffer .. (i == 1 and "" or separator) .. part
   end
-  C_ChatInfo.SendAddonMessage(bidFrame.isGen2 and wa.GetAddonChannelName() or wa.AddonChannel, buffer, "RAID")
+  return C_ChatInfo.SendAddonMessage(bidFrame.isGen2 and wa.GetAddonChannelName() or wa.AddonChannel, buffer, "RAID")
  end
  do
   function wa.Cancel_OnClick(self)
@@ -477,6 +477,7 @@ BG.Init(function()
   end
   function wa.PauseAuction(bidFrame)
    if bidFrame.IsEnd or bidFrame.isPaused then return end
+   wa.ClearAutoTasks(bidFrame)
    bidFrame.isPaused = true
    bidFrame.pausedRemaining = bidFrame.endTime - wa.Now()
    bidFrame.myMoneyEdit:Hide()
@@ -741,7 +742,7 @@ BG.Init(function()
   -- 统一出价发送：按模式选择匿名/普通通道。IsEnabled 门保留在各调用点（SendMyMoney_OnClick），
   -- 不得收进本函数——否则自动出价路径在按钮禁用态会被意外加门而静默失效。
   function wa.SendMyMoneyMsg(bidFrame, money)
-   wa.SendAddonMessage(bidFrame, "SendMyMoney", bidFrame[auctionID], money)
+   return wa.SendAddonMessage(bidFrame, "SendMyMoney", bidFrame[auctionID], money)
   end
   function wa.SendMyMoney_OnClick(self)
    local bidFrame = self.owner
@@ -809,36 +810,11 @@ BG.Init(function()
     else
      wa.SetFrameColor(bidFrame, 0)
     end
-    if bidFrame.isAuto then
-     bidFrame.autoSendDelayFrame.t = 0
-     bidFrame.autoSendDelayFrame.delay = wa.AutoSendLate()
-     bidFrame.autoSendDelayFrame:SetScript("OnUpdate", function(self, elapsed)
-      self.t = self.t + elapsed
-      if self.t >= self.delay then
-       wa.AutoSendMyMoney(bidFrame)
-       self:SetScript("OnUpdate", nil)
-      end
-     end)
-    end
+    if bidFrame.isAuto then wa.DelayAutoBid(bidFrame) end
    end
    wa.myMoney_OnTextChanged(bidFrame.myMoneyEdit)
    if bidFrame.isAuto and (bidFrame.money >= bidFrame.autoMoney or wa.TooSmallMoney(bidFrame.autoMoney, bidFrame.money)) then
-    bidFrame.autoTitleText:SetText(L["设置心理价格"])
-    bidFrame.autoTitleText:SetTextColor(1, .82, 0)
-    bidFrame.isAutoTex:Hide()
-    bidFrame.autoButton:SetText(L["开启自动出价"])
-    bidFrame.autoButton:Enable()
-    bidFrame.autoMoneyEdit.Left:SetAlpha(1)
-    bidFrame.autoMoneyEdit.Right:SetAlpha(1)
-    bidFrame.autoMoneyEdit.Middle:SetAlpha(1)
-    bidFrame.isAuto = false
-    bidFrame.autoSendDelayFrame:SetScript("OnUpdate", nil)
-    bidFrame.autoTextButton:SetText(L["自动出价"])
-    bidFrame.autoTextButton:SetWidth(bidFrame.autoTextButton:GetFontString():GetWidth())
-    bidFrame.autoMoneyEdit:SetTextColor(1, 1, 1)
-    bidFrame.autoMoneyEdit:SetEnabled(true)
-    bidFrame.autoMoneyEdit.isLocked = false
-    bidFrame.hide:Enable()
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，已到上限或不足一次加价。"])
     wa.AutoSendEndPlaySound()
    end
    wa.Auto_OnTextChanged(bidFrame.autoMoneyEdit)
@@ -851,6 +827,7 @@ BG.Init(function()
    -- 重投时机交给上方的 autoSendDelayFrame。
    if bidFrame.autoTimer then
     bidFrame.autoTimer:Cancel()
+    bidFrame.autoTimer = nil
    end
   end
   function wa.SendMyMoney_OnEnter(self)
@@ -1122,26 +1099,82 @@ BG.Init(function()
    GameTooltip:Show()
    self.isOnEnter = true
   end
+  function wa.ClearAutoTasks(bidFrame)
+   bidFrame.autoSendDelayFrame:SetScript("OnUpdate", nil)
+   if bidFrame.autoTimer then
+    bidFrame.autoTimer:Cancel()
+    bidFrame.autoTimer = nil
+   end
+  end
+  function wa.StopAutoBid(bidFrame, reason)
+   wa.ClearAutoTasks(bidFrame)
+   if not bidFrame.isAuto then return end
+   bidFrame.isAuto = false
+   bidFrame.autoSuspended = nil
+   bidFrame.autoScope = nil
+   bidFrame.autoTitleText:SetText(L["设置心理价格"])
+   bidFrame.autoTitleText:SetTextColor(1, .82, 0)
+   bidFrame.isAutoTex:Hide()
+   bidFrame.autoButton:SetText(L["开启自动出价"])
+   bidFrame.autoMoneyEdit.Left:SetAlpha(1)
+   bidFrame.autoMoneyEdit.Right:SetAlpha(1)
+   bidFrame.autoMoneyEdit.Middle:SetAlpha(1)
+   bidFrame.autoMoneyEdit:SetTextColor(1, 1, 1)
+   bidFrame.autoMoneyEdit:SetEnabled(true)
+   bidFrame.autoMoneyEdit.isLocked = false
+   bidFrame.hide:Enable()
+   if reason then print(bidFrame.link or bidFrame.itemID, reason) end
+  end
+  function wa.DelayAutoBid(frame)
+   if frame.autoSuspended or frame.isPaused then return end
+   local delay = frame.autoSendDelayFrame
+   local remaining = wa.AutoSendLate()
+   local function update(self, elapsed)
+    if self:GetScript("OnUpdate") ~= update then return end
+    remaining = remaining - elapsed
+    if remaining <= 0 then
+     self:SetScript("OnUpdate", nil)
+     wa.AutoSendMyMoney(frame)
+    end
+   end
+   delay:SetScript("OnUpdate", update)
+  end
+  -- A UIParent hide also fires OnHide on all its children. Preserve only
+  -- the explicit arm for this card, with no scheduled work while hidden.
+  function wa.CheckAutoVisibility(frame)
+   if not frame.isAuto then return false end
+   if frame.IsSmallWindow or frame.isClosing or not frame:IsShown()
+    or not frame.autoFrame:IsShown() or not BGA.AuctionMainFrame:IsShown() then
+    wa.StopAutoBid(frame, L["自动出价已停止，拍卖窗口或出价面板已关闭。"])
+    return false
+   end
+   if wa.inCinematic or not UIParent:IsVisible() then
+    wa.ClearAutoTasks(frame)
+    frame.autoSuspended = true
+    return false
+   end
+   local alpha = frame.autoFrame:GetEffectiveAlpha()
+   if not frame:IsVisible() or not frame.autoFrame:IsVisible() or wa.IsSecret(alpha) or alpha == 0 then
+    wa.StopAutoBid(frame, L["自动出价已停止，拍卖窗口或出价面板已关闭。"])
+    return false
+   end
+   return true
+  end
+  function wa.ResumeVisibleAutoBid(frame)
+   if not frame.autoSuspended or not wa.CheckAutoVisibility(frame) then return end
+   frame.autoSuspended = nil
+   if not wa.IsMe(frame) then wa.DelayAutoBid(frame) end
+  end
   function wa.AutoButton_OnClick(self)
    local bidFrame = self.owner
    if not bidFrame.autoButton:IsEnabled() then return end
    if bidFrame.isAuto then
-    bidFrame.isAuto = false
-    bidFrame.autoSendDelayFrame:SetScript("OnUpdate", nil)
-    bidFrame.autoTitleText:SetText(L["设置心理价格"])
-    bidFrame.autoTitleText:SetTextColor(1, .82, 0)
-    bidFrame.isAutoTex:Hide()
-    bidFrame.autoButton:SetText(L["开启自动出价"])
-    bidFrame.autoMoneyEdit.Left:SetAlpha(1)
-    bidFrame.autoMoneyEdit.Right:SetAlpha(1)
-    bidFrame.autoMoneyEdit.Middle:SetAlpha(1)
-    bidFrame.autoTextButton:SetWidth(bidFrame.autoTextButton:GetFontString():GetWidth())
-    bidFrame.autoMoneyEdit:SetTextColor(1, 1, 1)
-    bidFrame.autoMoneyEdit:SetEnabled(true)
-    bidFrame.autoMoneyEdit.isLocked = false
-    bidFrame.hide:Enable()
+    wa.StopAutoBid(bidFrame)
    else
+    if bidFrame.IsEnd or bidFrame.isClosing then return end
     bidFrame.isAuto = true
+    bidFrame.autoScope = { auction = bidFrame.auctionID, item = bidFrame.itemID,
+     gen2 = bidFrame.isGen2, cap = bidFrame.autoMoney }
     bidFrame.autoTitleText:SetText(L["心理价格"])
     bidFrame.autoTitleText:SetTextColor(0, 1, 0)
     bidFrame.isAutoTex:Show()
@@ -1154,8 +1187,8 @@ BG.Init(function()
     bidFrame.autoMoneyEdit:SetTextColor(0, 1, 0)
     bidFrame.autoMoneyEdit:SetEnabled(false)
     bidFrame.autoMoneyEdit.isLocked = true
-    wa.AutoSendMyMoney(bidFrame)
     bidFrame.hide:Disable()
+    wa.AutoSendMyMoney(bidFrame)
    end
    wa.UpdateAllOnEnters()
    PlaySound(wa.sound1)
@@ -1167,36 +1200,85 @@ BG.Init(function()
    GameTooltip:AddLine(bidFrame.autoButton.onEnterText, 1, 0, 0, true)
    GameTooltip:Show()
   end
+  -- The native API may return an enum, a legacy boolean, or a wrapper
+  -- boolean followed by the enum. Nil / no return is also normal for queues.
+  local failureNames = {
+   "InvalidPrefix", "InvalidMessage", "AddonMessageThrottle", "InvalidChatType",
+   "NotInGroup", "TargetRequired", "InvalidChannel", "ChannelThrottle", "GeneralError",
+   "NotInGuild", "AddOnMessageLockdown", "TargetOffline",
+  }
+  local function rejected(ok, result, detail)
+   if not ok then return true end
+   if wa.IsSecret(result) or wa.IsSecret(detail) then return false end
+   if type(detail) == "number" and (result == nil or type(result) == "boolean") then result = detail end
+   if type(result) ~= "number" then return result == false end
+   local codes = Enum and Enum.SendAddonMessageResult
+   if not codes then return failureNames[result] ~= nil end
+   if result == codes.Success then return false end
+   for _, name in ipairs(failureNames) do
+    if result == codes[name] then return true end
+   end
+   return false
+  end
+  function wa.NextAutoAmount(bidFrame)
+   if bidFrame.IsEnd or not bidFrame.isAuto or bidFrame.isPaused then return end
+   if bidFrame.start then
+    if bidFrame.money <= bidFrame.autoMoney then return bidFrame.money end
+    return
+   end
+   if bidFrame.money >= bidFrame.autoMoney or wa.TooSmallMoney(bidFrame.autoMoney, bidFrame.money) then return end
+   return math.min(wa.Addmoney(bidFrame.money, "+"), bidFrame.autoMoney)
+  end
   function wa.AutoSendMyMoney(bidFrame)
    if bidFrame.IsEnd or not bidFrame.isAuto or bidFrame.isPaused then return end
+   if not IsInRaid(1) then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，已离开团队。"])
+    return
+   end
+   local scope = bidFrame.autoScope
+   local sender = BG.BGNext.AuctionSender
+   if not scope or BGA.Frames[bidFrame.num] ~= bidFrame
+    or scope.auction ~= bidFrame.auctionID or scope.item ~= bidFrame.itemID
+    or scope.gen2 ~= bidFrame.isGen2 or bidFrame.mod ~= "normal"
+    or type(scope.cap) ~= "number" or scope.cap <= 0 or scope.cap ~= bidFrame.autoMoney
+    or type(bidFrame.money) ~= "number" or not sender.parseBid(scope.auction, bidFrame.money)
+    or type(bidFrame.endTime) ~= "number" or bidFrame.endTime ~= bidFrame.endTime then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，拍品或拍卖状态异常。"])
+    return
+   end
+   if not wa.CheckAutoVisibility(bidFrame) then return end
+   if wa.Now() >= bidFrame.endTime then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，拍卖已结束。"])
+    return
+   end
    if wa.IsMe(bidFrame) then return end
-   local newAmount
-   if bidFrame.start then
-    newAmount = bidFrame.money
-   else
-    newAmount = wa.Addmoney(bidFrame.money, "+")
-    if newAmount > bidFrame.autoMoney and bidFrame.money < bidFrame.autoMoney then
-     if wa.TooSmallMoney(bidFrame.autoMoney, bidFrame.money) then return end
-     newAmount = bidFrame.autoMoney
-    end
+   local newAmount = wa.NextAutoAmount(bidFrame)
+   if not newAmount then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，已到上限或不足一次加价。"])
+    return
    end
-   if newAmount <= bidFrame.autoMoney then
-    wa.SendMyMoneyMsg(bidFrame, newAmount)
-    -- 重建前先取消旧计时器，确保每件物品只有一个自动出价任务。
-    if bidFrame.autoTimer then
-     bidFrame.autoTimer:Cancel()
-    end
-    bidFrame.autoTimer = C_Timer.NewTicker(3, function()
-     -- 回调执行前重新检查状态，条件变化时立即停止。
-     if bidFrame.IsEnd or not bidFrame.isAuto or bidFrame.isPaused or wa.IsMe(bidFrame) then
-      if bidFrame.autoTimer then
-       bidFrame.autoTimer:Cancel()
-      end
-      return
-     end
-     wa.AutoSendMyMoney(bidFrame)
-    end)
+   if not sender.parseBid(scope.auction, newAmount) then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，拍品或拍卖状态异常。"])
+    return
    end
+   wa.ClearAutoTasks(bidFrame)
+   if rejected(pcall(wa.SendMyMoneyMsg, bidFrame, newAmount)) then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，出价发送失败。"])
+    return
+   end
+   if bidFrame.autoScope ~= scope or bidFrame.autoSuspended or bidFrame.isPaused then return end
+   if newAmount == bidFrame.autoMoney then
+    wa.StopAutoBid(bidFrame, L["自动出价已停止，已到上限或不足一次加价。"])
+    wa.AutoSendEndPlaySound()
+    return
+   end
+   local timer
+   timer = C_Timer.NewTicker(3, function()
+    if bidFrame.autoTimer ~= timer then return end
+    wa.ClearAutoTasks(bidFrame)
+    wa.AutoSendMyMoney(bidFrame)
+   end)
+   bidFrame.autoTimer = timer
   end
   function wa.AutoSendEndPlaySound()
    if BiaoGe and BiaoGe.options and BiaoGe.options.autoAuctionAutoEndTips == 1 then
@@ -1230,11 +1312,7 @@ BG.Init(function()
    bidFrame.bar:Hide()
   end
   bidFrame.IsEnd = true
-  bidFrame.autoSendDelayFrame:SetScript("OnUpdate", nil)
-  if bidFrame.autoTimer then
-   bidFrame.autoTimer:Cancel()
-   bidFrame.autoTimer = nil
-  end
+  wa.StopAutoBid(bidFrame)
   bidFrame.myMoneyEdit:Hide()
   bidFrame.cancelButton:Hide()
   -- 结束后折叠/展开仍可用（自动出价期间被禁用的状态也在此解除）。

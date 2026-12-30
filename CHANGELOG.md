@@ -14,7 +14,9 @@
 - 新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。
 - 角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。
 - 时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。
-- 清账提醒、混团拍卖、真实交易、寄金和掉落仍待游戏内验收。
+- 出价发送失败、离团、关闭拍卖卡片或收起自动出价面板时，自动出价会停止并提示原因。Alt+Z 隐藏界面或播放过场动画时暂停，恢复后只跟进仍在拍卖的原物品。
+- 无限服补齐深穴索尼娅、翁布里诺斯和海加尔峰尼苏斯的掉落，修正海加尔峰两件腿甲的记账归属，移除多列的掉落。
+- 时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换物。对应套装和“P7三本”同步调整。
 
 ### 繁體中文
 
@@ -28,7 +30,9 @@
 - 新增「本團不再提醒」，僅對本表生效，最長7天。換團、清帳或無法核對名單時恢復提醒。
 - 角色總覽保留超過150%的休息經驗實測值。無限服離線角色顯示上次實測值，其他用戶端在資料齊全且實測值不超過150%時顯示離線估算。
 - 時光服卡拉贊和「P7三本」在馬克札爾王子名下補列基礎版「戰歌迴盪，格羅瑪什之戒」。
-- 清帳提醒、混團拍賣、實際交易、寄金和掉落仍待遊戲內驗收。
+- 出價傳送失敗、離團、關閉拍賣卡片或收起自動出價面板時，自動出價會停止並提示原因。Alt+Z 隱藏介面或播放過場動畫時暫停，恢復後只跟進仍在拍賣的原物品。
+- 無限服補齊深穴索尼婭、翁布里諾斯和海加爾峰尼蘇斯的掉落，修正海加爾峰兩件腿甲的記帳歸屬，移除多列的掉落。
+- 時光服卡拉贊館長改列護腿兌換物，格魯爾改列手套兌換物。對應套裝和「P7三本」同步調整。
 
 ### English
 
@@ -42,7 +46,9 @@
 - “Mute for this team” applies only to this bill for up to 7 days. Reminders resume if the team changes, you clear the bill, or the roster cannot be verified.
 - The overview preserves measured rested XP above 150%. Offline characters show the last reading on Forever. Other clients estimate gains when the data is complete and the reading is at most 150%.
 - Titan now lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table.
-- Bill reminders, mixed-group auctions, trades, gold mail and loot still need in-game verification.
+- Auto-bidding stops with a reason if a bid fails to send, you leave the raid, or you close the auction card or auto-bid panel. Alt+Z and cinematics pause bidding. It resumes only if the same auction is still active and visible.
+- Forever adds drops for Sonya, Umbrinoth and Nythus in Barrow Deeps and Hyjal Summit, corrects the ledger rows for two leg pieces in Hyjal, and removes incorrect listings.
+- On Titan, the Curator now lists leg tokens and Gruul lists glove tokens. The matching set pieces and combined P7 table follow the same change.
 
 ## 0.8.45 - 2026-12-25
 

@@ -120,6 +120,7 @@ BG.Init(function()
     end
    end
    frame:EnableMouse(true)
+   frame:SetScript("OnHide", wa.CheckAutoVisibility)
    frame[auctionIdKey] = auctionID
    frame.itemID = itemID
    frame.link = link
@@ -215,7 +216,9 @@ BG.Init(function()
     frame:Hide()
     frame.owner = auctionFrame
     auctionFrame.autoFrame = frame
+    frame:SetScript("OnHide", function() wa.CheckAutoVisibility(auctionFrame) end)
     frame:SetScript("OnShow", function(self)
+     wa.ResumeVisibleAutoBid(auctionFrame)
      frame:ClearAllPoints()
      if wa.IsRight(self) then
       frame:SetPoint("BOTTOMRIGHT", auctionFrame, "BOTTOMLEFT", 2, 0)
@@ -652,6 +655,11 @@ BG.Init(function()
   local roster = #live > 0 and live or wa.raidRosterInfo
   return Sender.isController(sender, realm, roster)
  end
+ local function stopArmed(reason, id)
+  for _, frame in pairs(BGA.Frames) do
+   if frame.isAuto and (not id or frame.auctionID == id) then wa.StopAutoBid(frame, reason) end
+  end
+ end
  local function eventHandler(self, event, ...)
   if event == "CHAT_MSG_ADDON" then
    if type(issecretvalue) == "function" then
@@ -674,6 +682,15 @@ BG.Init(function()
     if not isAuthorizedController(sender) then return end
     local auctionID, itemID, money, duration =
      Sender.parseStart(auctionIDStr, itemIDStr, moneyStr, durationStr)
+    -- Ignore matching start replays. Only a conflicting controller message
+    -- for this auction can invalidate an existing arm.
+    for _, frame in pairs(BGA.Frames) do
+     if frame.isAuto and frame.auctionID == tonumber(auctionIDStr)
+      and (not auctionID or itemID ~= frame.itemID or (isGen2 == true) ~= (frame.isGen2 == true)
+       or modStr == "anonymous") then
+      wa.StopAutoBid(frame, L["自动出价已停止，拍品或拍卖状态异常。"])
+     end
+    end
     if not auctionID then return end
     local player = playerStr
     local mod = modStr
@@ -735,10 +752,15 @@ BG.Init(function()
     if not sender or sender == "" then return end
     if Sender then
      local auctionID, money = Sender.parseBid(auctionIDStr, itemIDStr)
-     if auctionID == nil then return end
+     local id = tonumber(auctionIDStr)
+     if not id then return end
      local realm = getRealm()
      local members = getRaidMemberNames()
      if not Sender.isRaidSender(sender, realm, members) then return end
+     if not auctionID then
+      stopArmed(L["自动出价已停止，拍品或拍卖状态异常。"], id)
+      return
+     end
      for v, frame in pairs(BGA.Frames) do
       if not frame.IsEnd and not frame.isPaused and frame.mod ~= "anonymous" and frame[auctionIdKey] == auctionID then
        if not Sender.shouldAcceptAuctionMessage(bidRateState, sender, realm, members, auctionID, GetTime(), 1) then
@@ -761,7 +783,19 @@ BG.Init(function()
     end
    -- 不支持的匿名拍卖消息静默忽略，不回复、不转发、不持久化。
    end
+  elseif event == "CINEMATIC_START" or event == "CINEMATIC_STOP" then
+   wa.inCinematic = event == "CINEMATIC_START"
+   for _, frame in pairs(BGA.Frames) do
+    if wa.inCinematic then wa.CheckAutoVisibility(frame) else wa.ResumeVisibleAutoBid(frame) end
+   end
+  elseif event == "PLAYER_LEAVING_WORLD" then
+   wa.inCinematic = nil
+   stopArmed(L["自动出价已停止，已离开当前世界。"])
+  elseif event == "GROUP_LEFT" then
+   local category = ...
+   if category == 1 or not IsInRaid(1) then stopArmed(L["自动出价已停止，已离开团队。"]) end
   elseif event == "GROUP_ROSTER_UPDATE" then
+   if not IsInRaid(1) then stopArmed(L["自动出价已停止，已离开团队。"]) end
    local canSend = wa.canSend()
    After(0.5, function()
     wa.UpdateRaidRosterInfo(canSend)
@@ -805,8 +839,23 @@ BG.Init(function()
    end
   end
  end
- BGA.Event = CreateFrame("Frame")
+ -- This sibling of the auction container still gets OnShow when the
+ -- container itself was closed during Alt+Z. Already hidden children do
+ -- not receive a second OnHide, so recheck their explicit shown flags.
+ BGA.Event = CreateFrame("Frame", nil, UIParent)
+ BGA.Event:SetScript("OnShow", function()
+  for _, card in pairs(BGA.Frames) do
+   if card.autoSuspended and (not BGA.AuctionMainFrame:IsShown()
+    or not card:IsShown() or not card.autoFrame:IsShown()) then
+    wa.CheckAutoVisibility(card)
+   end
+  end
+ end)
  BGA.Event:RegisterEvent("CHAT_MSG_ADDON")
+ BGA.Event:RegisterEvent("CINEMATIC_START")
+ BGA.Event:RegisterEvent("CINEMATIC_STOP")
+ BGA.Event:RegisterEvent("PLAYER_LEAVING_WORLD")
+ BGA.Event:RegisterEvent("GROUP_LEFT")
  BGA.Event:RegisterEvent("GROUP_ROSTER_UPDATE")
  BGA.Event:RegisterEvent("PLAYER_ENTERING_WORLD")
  BGA.Event:RegisterEvent("MODIFIER_STATE_CHANGED")

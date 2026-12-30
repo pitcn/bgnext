@@ -25,11 +25,20 @@ return function(test)
         function frame:HookScript(name, handler) self.scripts[name] = handler end
         function frame:SetText(value) self.text = value end
         function frame:GetText() return self.text end
-        function frame:SetShown(value) self.shown = value and true or false end
-        function frame:Show() self.shown = true end
-        function frame:Hide() self.shown = false end
+        if parent then parent.children[#parent.children + 1] = frame end
         function frame:IsShown() return self.shown end
-        function frame:IsVisible() return self.shown end
+        function frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
+        local function propagate(f, event)
+            if f.scripts[event] then f.scripts[event](f) end
+            for _, child in ipairs(f.children) do if child.shown then propagate(child, event) end end
+        end
+        function frame:SetShown(value)
+            local before = self:IsVisible()
+            self.shown = not not value
+            if before ~= self:IsVisible() then propagate(self, self.shown and "OnShow" or "OnHide") end
+        end
+        function frame:Show() self:SetShown(true) end
+        function frame:Hide() self:SetShown(false) end
         function frame:Enable() self.enabled = true end
         function frame:Disable() self.enabled = false end
         function frame:SetEnabled(v) self.enabled = v and true or false end
@@ -50,6 +59,9 @@ return function(test)
         function frame:GetRight() return 0 end
         function frame:GetPoint() return "TOP" end
         function frame:GetAlpha() return self.alpha end
+        function frame:GetEffectiveAlpha()
+            return self.alpha * (self.parent and self.parent:GetEffectiveAlpha() or 1)
+        end
         function frame:SetAlpha(v) self.alpha = v end
         function frame:SetValue(v) self.value = v end
         function frame:GetValue() return self.value end
@@ -62,8 +74,8 @@ return function(test)
             if not self.fontString then self.fontString = makeFrame(self) end
             return self.fontString
         end
-        function frame:CreateFontString() local c = makeFrame(self); self.children[#self.children + 1] = c; return c end
-        function frame:CreateTexture() local c = makeFrame(self); self.children[#self.children + 1] = c; return c end
+        function frame:CreateFontString() return makeFrame(self) end
+        function frame:CreateTexture() return makeFrame(self) end
         function frame:CreateAnimationGroup() return makeFrame(self) end
         function frame:CreateAnimation() return makeFrame(self) end
         return setmetatable(frame, { __index = function(_, key)
@@ -139,7 +151,10 @@ return function(test)
                 AuctionWAEnd = function(...) client.ended[#client.ended + 1] = { ... } end,
                 IsSecret = function() return false end,
             }
+            client.notices = {}
+            env.print = function(_, msg) table.insert(client.notices, msg) end
             env.BG = BG
+            env.BGA = {} -- never inherit a previous suite or another client's frame registry
             env.BiaoGe = { options = {}, Auction = {} }
             env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
             env.C_Timer = { After = function(delay, fn) world.afters[#world.afters + 1] = { delay = delay, fn = fn } end,
@@ -163,7 +178,7 @@ return function(test)
             BG.realmID = env.GetRealmID()
             env.GetNormalizedRealmName = function() return (not forever) and me.realm or nil end
             env.GetTime = function() return world.now end
-            env.GetTimePreciseSec = nil
+            env.GetTimePreciseSec = env.GetTime
             env.GetUnitName = function(unit)
                 -- Forever's UnitName/GetUnitName has only the given name; BG.GN
                 -- adds the surname ("名 姓"), which is what addon senders carry.
@@ -260,7 +275,247 @@ return function(test)
         return world
     end
 
+    -- Drive the real arm button and callbacks without loopback. A local send
+    -- result is independent of the next price update delivered by the raid.
+    local function autoScenario(label, forever, players)
+        local w = makeWorld(forever, players)
+        local leader, member = w.clients[1], w.clients[2]
+        local env, wa = member.env, member.wa
+        test.eq(leader.env.BGA == env.BGA, false, "independent client frame registries")
+        local attempts, reply, tick = {}, function() return 0 end
+        env.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, TargetOffline = 12 } }
+        env.C_ChatInfo.SendAddonMessage = function(prefix, msg, dist)
+            attempts[#attempts + 1] = { prefix, msg, dist }
+            return reply()
+        end
+        env.C_Timer.NewTicker = function(seconds, callback)
+            test.eq(seconds, 3, label .. " unchanged retry interval")
+            tick = { fire = callback, Cancel = function(self) self.cancelled = true end }
+            return tick
+        end
+        local function start(id, gen2)
+            wa.CreateAuction(id, 10001, 30, 20, nil, "normal", LINK, 20, gen2)
+            local f = assert(member.frameById(id))
+            for _, side in ipairs({ "Left", "Middle", "Right" }) do f.autoMoneyEdit[side] = makeFrame() end
+            f.autoFrame:Show()
+            return f
+        end
+        local function arm(f, cap)
+            f.autoMoneyEdit:SetText(tostring(cap or 1000))
+            wa.Auto_OnTextChanged(f.autoMoneyEdit)
+            wa.AutoButton_OnClick(f.autoButton)
+        end
+        local function stopped(f, why)
+            test.eq(f.isAuto, false, label .. " stopped: " .. why)
+            test.eq(f.autoTimer, nil, why .. " releases ticker")
+            test.eq(f.autoSendDelayFrame:GetScript("OnUpdate"), nil, why .. " releases pending raise")
+            test.eq(f.autoMoneyEdit:IsEnabled() and f.hide:IsEnabled(), true, why .. " unlocks UI")
+        end
+        local f = start(123.25)
+        for _, failure in ipairs({
+            function() return 3 end, function() return 12 end, function() return false end,
+            function() return true, 3 end, function() error("send exception") end,
+        }) do
+            local before, notices = #attempts, #member.notices
+            reply = failure
+            arm(f)
+            stopped(f, "rejected send")
+            test.eq(#attempts, before + 1, "failed once")
+            test.eq(#member.notices, notices + 1, "one local failure reason")
+            test.eq(member.notices[#member.notices], "自动出价已停止，出价发送失败。", "short failure reason")
+        end
+        test.eq(table.concat(attempts[1], "|"), "BiaoGeAuction|SendMyMoney,123.25,30|RAID", "unchanged protocol")
+        test.eq(#member.chat, 0, "no raid chat for stop reasons")
+        for _, accepted in ipairs({
+            function() return 0 end, function() return true end, function() return nil end,
+            function() end, function() return "queued" end, function() return 9876 end,
+            function() return true, 0 end,
+        }) do
+            reply = accepted
+            arm(f)
+            test.eq(f.isAuto, true, "success, queued or unknown keeps bidding")
+            local old, n = tick, #attempts
+            reply = function() return 3 end
+            old.fire()
+            stopped(f, "retry rejected")
+            test.eq(old.cancelled, true, "cancel failed retry")
+            old.fire()
+            test.eq(#attempts, n + 1, "no more attempted bids")
+        end
+        env.Enum = false
+        arm(f)
+        stopped(f, "known throttle without enum namespace")
+        reply = function() return true end
+        arm(f)
+        local stale = tick
+        wa.AutoButton_OnClick(f.autoButton)
+        stopped(f, "manual cancel")
+        arm(f)
+        local count = #attempts
+        stale.fire()
+        test.eq(#attempts, count, "old ticker cannot bid after rearm")
+        wa.AutoButton_OnClick(f.autoButton)
+
+        local function event(name, ...) member.handler(env.BGA.Event, name, ...) end
+        local function delay(frame)
+            local d = frame.autoSendDelayFrame
+            local callback = d:GetScript("OnUpdate")
+            if callback then callback(d, 5) end
+        end
+        for _, target in ipairs({ f, f.autoFrame, env.BGA.AuctionMainFrame }) do
+            arm(f)
+            local pending, n = tick, #attempts
+            target:Hide()
+            stopped(f, "hidden auction UI")
+            target:Show()
+            pending.fire()
+            test.eq(#attempts, n, "show cannot rearm a closed auction UI")
+        end
+        arm(f)
+        env.BGA.AuctionMainFrame:SetAlpha(0)
+        tick.fire()
+        stopped(f, "fully transparent parent")
+        env.BGA.AuctionMainFrame:SetAlpha(1)
+        local g = start(124.25)
+        arm(f)
+        arm(g)
+        wa.collapseFrame(f)
+        test.eq(f.IsSmallWindow or false, false, "armed cards still resist collapse-all")
+        wa.UpdateAllFrames()
+        env.InCombatLockdown = function() return true end
+        event("GROUP_ROSTER_UPDATE")
+        event("GROUP_LEFT", 2)
+        test.eq(f.isAuto and g.isAuto, true, "combat, reflow and instance group changes preserve home raid")
+        wa.AutoText_OnClick(f.autoTextButton)
+        stopped(f, "closed cap controls")
+        test.eq(g.isAuto, true, "closing one does not cancel sibling")
+        local pending, n = tick, #attempts
+        env.UIParent:Hide()
+        pending.fire()
+        wa.SetMoney(g, 60, leader.me.name)
+        delay(g)
+        test.eq(#attempts, n, "Alt+Z blocks retries and outbid callbacks")
+        test.eq(g.isAuto and pending.cancelled, true, "temporary hide suspends ticker")
+        env.UIParent:Show()
+        test.eq(#attempts, n, "no immediate catch-up")
+        delay(g)
+        test.eq(#attempts, n + 1, "same visible card can bid again after normal delay")
+        event("CINEMATIC_START")
+        tick.fire()
+        test.eq(#attempts, n + 1, "no bid in cinematic")
+        event("CINEMATIC_STOP")
+        delay(g)
+        test.eq(#attempts, n + 2, "cinematic end allows checked delayed bid")
+        env.UIParent:Hide()
+        w.now = w.now + 21
+        env.UIParent:Show()
+        delay(g)
+        stopped(g, "expired during hide")
+        test.eq(#attempts, n + 2, "no bid on expired card")
+
+        local a, b = start(125), start(126, true)
+        arm(a)
+        arm(b)
+        test.eq(attempts[#attempts][2], "SendMyMoney^126^30", "generation 2 wire format")
+        wa.PauseAuction(b)
+        local before = #attempts
+        tick.fire()
+        test.eq(#attempts, before, "paused auction cannot retry")
+        wa.ResumeAuction(b)
+        test.eq(#attempts, before + 1, "visible paused auction can resume")
+        event("GROUP_LEFT", 1)
+        stopped(a, "home raid leave")
+        stopped(b, "home raid leave covers all cards")
+        arm(a)
+        wa.SetMoney(a, 50, leader.me.name)
+        local delayed = a.autoSendDelayFrame:GetScript("OnUpdate")
+        event("PLAYER_LEAVING_WORLD")
+        stopped(a, "world leave")
+        arm(a)
+        before = #attempts
+        delayed(a.autoSendDelayFrame, 10)
+        test.eq(#attempts, before, "stale delayed raise cannot affect rearmed auction")
+        env.IsInRaid = function() return false end
+        tick.fire()
+        stopped(a, "raid lost before event")
+        test.eq(#attempts, before, "check raid again before send")
+        env.IsInRaid = function() return true end
+        arm(a)
+        env.IsInRaid = function() return false end
+        event("GROUP_ROSTER_UPDATE")
+        stopped(a, "roster no longer in raid")
+        env.IsInRaid = function() return true end
+        for key, v in pairs({ itemID = 10002, auctionID = 555, isGen2 = true, autoMoney = 5000, money = -1 }) do
+            arm(a)
+            local old = a[key]
+            before = #attempts
+            a[key] = v
+            tick.fire()
+            stopped(a, "invalidated " .. key)
+            test.eq(#attempts, before, "do not bid with changed scope")
+            a[key] = old
+        end
+        arm(b, 30)
+        stopped(b, "first bid reaches cap")
+        arm(a)
+        wa.SetMoney(a, 1000, leader.me.name)
+        stopped(a, "outbid at cap")
+        local c = start(127)
+        arm(c)
+        w.injectFrom(players[5], "BiaoGeAuction", "SendMyMoney,127,bad")
+        w.injectFrom(leader.me, "BiaoGeAuction", "SendMyMoney,456,bad")
+        w.injectFrom(member.me, "BiaoGeAuction", "StartAuction,127,10002,30,20,,normal," .. ITEM2)
+        test.eq(c.isAuto, true, "outsiders, unrelated auctions and unauthorized starts ignored")
+        w.injectFrom(leader.me, "BiaoGeAuction", "StartAuction,127,10001,30,20,,normal," .. LINK)
+        test.eq(c.isAuto, true, "same start replay is harmless")
+        w.injectFrom(leader.me, "BiaoGeAuction", "StartAuction,127,10002,30,20,,normal," .. ITEM2)
+        stopped(c, "controller changed item for same auction")
+        arm(c)
+        w.injectFrom(leader.me, "BiaoGeAuction", "SendMyMoney,127,bad")
+        stopped(c, "malformed matching bid")
+        arm(c)
+        w.injectFrom(leader.me, "BiaoGeAuction", "CancelAuction,127")
+        stopped(c, "controller cancelled")
+        test.eq(c.IsEnd, true, "cancel still ends auction")
+        local d = start(128)
+        arm(d)
+        wa.SetMoney(d, 30, member.me.name)
+        test.eq(d.isAuto and not d.autoTimer, true, "no retry when leading")
+        wa.SetMoney(d, 60, leader.me.name)
+        reply = function() return 3 end
+        delay(d)
+        stopped(d, "delayed outbid send rejected")
+        reply = function() return 0 end
+        arm(d)
+        env.UIParent:Hide()
+        d.autoFrame:Hide()
+        env.UIParent:Show()
+        stopped(d, "panel closed during global hide")
+        d.autoFrame:Show()
+        arm(d)
+        before = #attempts
+        env.UIParent:Hide()
+        env.BGA.AuctionMainFrame:Hide()
+        env.UIParent:Show()
+        env.BGA.AuctionMainFrame:Show()
+        delay(d)
+        stopped(d, "auction container closed during global hide")
+        test.eq(#attempts, before, "showing the closed container cannot resume its old arm")
+        arm(d)
+        wa.EndAuction(d, "flow")
+        stopped(d, "auction ended")
+        wa.UpdateFrame(d)
+        test.eq(d.isClosing, true, "result can still fade")
+        for code = 1, 12 do
+            local card = start(128 + code)
+            reply = function() return code end
+            arm(card)
+            stopped(card, "documented failure code " .. code)
+        end
+    end
+
     local function scenario(label, forever, players)
+        autoScenario(label, forever, players)
         local world = makeWorld(forever, players)
         local leader, member, assistant, outsiderP = world.clients[1], world.clients[2], world.clients[3], players[5]
         test.eq(#world.clients, 4, label .. ": four raid clients, outsider not in the raid")

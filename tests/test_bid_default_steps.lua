@@ -115,30 +115,24 @@ return function(test)
     end
     M.apply({settings = false}); M.apply(nil)
     test.eq(wa.Addmoney(200, '+'), 250, 'malformed roots are read safely')
-    -- Exercise the unchanged real automatic sender with captured local output.
-    local oldTimer = C_Timer
-    C_Timer = {NewTicker = function() return {Cancel = function() end} end}
-    wa.IsMe = function() return false end
-    local sent
-    wa.SendMyMoneyMsg = function(_, amount) sent = amount end
-    local autoSource = assert(source:match('(  function wa%.AutoSendMyMoney.-)  function wa%.AutoSendEndPlaySound'))
+    -- Evaluate the real price calculation. The two-client test exercises the
+    -- actual button, visibility, protocol, timers and send outcomes.
+    local autoSource = assert(source:match('(  function wa%.NextAutoAmount.-)  function wa%.AutoSendMyMoney'))
     assert(loadstring('local wa = ...\n' .. autoSource))(wa)
     for _, case in ipairs({{100,100,true,100}, {100,99,true,false},
         {199,1000,false,209}, {200,1000,false,250}, {1999,5000,false,2049},
         {2000,5000,false,2100}, {5000,10000,false,5500},
         {200,225,false,false}, {200,209,false,false}, {2000,2050,false,false},
         {2000,2100,false,2100}, {200,200,false,false}}) do
-        sent = nil
-        wa.AutoSendMyMoney({money = case[1], autoMoney = case[2], start = case[3], isAuto = true})
+        local sent = wa.NextAutoAmount({money = case[1], autoMoney = case[2], start = case[3], isAuto = true})
         test.eq(sent or false, case[4], 'automatic first bid / boundary / hard cap')
     end
     for _, flags in ipairs({{isAuto = false}, {isAuto = true, isPaused = true},
         {isAuto = true, IsEnd = true}}) do
-        flags.money, flags.autoMoney = 200, 1000; sent = nil
-        wa.AutoSendMyMoney(flags)
+        flags.money, flags.autoMoney = 200, 1000
+        local sent = wa.NextAutoAmount(flags)
         test.eq(sent, nil, 'existing automatic stop gate preserved')
     end
-    C_Timer = oldTimer
     -- Non-Forever clients ignore all new tier preferences and keep old defaults.
     M, wa = setup(false)
     root = {settings = {foreverBidSteps = {['2000'] = 75, ['5000'] = 80}}}

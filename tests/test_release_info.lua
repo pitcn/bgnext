@@ -11,10 +11,11 @@ return function(test)
     test.eq(info.official, false, "independent project")
     test.eq(type(info.changelog), "table", "local changelog")
     local changelogItems = table.concat(info.changelog, "\n")
-    test.eq(#info.changelog, 11, "formal release covers the updates since 0.8.45")
-    for _, text in ipairs({ "普通邮寄", "核对扣款", "待核对", "英文逗号", "上次实测值", "离线估算", "格罗玛什之戒", "手动最低加价", "受保护姓名", "成交记录", "游戏内验收", "清账提醒", "6小时", "本团不再提醒", "仅对本表生效", "最长7天", "无法确认交易对象", "手动核对", "同一笔交易", "本人姓名", "自动出价", "40%", "P7三本" }) do
+    test.eq(#info.changelog, 13, "formal release covers the updates since 0.8.45")
+    for _, text in ipairs({ "普通邮寄", "核对扣款", "待核对", "英文逗号", "上次实测值", "离线估算", "格罗玛什之戒", "手动最低加价", "受保护姓名", "成交记录", "发送失败", "Alt+Z", "深穴", "海加尔峰", "馆长", "护腿", "格鲁尔", "手套", "清账提醒", "6小时", "本团不再提醒", "仅对本表生效", "最长7天", "无法确认交易对象", "手动核对", "同一笔交易", "本人姓名", "自动出价", "40%", "P7三本" }) do
         test.eq(changelogItems:find(text, 1, true) ~= nil, true, "in-game release notes cover " .. text)
     end
+    test.eq(changelogItems:find("游戏内验收", 1, true), nil, "current player notes avoid internal QA status")
     test.eq(changelogItems:find("装备目录扩充", 1, true), nil,
         "release notes no longer advertise the removed catalog")
     test.eq(type(info.history), "table", "historical release notes are available")
