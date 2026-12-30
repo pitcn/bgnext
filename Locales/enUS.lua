@@ -365,7 +365,7 @@ L["旧账缺少有效时间时也会弹出清账提醒。选择保留后，超�
 L["新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。"] = "“Mute for this team” applies only to this bill for up to 7 days. Reminders resume if the team changes, you clear the bill, or the roster cannot be verified."
 L["角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。"] = "The overview preserves measured rested XP above 150%. Offline characters show the last reading on Forever. Other clients estimate gains when the data is complete and the reading is at most 150%."
 L["时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。"] = "Titan now lists the base Grommash ring under Prince Malchezaar in Karazhan and the combined P7 table."
-L["出价发送失败、离团、关闭拍卖卡片或收起自动出价面板时，自动出价会停止并提示原因。Alt+Z 隐藏界面或播放过场动画时暂停，恢复后只跟进仍在拍卖的原物品。"] = "Auto-bidding stops with a reason if a bid fails to send, you leave the raid, or you close the auction card or auto-bid panel. Alt+Z and cinematics pause bidding. It resumes only if the same auction is still active and visible."
+L["出价被游戏限流时会重试两次，仍发送失败或被明确拒绝则停止；离团、关闭拍卖卡片时也会停止并提示原因。收起自动出价面板不影响出价。Alt+Z、过场动画和读条换图只暂停，恢复后只跟进仍在拍卖的原物品。"] = "If the game throttles a bid, auto-bid retries twice and then stops. It also stops with a reason if the game rejects a bid, you leave the raid, or you close the auction card. Collapsing the auto-bid panel does not affect bidding. Alt+Z, cinematics and loading screens only pause it, and it resumes only for the same auction while still valid."
 L["无限服补齐深穴索尼娅、翁布里诺斯和海加尔峰尼苏斯的掉落，修正海加尔峰两件腿甲的记账归属，移除多列的掉落。"] = "Forever adds drops for Sonya, Umbrinoth and Nythus in Barrow Deeps and Hyjal Summit, corrects the ledger rows for two leg pieces in Hyjal, and removes incorrect listings."
 L["时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换物。对应套装和“P7三本”同步调整。"] = "On Titan, the Curator now lists leg tokens and Gruul lists glove tokens. The matching set pieces and combined P7 table follow the same change."
     ns.updateText_now = {
@@ -380,7 +380,7 @@ L["时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换�
         L["新增“本团不再提醒”，仅对本表生效，最长7天。换团、清账或无法核对名单时恢复提醒。"],
         L["角色总览保留超过150%的休息经验实测值。无限服离线角色显示上次实测值，其他客户端在数据齐全且实测值不超过150%时显示离线估算。"],
         L["时光服卡拉赞和“P7三本”在玛克扎尔王子名下补列基础版“战歌回荡，格罗玛什之戒”。"],
-        L["出价发送失败、离团、关闭拍卖卡片或收起自动出价面板时，自动出价会停止并提示原因。Alt+Z 隐藏界面或播放过场动画时暂停，恢复后只跟进仍在拍卖的原物品。"],
+        L["出价被游戏限流时会重试两次，仍发送失败或被明确拒绝则停止；离团、关闭拍卖卡片时也会停止并提示原因。收起自动出价面板不影响出价。Alt+Z、过场动画和读条换图只暂停，恢复后只跟进仍在拍卖的原物品。"],
         L["无限服补齐深穴索尼娅、翁布里诺斯和海加尔峰尼苏斯的掉落，修正海加尔峰两件腿甲的记账归属，移除多列的掉落。"],
         L["时光服卡拉赞馆长改列护腿兑换物，格鲁尔改列手套兑换物。对应套装和“P7三本”同步调整。"],
     }
@@ -2594,10 +2594,9 @@ do
     L["取消自动出价"] = "Auto-Bid Off"
     L["自动出价已停止，出价发送失败。"] = "Auto-bid stopped. Your bid could not be sent."
     L["自动出价已停止，已到上限或不足一次加价。"] = "Auto-bid stopped. The cap was reached or the next raise would exceed it."
-    L["自动出价已停止，拍卖窗口或出价面板已关闭。"] = "Auto-bid stopped. The auction window or bid panel was closed."
+    L["自动出价已停止，拍卖卡片或窗口已关闭。"] = "Auto-bid stopped. The auction card or window was closed."
     L["自动出价已停止，拍卖已结束。"] = "Auto-bid stopped. The auction ended."
     L["自动出价已停止，已离开团队。"] = "Auto-bid stopped. You left the raid."
-    L["自动出价已停止，已离开当前世界。"] = "Auto-bid stopped. You left the world."
     L["自动出价已停止，拍品或拍卖状态异常。"] = "Auto-bid stopped. The item changed or the auction data is invalid."
     L["自动出价"] = "Auto-Bid"
     L[">>正在自动出价<<"] = ">>Bidding<<"

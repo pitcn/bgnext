@@ -1111,6 +1111,7 @@ BG.Init(function()
    if not bidFrame.isAuto then return end
    bidFrame.isAuto = false
    bidFrame.autoSuspended = nil
+   bidFrame.autoThrottle = nil
    bidFrame.autoScope = nil
    bidFrame.autoTitleText:SetText(L["设置心理价格"])
    bidFrame.autoTitleText:SetTextColor(1, .82, 0)
@@ -1139,23 +1140,19 @@ BG.Init(function()
    end
    delay:SetScript("OnUpdate", update)
   end
-  -- A UIParent hide also fires OnHide on all its children. Preserve only
-  -- the explicit arm for this card, with no scheduled work while hidden.
+  -- A UIParent hide also fires OnHide on all its children. Closing the card
+  -- or the auction window ends the arm. Alt+Z, cinematics and loading screens
+  -- only pause it with no scheduled work. Collapsing the cap panel is normal
+  -- use and does not change the arm, since the card keeps its own state.
   function wa.CheckAutoVisibility(frame)
    if not frame.isAuto then return false end
-   if frame.IsSmallWindow or frame.isClosing or not frame:IsShown()
-    or not frame.autoFrame:IsShown() or not BGA.AuctionMainFrame:IsShown() then
-    wa.StopAutoBid(frame, L["自动出价已停止，拍卖窗口或出价面板已关闭。"])
+   if frame.isClosing or not frame:IsShown() or not BGA.AuctionMainFrame:IsShown() then
+    wa.StopAutoBid(frame, L["自动出价已停止，拍卖卡片或窗口已关闭。"])
     return false
    end
-   if wa.inCinematic or not UIParent:IsVisible() then
+   if wa.inCinematic or wa.inLoading or not UIParent:IsVisible() then
     wa.ClearAutoTasks(frame)
     frame.autoSuspended = true
-    return false
-   end
-   local alpha = frame.autoFrame:GetEffectiveAlpha()
-   if not frame:IsVisible() or not frame.autoFrame:IsVisible() or wa.IsSecret(alpha) or alpha == 0 then
-    wa.StopAutoBid(frame, L["自动出价已停止，拍卖窗口或出价面板已关闭。"])
     return false
    end
    return true
@@ -1173,6 +1170,7 @@ BG.Init(function()
    else
     if bidFrame.IsEnd or bidFrame.isClosing then return end
     bidFrame.isAuto = true
+    bidFrame.autoThrottle = nil
     bidFrame.autoScope = { auction = bidFrame.auctionID, item = bidFrame.itemID,
      gen2 = bidFrame.isGen2, cap = bidFrame.autoMoney }
     bidFrame.autoTitleText:SetText(L["心理价格"])
@@ -1207,18 +1205,22 @@ BG.Init(function()
    "NotInGroup", "TargetRequired", "InvalidChannel", "ChannelThrottle", "GeneralError",
    "NotInGuild", "AddOnMessageLockdown", "TargetOffline",
   }
+  -- Only these two are temporary. Everything else rejected stops at once.
+  local throttleNames = { AddonMessageThrottle = true, ChannelThrottle = true }
   local function rejected(ok, result, detail)
-   if not ok then return true end
-   if wa.IsSecret(result) or wa.IsSecret(detail) then return false end
+   if not ok then return "failed" end
+   if wa.IsSecret(result) or wa.IsSecret(detail) then return end
    if type(detail) == "number" and (result == nil or type(result) == "boolean") then result = detail end
-   if type(result) ~= "number" then return result == false end
+   if type(result) ~= "number" then return result == false and "failed" or nil end
    local codes = Enum and Enum.SendAddonMessageResult
-   if not codes then return failureNames[result] ~= nil end
-   if result == codes.Success then return false end
-   for _, name in ipairs(failureNames) do
-    if result == codes[name] then return true end
+   if not codes then
+    local name = failureNames[result]
+    return name and (throttleNames[name] and "throttled" or "failed") or nil
    end
-   return false
+   if result == codes.Success then return end
+   for _, name in ipairs(failureNames) do
+    if result == codes[name] then return throttleNames[name] and "throttled" or "failed" end
+   end
   end
   function wa.NextAutoAmount(bidFrame)
    if bidFrame.IsEnd or not bidFrame.isAuto or bidFrame.isPaused then return end
@@ -1262,12 +1264,20 @@ BG.Init(function()
     return
    end
    wa.ClearAutoTasks(bidFrame)
-   if rejected(pcall(wa.SendMyMoneyMsg, bidFrame, newAmount)) then
+   local failure = rejected(pcall(wa.SendMyMoneyMsg, bidFrame, newAmount))
+   if failure == "throttled" then
+    -- Retry on the existing interval at most twice before giving up.
+    bidFrame.autoThrottle = (bidFrame.autoThrottle or 0) + 1
+    if bidFrame.autoThrottle > 2 then failure = "failed" end
+   else
+    bidFrame.autoThrottle = nil
+   end
+   if failure == "failed" then
     wa.StopAutoBid(bidFrame, L["自动出价已停止，出价发送失败。"])
     return
    end
    if bidFrame.autoScope ~= scope or bidFrame.autoSuspended or bidFrame.isPaused then return end
-   if newAmount == bidFrame.autoMoney then
+   if newAmount == bidFrame.autoMoney and not failure then
     wa.StopAutoBid(bidFrame, L["自动出价已停止，已到上限或不足一次加价。"])
     wa.AutoSendEndPlaySound()
     return

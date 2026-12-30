@@ -283,7 +283,7 @@ return function(test)
         local env, wa = member.env, member.wa
         test.eq(leader.env.BGA == env.BGA, false, "independent client frame registries")
         local attempts, reply, tick = {}, function() return 0 end, nil
-        env.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, TargetOffline = 12 } }
+        env.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8, TargetOffline = 12 } }
         env.C_ChatInfo.SendAddonMessage = function(prefix, msg, dist)
             attempts[#attempts + 1] = { prefix, msg, dist }
             return reply()
@@ -313,8 +313,8 @@ return function(test)
         end
         local f = start(123.25)
         for _, failure in ipairs({
-            function() return 3 end, function() return 12 end, function() return false end,
-            function() return true, 3 end, function() error("send exception") end,
+            function() return 12 end, function() return false end,
+            function() return true, 12 end, function() error("send exception") end,
         }) do
             local before, notices = #attempts, #member.notices
             reply = failure
@@ -335,7 +335,7 @@ return function(test)
             arm(f)
             test.eq(f.isAuto, true, "success, queued or unknown keeps bidding")
             local old, n = tick, #attempts
-            reply = function() return 3 end
+            reply = function() return 12 end
             old.fire()
             stopped(f, "retry rejected")
             test.eq(old.cancelled, true, "cancel failed retry")
@@ -344,7 +344,45 @@ return function(test)
         end
         env.Enum = false
         arm(f)
-        stopped(f, "known throttle without enum namespace")
+        stopped(f, "known hard failure without enum namespace")
+        -- Temporary throttling gets two retries on the existing delay, then stops.
+        for _, mode in ipairs({ "enum", "legacy" }) do
+            env.Enum = mode == "enum" and { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3,
+                ChannelThrottle = 8, TargetOffline = 12 } } or false
+            for _, throttled in ipairs({
+                function() return 3 end, function() return 8 end, function() return true, 3 end,
+            }) do
+                local before, notices = #attempts, #member.notices
+                reply = throttled
+                arm(f)
+                test.eq(f.isAuto and f.autoTimer ~= nil, true, mode .. " throttle keeps the arm for a retry")
+                tick.fire()
+                test.eq(f.isAuto, true, mode .. " first retry may still be throttled")
+                test.eq(#member.notices, notices, "no stop notice while retries remain")
+                tick.fire()
+                stopped(f, "third throttled send")
+                test.eq(#attempts, before + 3, mode .. " exactly two retries")
+                test.eq(member.notices[#member.notices], "自动出价已停止，出价发送失败。", "final throttle reason")
+            end
+            -- A recovered send clears the retry budget.
+            reply = function() return 3 end
+            arm(f)
+            reply = function() return 0 end
+            tick.fire()
+            reply = function() return 3 end
+            tick.fire()
+            tick.fire()
+            test.eq(f.isAuto, true, mode .. " success resets throttle budget")
+            tick.fire()
+            stopped(f, "budget used again")
+            -- Throttling the capped bid is not a successful cap stop.
+            reply = function() return 3 end
+            arm(f, 30)
+            test.eq(f.isAuto, true, "throttled cap bid is retried")
+            reply = function() return 0 end
+            tick.fire()
+            stopped(f, "cap reached after retry succeeds")
+        end
         reply = function() return true end
         arm(f)
         local stale = tick
@@ -362,20 +400,39 @@ return function(test)
             local callback = d:GetScript("OnUpdate")
             if callback then callback(d, 5) end
         end
-        for _, target in ipairs({ f, f.autoFrame, env.BGA.AuctionMainFrame }) do
+        for _, target in ipairs({ f, env.BGA.AuctionMainFrame }) do
             arm(f)
             local pending, n = tick, #attempts
             target:Hide()
-            stopped(f, "hidden auction UI")
+            stopped(f, "closed card or auction window")
             target:Show()
             pending.fire()
             test.eq(#attempts, n, "show cannot rearm a closed auction UI")
         end
+        -- Collapsing the cap panel is ordinary use (it only hides the editor).
+        reply = function() return 0 end
+        arm(f)
+        f.autoFrame:Hide()
+        test.eq(f.isAuto, true, "collapsed panel keeps the explicit arm")
+        local n0 = #attempts
+        tick.fire()
+        test.eq(#attempts, n0 + 1, "collapsed panel keeps bidding")
+        env.UIParent:Hide()
+        env.UIParent:Show()
+        delay(f)
+        test.eq(#attempts, n0 + 2, "Alt+Z with a collapsed panel resumes")
+        wa.AutoButton_OnClick(f.autoButton)
+        stopped(f, "cancel while the panel is collapsed")
+        f.autoFrame:Show()
+        -- Transparency alone is not a reason to cancel.
         arm(f)
         env.BGA.AuctionMainFrame:SetAlpha(0)
+        n0 = #attempts
         tick.fire()
-        stopped(f, "fully transparent parent")
+        test.eq(f.isAuto and #attempts == n0 + 1, true, "zero alpha does not cancel")
         env.BGA.AuctionMainFrame:SetAlpha(1)
+        wa.AutoButton_OnClick(f.autoButton)
+        stopped(f, "manual cancel after alpha")
         local g = start(124.25)
         arm(f)
         arm(g)
@@ -387,8 +444,11 @@ return function(test)
         event("GROUP_LEFT", 2)
         test.eq(f.isAuto and g.isAuto, true, "combat, reflow and instance group changes preserve home raid")
         wa.AutoText_OnClick(f.autoTextButton)
-        stopped(f, "closed cap controls")
-        test.eq(g.isAuto, true, "closing one does not cancel sibling")
+        test.eq(f.isAuto and g.isAuto, true, "panel toggle does not cancel any card")
+        wa.AutoText_OnClick(f.autoTextButton)
+        wa.AutoButton_OnClick(f.autoButton)
+        stopped(f, "manual cancel")
+        test.eq(g.isAuto, true, "cancelling one does not cancel sibling")
         local pending, n = tick, #attempts
         env.UIParent:Hide()
         pending.fire()
@@ -429,8 +489,43 @@ return function(test)
         arm(a)
         wa.SetMoney(a, 50, leader.me.name)
         local delayed = a.autoSendDelayFrame:GetScript("OnUpdate")
+        before = #attempts
         event("PLAYER_LEAVING_WORLD")
-        stopped(a, "world leave")
+        test.eq(a.isAuto, true, "loading screen only pauses")
+        test.eq(a.autoTimer == nil and a.autoSendDelayFrame:GetScript("OnUpdate") == nil, true, "loading releases work")
+        delayed(a.autoSendDelayFrame, 10)
+        wa.SetMoney(a, 60, leader.me.name)
+        delay(a)
+        env.IsInRaid = function() return false end
+        event("GROUP_ROSTER_UPDATE")
+        event("GROUP_LEFT", 1)
+        env.IsInRaid = function() return true end
+        test.eq(#attempts, before, "nothing is sent while loading")
+        test.eq(a.isAuto, true, "transient group state during loading does not cancel")
+        event("PLAYER_ENTERING_WORLD")
+        test.eq(#attempts, before, "no immediate catch-up after loading")
+        delay(a)
+        test.eq(#attempts, before + 1, "same auction resumes after the normal delay")
+        event("PLAYER_LEAVING_WORLD")
+        env.IsInRaid = function() return false end
+        event("PLAYER_ENTERING_WORLD")
+        delay(a)
+        stopped(a, "group gone after loading")
+        env.IsInRaid = function() return true end
+        arm(a)
+        event("PLAYER_LEAVING_WORLD")
+        w.now = w.now + 21
+        event("PLAYER_ENTERING_WORLD")
+        delay(a)
+        stopped(a, "auction expired during loading")
+        w.now = w.now - 21
+        arm(a)
+        event("PLAYER_LEAVING_WORLD")
+        a.autoMoney = 7777
+        event("PLAYER_ENTERING_WORLD")
+        delay(a)
+        stopped(a, "cap changed during loading")
+        a.autoMoney = 1000
         arm(a)
         before = #attempts
         delayed(a.autoSendDelayFrame, 10)
@@ -472,8 +567,8 @@ return function(test)
         stopped(c, "controller changed item for same auction")
         arm(c)
         w.injectFrom(leader.me, "BiaoGeAuction", "SendMyMoney,127,bad")
-        stopped(c, "malformed matching bid")
-        arm(c)
+        w.injectFrom(leader.me, "BiaoGeAuction", "SendMyMoney,127,-5")
+        test.eq(c.isAuto, true, "malformed matching bid is ignored like before")
         w.injectFrom(leader.me, "BiaoGeAuction", "CancelAuction,127")
         stopped(c, "controller cancelled")
         test.eq(c.IsEnd, true, "cancel still ends auction")
@@ -482,7 +577,7 @@ return function(test)
         wa.SetMoney(d, 30, member.me.name)
         test.eq(d.isAuto and not d.autoTimer, true, "no retry when leading")
         wa.SetMoney(d, 60, leader.me.name)
-        reply = function() return 3 end
+        reply = function() return 12 end
         delay(d)
         stopped(d, "delayed outbid send rejected")
         reply = function() return 0 end
@@ -490,8 +585,12 @@ return function(test)
         env.UIParent:Hide()
         d.autoFrame:Hide()
         env.UIParent:Show()
-        stopped(d, "panel closed during global hide")
+        test.eq(d.isAuto, true, "collapsed panel survives global hide")
+        before = #attempts
+        delay(d)
+        test.eq(#attempts, before + 1, "resumes with panel still collapsed")
         d.autoFrame:Show()
+        wa.AutoButton_OnClick(d.autoButton)
         arm(d)
         before = #attempts
         env.UIParent:Hide()
@@ -506,11 +605,14 @@ return function(test)
         stopped(d, "auction ended")
         wa.UpdateFrame(d)
         test.eq(d.isClosing, true, "result can still fade")
+        env.Enum = false -- numeric fallback table
         for code = 1, 12 do
-            local card = start(128 + code)
-            reply = function() return code end
-            arm(card)
-            stopped(card, "documented failure code " .. code)
+            if code ~= 3 and code ~= 8 then
+                local card = start(128 + code)
+                reply = function() return code end
+                arm(card)
+                stopped(card, "documented failure code " .. code)
+            end
         end
     end
 

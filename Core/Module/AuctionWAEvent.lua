@@ -216,9 +216,7 @@ BG.Init(function()
     frame:Hide()
     frame.owner = auctionFrame
     auctionFrame.autoFrame = frame
-    frame:SetScript("OnHide", function() wa.CheckAutoVisibility(auctionFrame) end)
     frame:SetScript("OnShow", function(self)
-     wa.ResumeVisibleAutoBid(auctionFrame)
      frame:ClearAllPoints()
      if wa.IsRight(self) then
       frame:SetPoint("BOTTOMRIGHT", auctionFrame, "BOTTOMLEFT", 2, 0)
@@ -752,15 +750,10 @@ BG.Init(function()
     if not sender or sender == "" then return end
     if Sender then
      local auctionID, money = Sender.parseBid(auctionIDStr, itemIDStr)
-     local id = tonumber(auctionIDStr)
-     if not id then return end
+     if auctionID == nil then return end
      local realm = getRealm()
      local members = getRaidMemberNames()
      if not Sender.isRaidSender(sender, realm, members) then return end
-     if not auctionID then
-      stopArmed(L["自动出价已停止，拍品或拍卖状态异常。"], id)
-      return
-     end
      for v, frame in pairs(BGA.Frames) do
       if not frame.IsEnd and not frame.isPaused and frame.mod ~= "anonymous" and frame[auctionIdKey] == auctionID then
        if not Sender.shouldAcceptAuctionMessage(bidRateState, sender, realm, members, auctionID, GetTime(), 1) then
@@ -789,22 +782,31 @@ BG.Init(function()
     if wa.inCinematic then wa.CheckAutoVisibility(frame) else wa.ResumeVisibleAutoBid(frame) end
    end
   elseif event == "PLAYER_LEAVING_WORLD" then
+   -- A loading screen only pauses. The send path rechecks group, cap,
+   -- auction and time after the world is back.
    wa.inCinematic = nil
-   stopArmed(L["自动出价已停止，已离开当前世界。"])
+   wa.inLoading = true
+   for _, frame in pairs(BGA.Frames) do wa.CheckAutoVisibility(frame) end
   elseif event == "GROUP_LEFT" then
    local category = ...
-   if category == 1 or not IsInRaid(1) then stopArmed(L["自动出价已停止，已离开团队。"]) end
+   if not wa.inLoading and (category == 1 or not IsInRaid(1)) then
+    stopArmed(L["自动出价已停止，已离开团队。"])
+   end
   elseif event == "GROUP_ROSTER_UPDATE" then
-   if not IsInRaid(1) then stopArmed(L["自动出价已停止，已离开团队。"]) end
+   if not wa.inLoading and not IsInRaid(1) then stopArmed(L["自动出价已停止，已离开团队。"]) end
    local canSend = wa.canSend()
    After(0.5, function()
     wa.UpdateRaidRosterInfo(canSend)
    end)
   elseif event == "PLAYER_ENTERING_WORLD" then
-   self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-   After(2, function()
-    wa.UpdateRaidRosterInfo()
-   end)
+   wa.inLoading = nil
+   for _, frame in pairs(BGA.Frames) do wa.ResumeVisibleAutoBid(frame) end
+   if not self.worldSeen then
+    self.worldSeen = true
+    After(2, function()
+     wa.UpdateRaidRosterInfo()
+    end)
+   end
   elseif event == "MODIFIER_STATE_CHANGED" then
    local mod, type = ...
    if (mod == "LCTRL" or mod == "RCTRL") then
@@ -839,17 +841,12 @@ BG.Init(function()
    end
   end
  end
- -- This sibling of the auction container still gets OnShow when the
- -- container itself was closed during Alt+Z. Already hidden children do
- -- not receive a second OnHide, so recheck their explicit shown flags.
+ -- This sibling of the auction container gets OnShow when the global UI
+ -- returns, even if the container or a card was closed meanwhile. Resume
+ -- rechecks their explicit shown flags, so a closed one ends instead.
  BGA.Event = CreateFrame("Frame", nil, UIParent)
  BGA.Event:SetScript("OnShow", function()
-  for _, card in pairs(BGA.Frames) do
-   if card.autoSuspended and (not BGA.AuctionMainFrame:IsShown()
-    or not card:IsShown() or not card.autoFrame:IsShown()) then
-    wa.CheckAutoVisibility(card)
-   end
-  end
+  for _, card in pairs(BGA.Frames) do wa.ResumeVisibleAutoBid(card) end
  end)
  BGA.Event:RegisterEvent("CHAT_MSG_ADDON")
  BGA.Event:RegisterEvent("CINEMATIC_START")
