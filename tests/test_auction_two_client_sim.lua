@@ -282,7 +282,7 @@ return function(test)
         local leader, member = w.clients[1], w.clients[2]
         local env, wa = member.env, member.wa
         test.eq(leader.env.BGA == env.BGA, false, "independent client frame registries")
-        local attempts, reply, tick = {}, function() return 0 end
+        local attempts, reply, tick = {}, function() return 0 end, nil
         env.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, TargetOffline = 12 } }
         env.C_ChatInfo.SendAddonMessage = function(prefix, msg, dist)
             attempts[#attempts + 1] = { prefix, msg, dist }

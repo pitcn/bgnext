@@ -239,12 +239,12 @@ return function(test)
         test.eq(loot.itemToBoss.KZtitan[id], 12, "rare " .. id .. " still fixed on old Karazhan misc")
     end
     -- Tokens and set pieces follow the renumbered boss.
-    local function checkTier(fb, boss, tokens, absent)
+    local function checkTier(fb, bossIndex, tokens, absent)
         local rows = loot[fb].N
-        local drops, other = set(rows["boss" .. boss]), set(rows["boss" .. boss .. "other"])
+        local drops, other = set(rows["boss" .. bossIndex]), set(rows["boss" .. bossIndex .. "other"])
         local rewards = 0
         for token, sample in pairs(tokens) do
-            test.eq(drops[token], true, fb .. " row " .. boss .. " token " .. token)
+            test.eq(drops[token], true, fb .. " row " .. bossIndex .. " token " .. token)
             local products = loot[fb].ExchangeItems[token]
             test.eq(set(products)[sample], true, fb .. " correct set slot for " .. token)
             for _, id in ipairs(products) do
@@ -253,7 +253,7 @@ return function(test)
             end
         end
         test.eq(rewards, 17, fb .. " full tier slot")
-        test.eq(#rows["boss" .. boss .. "other"], rewards, fb .. " no stale products")
+        test.eq(#rows["boss" .. bossIndex .. "other"], rewards, fb .. " no stale products")
         for token in pairs(absent) do
             test.eq(drops[token], nil, fb .. " old token removed " .. token)
             if fb ~= "P7titan" then test.eq(loot[fb].ExchangeItems[token], nil, fb .. " old exchange removed") end
