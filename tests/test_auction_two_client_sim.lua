@@ -512,6 +512,20 @@ return function(test)
         delay(a)
         stopped(a, "group gone after loading")
         env.IsInRaid = function() return true end
+        -- Leading bidder: no outbid timer exists, so the raid is rechecked after loading.
+        arm(a)
+        wa.SetMoney(a, 70, member.me.name)
+        event("PLAYER_LEAVING_WORLD")
+        env.IsInRaid = function() return false end
+        event("GROUP_LEFT", 1)
+        local mark = #w.afters
+        event("PLAYER_ENTERING_WORLD")
+        for i = mark + 1, #w.afters do
+            if w.afters[i].delay == 1 then w.afters[i].fn() end
+        end
+        stopped(a, "left raid during loading while leading")
+        env.IsInRaid = function() return true end
+        wa.SetMoney(a, 80, leader.me.name)
         arm(a)
         event("PLAYER_LEAVING_WORLD")
         w.now = w.now + 21

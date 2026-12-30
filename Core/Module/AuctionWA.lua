@@ -1153,6 +1153,7 @@ BG.Init(function()
    if wa.inCinematic or wa.inLoading or not UIParent:IsVisible() then
     wa.ClearAutoTasks(frame)
     frame.autoSuspended = true
+    frame.autoThrottle = nil
     return false
    end
    return true

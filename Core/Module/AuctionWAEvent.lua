@@ -801,6 +801,11 @@ BG.Init(function()
   elseif event == "PLAYER_ENTERING_WORLD" then
    wa.inLoading = nil
    for _, frame in pairs(BGA.Frames) do wa.ResumeVisibleAutoBid(frame) end
+   -- Group events were ignored during loading. A leading bidder has no
+   -- delayed send to recheck the group, so settle it here.
+   After(1, function()
+    if not wa.inLoading and not IsInRaid(1) then stopArmed(L["自动出价已停止，已离开团队。"]) end
+   end)
    if not self.worldSeen then
     self.worldSeen = true
     After(2, function()
